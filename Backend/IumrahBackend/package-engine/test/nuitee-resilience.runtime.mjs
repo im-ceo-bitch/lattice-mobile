@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { handleNuiteeHotelRequest } from '../.runtime-dist/nuitee-hotels.js';
+import { DatabaseSync } from 'node:sqlite';
+import { ROOM_LEASE_SQL, handleNuiteeHotelRequest } from '../.runtime-dist/nuitee-hotels.js';
 function environment() {
   const cache = new Map([['catalog:v3:makkah', {payload:JSON.stringify([{id:'lp123',name:'Hotel',city:'Makkah',previewImages:['https://example.com/photo.jpg']}]),updated_at:Date.now(),expires_at:Date.now()+600000}]]);
   return {cache, NUITEE_API_KEY:'sand_fixture',HOTELS_DB:{prepare(sql){let args=[];return {
@@ -83,7 +84,7 @@ test('prices are cached per page, not reused for other hotels',async()=>{
 test('delayed price result remains pending and retains supplier prices without app deadlines', async () => {
   const env=environment(), old=globalThis.fetch;let release;let complete=false;
   globalThis.fetch=async(_url,init)=>{
-    assert.equal(init.signal,undefined,'do not abort hotel price requests at 22 seconds');
+    assert.ok(init.signal instanceof AbortSignal,'bounded hotel supplier request');
     assert.equal(JSON.parse(init.body).timeout,30,'allow more than the supplier default deadline');
     await new Promise(resolve=>{release=resolve;});
     return Response.json({data:[{hotelId:'lp123',price:375.5,offerId:'priced'}]});
@@ -205,4 +206,30 @@ test('repeated supplier pages preserve previous catalog but never claim complete
  const env=environment(),old=globalThis.fetch;env.cache.clear();const original=[{id:'old',name:'Last known'}];env.cache.set('catalog:v2:makkah',{payload:JSON.stringify(original),updated_at:Date.now(),expires_at:Date.now()+600000});
  globalThis.fetch=async()=>Response.json({data:[{id:'lp123',name:'New hotel'}],total:300});
  try {const r=await get(env,'&catalogOnly=1');assert.equal(r.hotelCatalogStale,true);assert.equal(r.hotels[0].id,'old');assert.equal(env.cache.has('catalog:v3:makkah'),false);assert.equal(JSON.parse(env.cache.get('catalog:attempt:v3:makkah').payload).code,'NUITEE_CATALOG_REPEATED_PAGE');}finally{globalThis.fetch=old;}
+});
+
+test('atomic SQLite leases: three catalogue slots, one detail slot, same-stay exclusion, expiry recovery',()=>{
+ const db=new DatabaseSync(':memory:');
+ try {
+  db.exec('CREATE TABLE nuitee_hotel_cache (key TEXT PRIMARY KEY,payload TEXT NOT NULL,updated_at INTEGER NOT NULL,expires_at INTEGER NOT NULL)');
+  const stmt=db.prepare(ROOM_LEASE_SQL);
+  const acquire=(id,interactive,now=1000)=>Number(stmt.run({'?1':'room-lease:v3:'+id,'?2':(interactive?'detail:':'catalogue:')+id,'?3':now,'?4':now+75000,'?5':interactive?1:0}).changes);
+  assert.equal(acquire('a',false),1);assert.equal(acquire('b',false),1);assert.equal(acquire('c',false),1);
+  assert.equal(acquire('d',false),0);assert.equal(acquire('a',true),0);assert.equal(acquire('d',true),1);assert.equal(acquire('e',true),0);
+  assert.equal(acquire('a',false,77000),1);assert.equal(acquire('e',true,77000),1);
+ } finally {db.close();}
+});
+test('static catalogue can be returned when complete D1 snapshot expires and supplier is unavailable',async()=>{
+ const env=environment(),old=globalThis.fetch;env.cache.get('catalog:v3:makkah').expires_at=0;
+ globalThis.fetch=async()=>{throw Error('must not call supplier on complete cached catalogue read');};
+ try{const r=await get(env,'&catalogOnly=1');assert.equal(r.hotels.length,1);assert.equal(r.hotelCatalogStale,true);}
+ finally{globalThis.fetch=old;}
+});
+test('room response carries exact stay and original observation time, cache-only miss does not call supplier',async()=>{
+ const env=environment(),old=globalThis.fetch;let calls=0;const u=url();
+ const endpoint=new URL('https://fixture/api/package/nuitee/rates');const base={hotelId:'lp123',checkin:u.searchParams.get('checkin'),checkout:u.searchParams.get('checkout'),adults:2,children:[7],language:'en'};
+ const req=async(extra={})=>handleNuiteeHotelRequest(new Request(endpoint,{method:'POST',body:JSON.stringify({...base,...extra})}),env,endpoint);
+ globalThis.fetch=async()=>{calls++;return Response.json({data:[{hotelId:'lp123',roomTypes:[{offerId:'actual-offer',offerRetailRate:[{amount:245,currency:'USD'}],rates:[{name:'Twin'}]}]}]});};
+ try{assert.equal((await req({cacheOnly:true})).status,404);assert.equal(calls,0);const first=await (await req()).json();const second=await (await req({cacheOnly:true})).json();assert.equal(calls,1);assert.deepEqual(second.children,[7]);assert.equal(second.hotelId,'lp123');assert.equal(second.observedAt,first.observedAt);assert.ok(second.cached);assert.equal((await req({children:[8],cacheOnly:true})).status,404);}
+ finally{globalThis.fetch=old;}
 });

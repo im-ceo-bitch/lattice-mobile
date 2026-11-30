@@ -69,7 +69,7 @@ async function provider(env: Env, path: string, params?: URLSearchParams, data?:
       method: data ? 'POST' : 'GET', headers: {
         'X-API-Key': key, 'accept': 'application/json', ...(data ? { 'content-type': 'application/json' } : {}),
       }, body: data ? JSON.stringify(data) : undefined,
-      signal: path.startsWith('/hotels/') || path.startsWith('/rates/') ? undefined : AbortSignal.timeout(22000),
+      signal: AbortSignal.timeout(path.startsWith('/hotels/') || path.startsWith('/rates/') ? 45000 : 22000),
     });
   } catch (e) {
     const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError');
@@ -327,8 +327,9 @@ async function listing(url: URL, env: Env) {
   if (paged && (!Number.isSafeInteger(offset) || offset < 0 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100 || !Number.isInteger(stars) || stars < 0 || stars > 5)) return error('INVALID_HOTEL_PAGE');
   const query = text(url.searchParams.get('query')).toLowerCase();
   const hotelIds = url.searchParams.has('hotelIds') ? new Set((url.searchParams.get('hotelIds') ?? '').split(',').filter(Boolean)) : null;
-  const cachedStatic = url.searchParams.get('ratesOnly') === '1' ? await cachedCatalog(env, city) : null;
-  const c = cachedStatic ? {items: cachedStatic.data as Json[], stale: !cachedStatic.fresh} : await catalog(env, city);
+  const cachedStatic = url.searchParams.get('ratesOnly') === '1' || url.searchParams.get('catalogOnly') === '1' ? await cachedCatalog(env, city) : null;
+  const complete = url.searchParams.get('catalogOnly') === '1' ? await read(env, `catalog:v3:${city}`) : cachedStatic;
+  const c = complete ? {items: complete.data as Json[], stale: !complete.fresh} : await catalog(env, city);
   const filtered = c.items.filter(h => (!stars || !Number.isFinite(Number(h.stars)) || Number(h.stars) <= 0 || Number(h.stars) > 5 || Math.round(Number(h.stars)) === stars) &&
     (!hotelIds || hotelIds.has(h.id)) && (!query || `${h.name ?? ''} ${h.address ?? ''}`.toLowerCase().includes(query)));
   const items = paged ? filtered.slice(offset, offset + pageSize) : filtered;
@@ -491,6 +492,29 @@ async function localizedRates(env: Env, offers: Json[], language: string, key: s
     return localizeKnownAmenities({rates:offers.map((rate,i)=>({...rate,...text[i]}))},language).rates;
   } catch { return fallback(); }
 }
+// D1 is the cross-isolate admission authority for full room searches.
+// A single SQL statement atomically checks the global cap, the reserved detail
+// slot, and same-stay exclusivity. Lease expiry recovers a crashed Worker.
+const ROOM_LEASE_PREFIX = 'room-lease:v3:';
+export const ROOM_LEASE_SQL = `INSERT INTO nuitee_hotel_cache (key,payload,updated_at,expires_at)
+ SELECT ?1,?2,?3,?4
+ WHERE (SELECT COUNT(*) FROM nuitee_hotel_cache WHERE key >= 'room-lease:v3:' AND key < 'room-lease:v3;' AND expires_at > ?3) < 4
+ AND (?5 = 1 OR (SELECT COUNT(*) FROM nuitee_hotel_cache WHERE key >= 'room-lease:v3:' AND key < 'room-lease:v3;' AND expires_at > ?3 AND payload LIKE 'catalogue:%') < 3)
+ ON CONFLICT(key) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at,expires_at=excluded.expires_at
+ WHERE nuitee_hotel_cache.expires_at <= ?3`;
+async function admittedRoomSearch<T>(env:Env, scope:string, interactive:boolean, work:()=>Promise<T>):Promise<T> {
+  const db=env.HOTELS_DB!;
+  const leaseKey=ROOM_LEASE_PREFIX+scope;
+  const token=(interactive?'detail:':'catalogue:')+crypto.randomUUID();
+  const now=Date.now();
+  const acquired=await db.prepare(ROOM_LEASE_SQL).bind(leaseKey,token,now,now+75000,interactive?1:0).run();
+  // D1 returns meta.changes; older in-memory test adapters do not expose meta.
+  if(acquired.success===false || acquired.meta?.changes===0)throw new Error('NUITEE_BUSY');
+  try{return await work();}finally{
+    // Do not delete another owner's lease after an expired request.
+    try { await db.prepare('DELETE FROM nuitee_hotel_cache WHERE key = ?1 AND payload = ?2').bind(leaseKey,token).run(); } catch { /* bounded by expiry */ }
+  }
+}
 async function rates(request: Request, env: Env) {
   const body = await request.json().catch(() => null) as Json | null;
   if (!body || !/^lp[a-zA-Z0-9]{1,50}$/.test(text(body.hotelId))) return error('INVALID_HOTEL_ID');
@@ -505,8 +529,12 @@ async function rates(request: Request, env: Env) {
   if (!await isListedHotel(env, id)) return error('HOTEL_NOT_IN_CATALOG', 404);
   const key = `rates:v2:${id}:${checkin}:${checkout}:${adults}:${children.join(",")}:UZ:USD`;
   const cached = await read(env, key);
-  // Detail prices are limited to 10 min. NEVER use a stale rate as a bookable offer.
-  if (cached?.fresh && Array.isArray(cached.data) && cached.data.length && body.forceRefresh !== true) return output({ ok: true, sandbox: isSandbox(env), checkin, checkout, adults, rates: await localizedRates(env,cached.data,language,key), cached: true, availabilityConfirmed: true });
+  // Preserve the original supplier observation time; do not renew on a cache hit.
+  if (cached?.fresh && Date.now()-cached.updatedAt < 300000 && Array.isArray(cached.data) && body.forceRefresh !== true) return output({ ok: true, sandbox: isSandbox(env), hotelId:id, checkin, checkout, adults, children, rates: await localizedRates(env,cached.data,language,key), cached: true, observedAt:cached.updatedAt, availabilityConfirmed: true });
+  if (body.cacheOnly === true) return error('NUITEE_CACHE_MISS',404);
+  return await admittedRoomSearch(env, key, body.priority !== 'catalogue', async () => {
+  const latest = await read(env,key);
+  if (latest?.fresh && Date.now()-latest.updatedAt < 300000 && Array.isArray(latest.data) && body.forceRefresh !== true) return output({ok:true,sandbox:isSandbox(env),hotelId:id,checkin,checkout,adults,children,rates:await localizedRates(env,latest.data,language,key),cached:true,observedAt:latest.updatedAt,availabilityConfirmed:true});
   const response = await provider(env, '/hotels/rates', undefined, {
     hotelIds: [id], checkin, checkout, occupancies: [{ adults, children }],
     currency: 'USD', guestNationality: 'UZ', roomMapping: true,
@@ -515,8 +543,10 @@ async function rates(request: Request, env: Env) {
   const offers = normalizedRates(response, id);
   if (!Array.isArray(response.data)) throw new Error('NUITEE_INVALID_RATES');
   // Never cache an empty or malformed response as a successful room search.
+  const observedAt = Date.now();
+  if (!offers.length && response.explicitUnavailable === true) await save(env,key,[],60);
   if (offers.length) {
-    await save(env, key, offers, 10 * 60);
+    await save(env, key, offers, 5 * 60);
     if (isSandbox(env)) {
       // A sandbox price is used only for an internal request. Preserve the actual
       // observed selection across fresh searches that rotate the supplier offer IDs.
@@ -537,9 +567,10 @@ async function rates(request: Request, env: Env) {
       await save(env, `${key}:sandbox-quote:v1`, [...values.values()].sort((a,b)=>b.observedAt-a.observedAt).slice(0,500), DAY);
     }
   }
-  return output({ ok: true, sandbox: isSandbox(env), checkin, checkout, adults,
+  return output({ ok: true, sandbox: isSandbox(env), hotelId:id, checkin, checkout, adults, children, observedAt,
     rates: await localizedRates(env,offers,language,key), cached: false,
     availabilityConfirmed: offers.length > 0 || response.explicitUnavailable === true });
+  });
 }
 const activeRequests = new WeakMap<object, Map<string, Promise<Response>>>();
 async function coalesced(env: Env, key: string, work: () => Promise<Response>): Promise<Response> {
@@ -599,15 +630,16 @@ export async function handleNuiteeHotelRequest(request: Request, env: Env, url: 
       // Coalesce exact room searches from the catalogue recovery and hotel detail.
       // Force-refresh and language are deliberately separate response identities.
       const body = await request.clone().json().catch(() => null) as Json | null;
+      if (body?.priority === "catalogue" || body?.priority === "detail") return await rates(request,env);
       if (!body || typeof body.hotelId !== 'string' || !/^lp[a-zA-Z0-9]{1,50}$/.test(body.hotelId)) return await rates(request, env);
-      const key = JSON.stringify([body.hotelId, body.checkin, body.checkout, body.adults, body.children ?? [], hotelLanguage(body.language), body.forceRefresh === true]);
+      const key = JSON.stringify([body.hotelId, body.checkin, body.checkout, body.adults, body.children ?? [], hotelLanguage(body.language), body.forceRefresh === true, body.cacheOnly === true]);
       if (key.length > 1024) return await rates(request, env);
       return await coalesced(env, 'room-rates:' + key, () => rates(request, env));
     }
     return error('NOT_FOUND', 404);
   } catch (e) {
     const code = e instanceof Error ? e.message : 'NUITEE_UNAVAILABLE';
-    return error(code.startsWith('NUITEE_') ? code : 'NUITEE_UNAVAILABLE', code === 'NUITEE_NOT_CONFIGURED' ? 503 : code === 'NUITEE_RATE_LIMIT' ? 429 : 502);
+    return error(code.startsWith('NUITEE_') ? code : 'NUITEE_UNAVAILABLE', code === 'NUITEE_NOT_CONFIGURED' ? 503 : code === 'NUITEE_RATE_LIMIT' ? 429 : code === 'NUITEE_BUSY' ? 503 : 502);
   }
 }
 
@@ -615,6 +647,7 @@ export async function handleNuiteeHotelRequest(request: Request, env: Env, url: 
 export async function refreshNuiteeHotelCatalog(env: Env, refreshPrices = true): Promise<void> {
   if (!env.HOTELS_DB || !apiKey(env)) return;
   await ensure(env);
+  await env.HOTELS_DB.prepare("DELETE FROM nuitee_hotel_cache WHERE key >= 'room-lease:v3:' AND key < 'room-lease:v3;' AND expires_at <= ?1").bind(Date.now()).run();
   const { checkin, checkout } = defaultDates();
   for (const city of ['makkah', 'madinah'] as const) {
     try {

@@ -1,0 +1,9 @@
+{
+  "release": "Hotel Engine 3.0",
+  "status": "candidate; unified backend baseline Kelvin gate blocked; production unverified",
+  "files": {
+    "Backend/IumrahBackend/package-engine/src/nuitee-hotels.ts": "2c794922ba5dbc961dfbf5e2e7d525cfb42004d150b3fc93791c22c09fec14fc",
+    "Backend/IumrahBackend/package-engine/test/nuitee-resilience.runtime.mjs": "8cbefc01228b78bd9c9670186f10ecf785a28cbe51b40049732a0c567242022d",
+    "HOTEL_ENGINE_3_RELEASE_20261130.md": "1c9fa71aa9ac060e3d11943458eb8998d2fafc0b969b2cbec8ff391d06146755"
+  }
+}
