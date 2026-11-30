@@ -1,4 +1,7 @@
 import { kelvinSpeech } from './kelvin-voice.js';
+import { memorySchema, memoryAction } from './kelvin-memory.js';
+import { strategySnapshot } from './kelvin-strategy.js';
+import { careKelvinBridge } from '../../IumrahBackend/core/telegram/care.js';
 // Owner-only shared Kelvin conversation; Mac pulls work over HTTPS. No LLM in Worker.
 const base='/api/admin/hotels/kelvin';
 const internal='/api/internal/kelvin';
@@ -41,7 +44,14 @@ async function enqueue(db,owner,input,source){
  return r.prompt===prompt.trim()&&r.source===source&&r.thread_id===thread?json({ok:true,turn:view(r)}):fail('REQUEST_ID_CONFLICT',409);
 }
 // Fixed aggregate queries, no SQL supplied by model and no passport/contact/chat bodies.
-export async function snapshot(env,prompt=""){
+// Skip costly aggregate reads only for unambiguous social or explicit memory commands.
+// Unknown requests remain conservative and receive the business snapshot.
+export function needsBusinessSnapshot(prompt){
+ const p=String(prompt??'').trim().toLowerCase().replace(/^kelvin[,\s]+/u,'');
+ if(/^\/(?:memory|remember|forget)(?:\s|$)/u.test(p))return false;
+ return !/^(?:привет|здравствуйте|салам|салом|ассаламу алейкум|ассалому алайкум|как дела|спасибо|salom|assalomu alaykum|hello|hi|thanks|thank you|rahmat|раҳмат)[!?.\s]*$/u.test(p);
+}
+export async function snapshot(env,prompt="",includeStrategy=false){
  const t=new Date(), since=new Date(t.getTime()-7*86400000).toISOString(), day=t.toISOString().slice(0,10);
  const specs=[
  ['bookingsByStatus',env.BOOKINGS_DB,'SELECT status,COUNT(*) AS count FROM bookings GROUP BY status',[]],
@@ -60,7 +70,13 @@ export async function snapshot(env,prompt=""){
  const bookingID=String(prompt).match(/\bIUM-\d{4}-[A-Z2-9]{7}\b/i)?.[0]?.toUpperCase();
  if(bookingID)specs.push(['requestedBooking',env.BOOKINGS_DB,'SELECT id,status,created_at,updated_at,start_date,end_date,origin_code,outbound_destination,return_origin,traveler_count,rooms,total_cents,flight_name,makkah_hotel,madinah_hotel FROM bookings WHERE id=? LIMIT 1',[bookingID]]);
  const data=Object.fromEntries(await Promise.all(specs.map(async([k,db,sql,args])=>{try{if(!db)throw Error();return [k,{available:true,rows:await rows(db.prepare(sql).bind(...args))}]}catch{return [k,{available:false}]}})));
- return {asOf:t.toISOString(),periodStart:since,coverage:'Aggregates and explicitly requested booking summary only; legacy/core and business chat metrics may overlap. Catalog counts are not live availability. No Instagram metrics.',data};
+ return {asOf:t.toISOString(),periodStart:since,coverage:'Aggregates and explicitly requested booking summary only; legacy/core and business chat metrics may overlap. Catalog counts are not live availability. No Instagram metrics.',data,...(includeStrategy===true?{strategy:await strategySnapshot(env)}:{})};
+}
+async function records(db,owner,b,source,tokenHash=null){
+ if(!b||typeof b.action!=='string')return fail('INVALID_REQUEST',400);
+ await db.batch(memorySchema.map(s=>db.prepare(s)));
+ const [status,result]=await memoryAction(db,owner,b.action,b,source,tokenHash);
+ return json({ok:status<400,...result},status);
 }
 export async function kelvinAdmin(request,env,user,session){
  if(String(user?.role).toLowerCase()!=='superadmin'||!session)return fail('KELVIN_OWNER_SESSION_REQUIRED',403);
@@ -81,6 +97,7 @@ export async function kelvinAdmin(request,env,user,session){
   if(thread!==null&&!validThread(thread))return fail('INVALID_THREAD',400);
   return json({ok:true,paired:!!link,online:!!link&&now()-link.last_seen<45000,lastSeen:link?.last_seen||null,threadId:thread,threads:await threads(db,owner),turns:await history(db,owner,thread)});
  }
+ if(path==='/records'&&request.method==='POST')return records(db,owner,await body(request),'app');
  if(path==='/message'&&request.method==='POST')return enqueue(db,owner,await body(request),'app');
  if(path==='/cancel'&&request.method==='POST'){
   const b=await body(request);if(typeof b?.id!=='string')return fail('INVALID_REQUEST',400);
@@ -103,6 +120,21 @@ export async function kelvinInternal(request,env){
  if(request.method!=='POST')return fail('METHOD_NOT_ALLOWED',405);
  if(path==='/message'){const b=await body(request);return enqueue(db,owner,b,b?.source==='briefing'?'briefing':'telegram');}
  if(path==='/heartbeat'){await db.prepare('UPDATE kelvin_links SET last_seen=? WHERE token_hash=?').bind(t,tokenHash).run();return json({ok:true});}
+ if(path==='/records')return records(db,owner,await body(request),'worker',tokenHash);
+ if(path==='/care'){
+  const b=await body(request);if(!b||typeof b.action!=='string')return fail('INVALID_REQUEST',400);
+  const [status,result]=await careKelvinBridge(env,owner,b);
+  return json({ok:status<400,...result},status);
+ }
+ if(path==='/autonomy'){
+  const b=await body(request);if(b?.action!=='snapshot')return fail('INVALID_ACTION',400);
+  const data=await snapshot(env,'',b.strategy===true);
+  if(b.strategy===true){
+   await db.batch(memorySchema.map(s=>db.prepare(s)));
+   data.strategicDecisions=await rows(db.prepare("SELECT id,kind,content,trust,source,created_at,updated_at,version FROM kelvin_memory_records WHERE owner=? AND kind='decision' AND trust='owner' AND deleted=0 ORDER BY updated_at DESC,id LIMIT 100").bind(owner));
+  }
+  return json({ok:true,snapshot:data});
+ }
  if(path==='/claim'){
   await db.prepare('UPDATE kelvin_links SET last_seen=? WHERE token_hash=?').bind(t,tokenHash).run();
   await db.prepare("UPDATE kelvin_turns SET status='failed',answer='Прервано после повторных попыток. Отправьте новый запрос.',lease=NULL,updated_at=? WHERE owner=? AND status='running' AND lease_until<=? AND attempts>=3").bind(t,owner,t).run();
@@ -111,7 +143,7 @@ export async function kelvinInternal(request,env){
   if(!job)return json({ok:true,job:null});
   const context=(await rows(db.prepare("SELECT * FROM kelvin_turns WHERE owner=? AND thread_id=? AND seq<? AND status='done' ORDER BY seq DESC LIMIT 40").bind(owner,job.thread_id,job.seq))).reverse().map(view);
   const memory=await rows(db.prepare('SELECT id,content FROM kelvin_memory WHERE owner=? ORDER BY created_at DESC LIMIT 50').bind(owner));
-  return json({ok:true,job:{...view(job),lease,voice:!!job.voice},history:context,memory,snapshot:await snapshot(env,job.prompt)});
+  return json({ok:true,job:{...view(job),lease,voice:!!job.voice},history:context,memory,snapshot:needsBusinessSnapshot(job.prompt)?await snapshot(env,job.prompt):null});
  }
  if(path==='/finish'){
   const b=await body(request);if(!b||typeof b.id!=='string'||typeof b.lease!=='string'||typeof b.answer!=='string'||!b.answer.trim()||b.answer.length>30000||!['done','failed'].includes(b.status))return fail('INVALID_REQUEST',400);

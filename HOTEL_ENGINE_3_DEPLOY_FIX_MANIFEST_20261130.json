@@ -1,0 +1,11 @@
+{
+  "sha256": {
+    "Backend/IumrahBackend/package-engine/src/nuitee-hotels.ts": "2c794922ba5dbc961dfbf5e2e7d525cfb42004d150b3fc93791c22c09fec14fc",
+    "Backend/IumrahBackend/package-engine/test/nuitee-resilience.runtime.mjs": "8cbefc01228b78bd9c9670186f10ecf785a28cbe51b40049732a0c567242022d",
+    "HOTEL_ENGINE_3_RELEASE_20261130.md": "1c9fa71aa9ac060e3d11943458eb8998d2fafc0b969b2cbec8ff391d06146755",
+    "HOTEL_ENGINE_3_MANIFEST_20261130.json": "984296c71e5232a1a5f8cd9f26c36b76b6d1261863221abec1a2894fc3097d43",
+    "Backend/HotelsWorker/src/kelvin.js": "04229fe8a436c1a126e437e9a785d439d2c0b3e6b1c3bb95745d0b569795d600",
+    "Backend/IumrahBackend/tests/kelvin-bridge-router.test.mjs": "57865b34aa2bb98bbb61c059d3d17a5d342b1a4d41bfdb1655c4dffd499b7dcb",
+    "HOTEL_ENGINE_3_DEPLOY_FIX_20261130.md": "9750743a14abccc7f6a53e9f9ab89e81e2bcb3ddadeb2392ba1cb501ac286623"
+  }
+}

@@ -53,3 +53,31 @@ test('trace does not change other routes or permit an invalid origin with a vali
  const r=await call(macBase+'heartbeat',{},token,'null');assert.equal(r.status,403);trace(r,'origin');
  const unrelated=await call('/api/admin/hotels/other',{},undefined,'https://not-allowed.example');assert.equal(unrelated.status,403);assert.equal(unrelated.headers.get('x-kelvin-bridge-revision'),null);
 });
+test('restored records and autonomy routes enforce owner and token isolation through unified router',async()=>{
+ const {call}=fixture(); const staff='fixture-staff';
+ const token=(await (await call(appBase+'pair',{},staff)).json()).token;
+ const decision={action:'save',id:'decision-router-1',kind:'decision',content:'Approved test decision'};
+ assert.equal((await call(appBase+'records',decision)).status,403);
+ assert.equal((await call(appBase+'records',decision,staff)).status,200);
+ assert.equal((await call(macBase+'records',{action:'list'},'a'.repeat(64))).status,401);
+ const list=await (await call(macBase+'records',{action:'list'},token)).json();
+ assert.deepEqual(list.records.map(r=>r.id),[decision.id]);
+ const routine=await (await call(macBase+'autonomy',{action:'snapshot'},token)).json();
+ assert.equal(routine.snapshot.strategy,undefined);
+ const strategy=await (await call(macBase+'autonomy',{action:'snapshot',strategy:true},token)).json();
+ assert.equal(strategy.snapshot.strategy.version,1);
+ assert.deepEqual(strategy.snapshot.strategicDecisions.map(r=>r.id),[decision.id]);
+ assert.equal((await call(macBase+'autonomy',{action:'execute'},token)).status,400);
+ assert.equal((await call(macBase+'care',{action:'enable'},'a'.repeat(64))).status,401);
+ assert.equal((await call(macBase+'care',{action:'enable'},token)).status,503); // Telegram not configured
+ await call(appBase+'revoke',{},staff);
+ for(const endpoint of ['records','autonomy','care'])assert.equal((await call(macBase+endpoint,{action:'status'},token)).status,401);
+});
+test('small talk skips business reads while a mixed business question still receives the snapshot',async()=>{
+ const {call}=fixture(); const staff='fixture-staff';const token=(await (await call(appBase+'pair',{},staff)).json()).token;
+ await call(appBase+'message',{id:'greeting-123',prompt:'Привет!'},staff);
+ const first=await (await call(macBase+'claim',{},token)).json();assert.equal(first.snapshot,null);
+ assert.equal((await call(macBase+'finish',{id:first.job.id,lease:first.job.lease,status:'done',answer:'Привет!'},token)).status,200);
+ await call(appBase+'message',{id:'business-123',prompt:'Привет, сколько заявок?'},staff);
+ const second=await (await call(macBase+'claim',{},token)).json();assert.ok(second.snapshot.data);
+});
