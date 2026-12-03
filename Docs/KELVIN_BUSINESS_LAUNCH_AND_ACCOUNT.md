@@ -19,3 +19,7 @@ Important: this version links account identity, not unified chat history, runtim
 - Architecture suite: 37 passed of 44. The same six failures and one error were reproduced on the unmodified original archive (historical source-contract assertions in unrelated CRM, Telegram and Kelvin paths). Five expectations for the intentionally changed navigation/overview were updated; four new launch/account/navigation checks were added and passed.
 - Logo pixel reconstruction checked against source, all six layers use original canvas.
 - Apple SDK/Xcode and actual devices unavailable: device builds, visual acceptance and production deployment/linking have not been performed. Check cold launch light/dark/reduced-motion, sign-in lock, notifications routing, tab switching inside conversations, keyboard/composer, configurator presentation/dismissal, account pairing/revoke and expired codes.
+
+
+### Business app icon restoration
+Original 1024px iUmrah icon recovered from bundled esim-store-006 archive, byte-for-byte. Restored legacy iOS sizes; macOS sizes resampled from original. Existing catalog filenames KelvinIconLight/Dark retained for compatibility, both now contain the original Business icon. Same white-background original in both appearances.
