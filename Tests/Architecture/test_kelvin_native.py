@@ -28,12 +28,12 @@ class KelvinNativeTests(unittest.TestCase):
             self.assertEqual(sum(s[0][0] for s in letters), full[0]); self.assertTrue(all(s[0][1]==208 and s[1]==6 for s in letters))
     def test_tabs_and_shared_configurator(self):
         tab = source('Sources/Views/BusinessTabView.swift')
-        self.assertIn('selection: BusinessWorkspaceSection = .kelvin', tab)
-        self.assertIn('.kelvin, .bookings, .overview, .chats, .account', tab)
+        self.assertIn('selection: BusinessWorkspaceSection = .overview', tab)
+        self.assertIn('.overview, .bookings, .chats, .kelvin, .account', tab)
         self.assertNotIn('BusinessWorkspaceSection.create', tab)
         home = source('ClientConfigurator/Sources/Views/Home/HomeDashboardView.swift')
         self.assertLess(home.index('publishedFlightSection'), home.index('businessConfigurator.homeActions()'))
-        self.assertIn('OverviewView()', source('Sources/Views/BusinessNativeConfiguratorView.swift'))
+        self.assertIn('OverviewView()', source('Sources/Views/OverviewView.swift'))
     def test_voice_and_privacy_contract(self):
         view = source('Sources/Views/KelvinView.swift')
         for fragment in ['AVSpeechSynthesizer()', 'AVAudioPlayer(contentsOf: url)', 'averagePower(forChannel: 0)', 'requiresOnDeviceRecognition = true', 'voiceRequest = id', 'voiceEnabled = false', '!appLock.isLocked', 'scenePhase == .active', 'KelvinVoiceOrb(state: .thinking', 'accessibilityReduceMotion', 'sendTask?.cancel()']:

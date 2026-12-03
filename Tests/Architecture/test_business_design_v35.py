@@ -40,7 +40,7 @@ class BusinessDesignContracts(unittest.TestCase):
             if name != 'OverviewView':
                 self.assertIn('.businessNavigationSurface()', text)
             else:
-                self.assertIn('OverviewView()', source('Views/BusinessNativeConfiguratorView.swift'))
+                self.assertIn('OverviewView()', source('Views/OverviewView.swift'))
     @unittest.skipUnless(shutil.which('swiftc'), 'Swift compiler required')
     def test_compiled_layout_policy(self):
         layout = source('Core/BusinessAdaptiveLayout.swift').split('private struct BusinessAdaptiveLayoutKey')[0]

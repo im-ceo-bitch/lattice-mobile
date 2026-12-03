@@ -267,6 +267,7 @@ struct KelvinView: View {
     @State private var selectedThread = "legacy"
     @State private var threadList: [KelvinThread] = []
     @State private var showConnection = false
+    @State private var showUnifiedAccount = false
     @State private var sidebarSearch = ""
     @State private var plugins = false
     @State private var filePicker = false
@@ -328,12 +329,13 @@ struct KelvinView: View {
             guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
             micMuted = true; voicePlaying = false; pauseListening(); speech.stop()
         }
-        .onChange(of: usable) { _, active in if !active { setDrawer(false); suspendVoice(); showVoice = false; showMemory = false; showVoiceSettings = false; showConnection = false; plugins = false; pairingToken = nil } }
+        .onChange(of: usable) { _, active in if active { receiveBusinessPrompt() }; if !active { setDrawer(false); suspendVoice(); showVoice = false; showMemory = false; showVoiceSettings = false; showConnection = false; showUnifiedAccount = false; plugins = false; pairingToken = nil } }
         .onChange(of: auth.user?.login, initial: true) { _, login in
             if accountID != login {
                 sendTask?.cancel(); suspendVoice(); showVoice = false; showVoiceSettings = false; voiceProvider = nil; history = nil; threadList = []; selectedThread = login.flatMap { UserDefaults.standard.string(forKey: "kelvin.activeThread.v3." + $0.lowercased()) } ?? "legacy"; drawer = false; draft = ""; localTurn = nil; initialized = false; connectionError = nil; error = nil; requestID = UUID().uuidString; lastSubmittedText = ""; externalChatGPT = false; animateAnswers = []; attachedText = nil; attachedName = nil; accountID = login
             }
         }
+        .onChange(of: navigation.kelvinPrompt) { _, _ in receiveBusinessPrompt() }
         .task(id: usable ? selectedThread : "inactive") {
             guard usable else { return }
             while !Task.isCancelled {
@@ -355,6 +357,7 @@ struct KelvinView: View {
         .alert("Kelvin", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) { Button("OK") { notice = nil } } message: { Text(notice ?? "") }
         .sheet(isPresented: Binding(get: { pairingToken != nil }, set: { if !$0 { pairingToken = nil } })) { pairingScreen }
         .sheet(isPresented: $showConnection) { connectionScreen }
+        .sheet(isPresented: $showUnifiedAccount) { NavigationStack { BusinessKelvinAccountView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { showUnifiedAccount = false } } } } }
         .sheet(isPresented: $showMemory) { NavigationStack { KelvinMemoryView() } }
         .sheet(isPresented: $showVoiceSettings, onDismiss: closeVoiceSettings) { voiceSettings }
         .overlay {
@@ -363,7 +366,7 @@ struct KelvinView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: showVoice)
-        .toolbar(owner ? .hidden : .visible, for: .tabBar)
+        .toolbar(showVoice ? .hidden : .visible, for: .tabBar)
         .onChange(of: showVoice) { _, open in if !open { suspendVoice(); voiceDraft = ""; voiceTextFocused = false; showVoiceSettings = false } }
         .fileImporter(isPresented: $filePicker, allowedContentTypes: [.plainText, .json, .commaSeparatedText], allowsMultipleSelection: false) { result in
             do {
@@ -414,6 +417,7 @@ struct KelvinView: View {
                     drawerRow("Чаты клиентов", "message") { goToBusiness(.chats) }
                     drawerRow("Аккаунт", "person.crop.circle") { goToBusiness(.account) }
                     drawerRow("Голос и язык", "waveform") { setDrawer(false); openVoiceSettings() }
+                    drawerRow("Kelvin Account", "link") { setDrawer(false); showUnifiedAccount = true }
                     drawerRow("Память", "brain") { setDrawer(false); showMemory = true }
                     drawerRow(connectionTitle, "laptopcomputer") { setDrawer(false); showConnection = true }
                     Divider().padding(.vertical, 14)
@@ -446,6 +450,7 @@ struct KelvinView: View {
                     if let last = history?.lastSeen, last > 0 { Text("Последний сигнал: \(Date(timeIntervalSince1970: Double(last) / 1000).formatted(date: .abbreviated, time: .standard))").font(.footnote).foregroundStyle(.secondary) }
                     Button("Проверить связь") { Task { await refresh() } }
                 }
+                Section("Kelvin Account") { NavigationLink { BusinessKelvinAccountView() } label: { Label("Общий аккаунт Kelvin", systemImage: "link") } }
                 Section("Настройка") {
                     Text("Mac должен быть включён. На нём должен работать Kelvin Desktop Bridge с действующим ключом. Создание нового ключа отзывает старый.").font(.subheadline)
                     Button(history?.paired == true ? "Переподключить MacBook" : "Подключить MacBook") { showConnection = false; confirmPair = true }
@@ -535,13 +540,13 @@ struct KelvinView: View {
     }
     private var intro: some View {
         VStack(spacing: 10) {
-            if history == nil { ProgressView().padding(22) }
-            else {
-                KelvinVoiceOrb(state: .idle, height: 210, maximumWidth: 260)
-                Text("Я здесь.").font(.system(.largeTitle, weight: .medium))
-                Text("Чем займёмся сегодня?").font(.subheadline).foregroundStyle(.secondary)
-                Button("Что требует моего внимания?") { draft = "Какие три задачи сейчас важнее всего для iumrah?"; focused = true }.buttonStyle(.bordered).tint(.primary).padding(.top, 12)
-            }
+            BusinessKelvinPresence(expression: connectionError != nil ? .offline : .idle, animated: usable).frame(width: 140, height: 140)
+            Text("Я здесь.").font(.system(.largeTitle, weight: .medium))
+            Text("iUmrah · Business workspace").font(.subheadline).foregroundStyle(.secondary)
+            Button { showConnection = true } label: { Label(connectionTitle, systemImage: history?.online == true ? "checkmark.circle" : "laptopcomputer") }.font(.caption).foregroundStyle(.secondary)
+            Button("Что требует моего внимания?") { if draft.isEmpty { draft = "Какие три задачи сейчас важнее всего для iumrah?"; focused = true } }.buttonStyle(.bordered).tint(.primary).padding(.top, 12)
+            Button("Kelvin Account") { showUnifiedAccount = true }.font(.footnote).foregroundStyle(.secondary)
+
         }.frame(maxWidth: .infinity).padding(.vertical, 36)
     }
     private func bubble(_ turn: KelvinTurn) -> some View {
@@ -810,6 +815,13 @@ struct KelvinView: View {
         let id = UUID().uuidString; voiceRequest = id; voicePlaying = false
         pauseListening(); speech.clearTranscript(); speech.stop()
         sendTask = Task { await send(text: text, id: id, voice: true) }
+    }
+    private func receiveBusinessPrompt() {
+        guard usable, let prompt = navigation.kelvinPrompt else { return }
+        navigation.kelvinPrompt = nil
+        // Keep existing user input and attachments; never send automatically.
+        draft = draft.isEmpty ? prompt : draft + "\n\n" + prompt
+        setDrawer(false)
     }
     private func submitDraft() {
         guard usable, !submitting else { return }

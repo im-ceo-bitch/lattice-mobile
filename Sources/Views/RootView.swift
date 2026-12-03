@@ -5,10 +5,8 @@ struct RootView: View {
     @EnvironmentObject private var navigation: BusinessNavigationStore
     @EnvironmentObject private var appLock: BusinessAppLockStore
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.businessAdaptiveLayout) private var layout
 
     @State private var launchRevealing = true
-    @State private var launchCollapsed = false
     @State private var launchStarted = Date()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,20 +26,17 @@ struct RootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background { BusinessDesign.background.ignoresSafeArea() }
         .tint(BusinessDesign.ink)
+        .allowsHitTesting(!launchRevealing && auth.state != .checking)
+        .accessibilityHidden(launchRevealing || auth.state == .checking)
         .overlay {
             if launchRevealing || auth.state == .checking {
-                KelvinLaunchMark(collapsed: launchCollapsed).transition(.opacity).zIndex(1)
+                BusinessLaunchMark().transition(.opacity).zIndex(1)
             }
         }
         .task(id: auth.state) {
             guard launchRevealing, auth.state != .checking else { return }
-            let remaining = max(0, 0.82 - Date().timeIntervalSince(launchStarted))
+            let remaining = max(0, 1.28 - Date().timeIntervalSince(launchStarted))
             if !reduceMotion { try? await Task.sleep(for: .seconds(remaining)) }
-            guard !Task.isCancelled else { return }
-            if !reduceMotion && auth.state == .signedIn && !appLock.isLocked && !layout.usesWorkspaceNavigation && navigation.selection == .kelvin && auth.user?.role.lowercased() == "superadmin" {
-                withAnimation(.easeInOut(duration: 0.42)) { launchCollapsed = true }
-                try? await Task.sleep(for: .milliseconds(420))
-            }
             guard !Task.isCancelled else { return }
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { launchRevealing = false }
         }
@@ -57,7 +52,9 @@ struct RootView: View {
                 navigation.unreadChatCount = 0
                 navigation.bookingFilterRequest = nil
                 navigation.configuratorRequest = 0
-                navigation.selection = .kelvin
+                navigation.consumedConfiguratorRequest = 0
+                navigation.kelvinPrompt = nil
+                navigation.selection = .overview
                 BusinessNotificationRoute.pendingOffer = nil
                 BusinessNotificationRoute.pendingBooking = nil
                 BusinessNotificationRoute.pendingChat = nil

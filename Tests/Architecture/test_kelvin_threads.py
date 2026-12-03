@@ -21,7 +21,7 @@ class KelvinThreadsTests(unittest.TestCase):
         self.assertIn('struct KelvinDrawerShell',shell)
         self.assertNotIn('.clipped()',shell)
         self.assertNotIn('.scaleEffect(',shell)
-        self.assertIn('.toolbar(owner ? .hidden : .visible, for: .tabBar)',view)
+        self.assertIn('.toolbar(showVoice ? .hidden : .visible, for: .tabBar)',view)
         self.assertIn('Text(answer).font(.body).lineSpacing(4).hidden()',view)
     def test_device_status_and_queue(self):
         view=(ROOT/'Sources/Views/KelvinView.swift').read_text()

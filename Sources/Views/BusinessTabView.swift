@@ -2,12 +2,15 @@ import SwiftUI
 
 @MainActor
 final class BusinessNavigationStore: ObservableObject {
-    @Published var selection: BusinessWorkspaceSection = .kelvin
+    @Published var selection: BusinessWorkspaceSection = .overview
     @Published var bookingFilterRequest: String?
     @Published var unreadChatCount = 0
     @Published var openFlightCatalog = false
     @Published var openRequests = false
     @Published var configuratorRequest = 0
+    var consumedConfiguratorRequest = 0
+    @Published var kelvinPrompt: String?
+    func discussWithKelvin(_ prompt: String) { kelvinPrompt = prompt; selection = .kelvin }
     func showConfigurator() { configuratorRequest += 1; selection = .overview }
     func showRequests() { openRequests = true; selection = .bookings }
     func openBookings(filter: String = "all") { bookingFilterRequest = filter; selection = .bookings }
@@ -44,7 +47,7 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
         case .kelvin: return "Kelvin"
         case .account: return "Аккаунт"
         case .bookings: return "Поездки"
-        case .chats: return "Чаты"
+        case .chats: return "Сообщения"
         case .flights: return "Каталоги"
         case .intelligence: return "Аналитика"
         case .profile: return "Мой профиль"
@@ -81,7 +84,7 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     }
 
     static let primary: [BusinessWorkspaceSection] = [
-        .kelvin, .bookings, .overview, .chats, .account
+        .overview, .bookings, .chats, .kelvin, .account
     ]
 
     static let administration: [BusinessWorkspaceSection] = [
@@ -120,7 +123,7 @@ struct BusinessTabView: View {
             navigation.navigate(to: .chats)
         }
         .onChange(of: auth.user?.role, initial: true) { _, role in
-            if role?.lowercased() != "superadmin" && navigation.selection == .kelvin { navigation.selection = .overview }
+            if role?.lowercased() != "superadmin" { navigation.kelvinPrompt = nil; if navigation.selection == .kelvin { navigation.selection = .overview } }
         }
         .onAppear {
             if BusinessNotificationRoute.pendingBooking != nil || BusinessNotificationRoute.pendingOffer != nil { navigation.navigate(to: .bookings) }
@@ -145,19 +148,21 @@ private struct BusinessCompactTabView: View {
     var body: some View {
         Group {
             TabView(selection: $navigation.selection) {
-                NavigationStack { KelvinView(isSelected: navigation.selection == .kelvin) }
-                    .tag(BusinessWorkspaceSection.kelvin)
-                    .tabItem { Label("Kelvin", systemImage: "waveform") }
+                NavigationStack { BusinessOverviewHome() }
+                    .tag(BusinessWorkspaceSection.overview)
+                    .tabItem { Label("Обзор", systemImage: "square.grid.2x2.fill") }
                 NavigationStack { BookingsView() }
                     .tag(BusinessWorkspaceSection.bookings)
                     .tabItem { Label("Поездки", systemImage: "suitcase.rolling.fill") }
-                NavigationStack { BusinessNativeConfiguratorView(owner: auth.user?.login ?? "") }
-                    .tag(BusinessWorkspaceSection.overview)
-                    .tabItem { Label("Обзор", systemImage: "square.grid.2x2.fill") }
                 NavigationStack { ChatsView() }
                     .tag(BusinessWorkspaceSection.chats)
-                    .tabItem { Label("Чаты", systemImage: "message.fill") }
+                    .tabItem { Label("Сообщения", systemImage: "message.fill") }
                     .badge(navigation.unreadChatCount)
+                if auth.user?.role.lowercased() == "superadmin" {
+                    NavigationStack { KelvinView(isSelected: navigation.selection == .kelvin) }
+                        .tag(BusinessWorkspaceSection.kelvin)
+                        .tabItem { Label("Kelvin", systemImage: "waveform") }
+                }
                 NavigationStack { BusinessAccountHome() }
                     .tag(BusinessWorkspaceSection.account)
                     .tabItem { Label("Аккаунт", systemImage: "person.crop.circle") }
@@ -191,7 +196,7 @@ private struct BusinessWorkspaceView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             List {
                 Section {
-                    ForEach(BusinessWorkspaceSection.primary) { section in
+                    ForEach(BusinessWorkspaceSection.primary.filter { $0 != .kelvin || auth.user?.role.lowercased() == "superadmin" }) { section in
                         workspaceRow(section)
                     }
                 }
@@ -214,7 +219,7 @@ private struct BusinessWorkspaceView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle("Kelvin").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+            .navigationTitle("iUmrah Business").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 300)
         } detail: {
             BusinessAdaptivePaneHost {
@@ -262,7 +267,7 @@ private struct BusinessWorkspaceView: View {
     @ViewBuilder
     private func workspaceDestination(_ section: BusinessWorkspaceSection) -> some View {
         switch section {
-        case .overview: BusinessNativeConfiguratorView(owner: auth.user?.login ?? "")
+        case .overview: BusinessOverviewHome()
         case .kelvin: KelvinView()
         case .account: BusinessAccountHome()
         case .bookings: BookingsView()

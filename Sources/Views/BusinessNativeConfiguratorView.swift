@@ -11,7 +11,6 @@ import IumrahClientConfigurator
             AnyView(BusinessNativeConfiguratorReview(owner: owner, snapshot: snapshot))
         }, homeActions: {
             AnyView(VStack(spacing: 20) {
-                OverviewView()
                 NavigationLink {
                 UmrahBuilderView(owner: owner, embedded: true)
             } label: {

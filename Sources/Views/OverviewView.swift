@@ -49,6 +49,39 @@ final class OverviewStore: ObservableObject {
     }
 }
 
+struct BusinessOverviewHome: View {
+    @EnvironmentObject private var auth: AuthStore
+    @EnvironmentObject private var navigation: BusinessNavigationStore
+    @EnvironmentObject private var appLock: BusinessAppLockStore
+    @State private var configuring = false
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                OverviewView()
+                NavigationLink { UmrahBuilderView(owner: auth.user?.login ?? "", embedded: true) } label: {
+                    Label("Черновики и ручное оформление", systemImage: "tray.full").frame(maxWidth: .infinity)
+                }.buttonStyle(BusinessActionStyle(primary: false))
+            }.padding(16).frame(maxWidth: 980).frame(maxWidth: .infinity)
+        }
+        .background(BusinessDesign.background.ignoresSafeArea())
+        .navigationTitle("iUmrah Business").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .onChange(of: navigation.configuratorRequest, initial: true) { _, _ in openIfRequested() }
+        .onChange(of: navigation.selection) { _, section in if section != .overview { configuring = false } else { openIfRequested() } }
+        .onChange(of: appLock.isLocked) { _, locked in if locked { configuring = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
+        .onChange(of: auth.user?.login) { _, _ in configuring = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest }
+        .sheet(isPresented: $configuring) {
+            NavigationStack {
+                BusinessNativeConfiguratorView(owner: auth.user?.login ?? "")
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { configuring = false } } }
+            }
+        }
+    }
+    private func openIfRequested() {
+        guard !appLock.isLocked, navigation.selection == .overview, navigation.configuratorRequest > navigation.consumedConfiguratorRequest else { return }
+        navigation.consumedConfiguratorRequest = navigation.configuratorRequest; configuring = true
+    }
+}
+
 struct OverviewView: View {
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var navigation: BusinessNavigationStore
@@ -87,6 +120,10 @@ struct OverviewView: View {
                         Button("Выйти", role: .destructive) { Task { await auth.logout() } }
                     } label: { Image(systemName: "ellipsis.circle") }
                 }.font(.subheadline).foregroundStyle(BusinessDesign.ink)
+                if auth.user?.role.lowercased() == "superadmin" { kelvinBriefing }
+                Button { navigation.showConfigurator() } label: {
+                    Label("Создать поездку", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
+                }.buttonStyle(BusinessActionStyle(primary: true))
                 if let warning = store.refreshWarning {
                     Label(warning, systemImage: "exclamationmark.circle")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -107,12 +144,13 @@ struct OverviewView: View {
                 }.buttonStyle(.plain)
                 BusinessPageHeading(title: "Требуют внимания", subtitle: store.hasLoadedBookings ? "Операционные задачи" : "Данные бронирований ещё не загружены")
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: layout.supportsDenseDashboard ? 4 : 2), spacing: 10) {
-                    Button { navigation.openBookings(filter: "availability") } label: { StatCard(title: "НАЛИЧИЕ", value: checking, subtitle: "проверить", attention: true, available: store.hasLoadedBookings) }.buttonStyle(.plain)
+                    Button { navigation.showRequests() } label: { StatCard(title: "НОВЫЕ ЗАЯВКИ", value: store.newRequests ?? 0, subtitle: "на расчёт", available: store.newRequests != nil) }.buttonStyle(.plain)
                     Button { navigation.openBookings(filter: "payment") } label: { StatCard(title: "ОПЛАТА", value: payment, subtitle: "ожидают", available: store.hasLoadedBookings) }.buttonStyle(.plain)
                     Button { navigation.navigate(to: .chats) } label: { StatCard(title: "ЧАТЫ", value: store.unreadChats, subtitle: "непрочитанных", available: store.hasLoadedChats) }.buttonStyle(.plain)
-                    Button { navigation.openBookings(filter: "all") } label: { StatCard(title: "БРОНИ", value: store.bookings.count, subtitle: "всего", available: store.hasLoadedBookings) }.buttonStyle(.plain)
+                    Button { navigation.openBookings(filter: "all") } label: { StatCard(title: "АКТИВНЫЕ", value: active, subtitle: "поездки", available: store.hasLoadedBookings) }.buttonStyle(.plain)
                 }
 
+                Button { navigation.openBookings(filter: "availability") } label: { Label(store.hasLoadedBookings ? "Проверка наличия: \(checking)" : "Проверка наличия: —", systemImage: "magnifyingglass").frame(maxWidth: .infinity, alignment: .leading) }.buttonStyle(BusinessActionStyle(primary: false))
                 VStack(alignment: .leading, spacing: 12) {
                     HStack { Text("Последние бронирования").font(.title2.bold()); Spacer(); if store.loading { ProgressView() } }
                     ForEach(store.bookings.prefix(5)) { booking in
@@ -152,6 +190,35 @@ struct OverviewView: View {
             await store.reload()
             await store.reloadSecurityEvents()
         }
+    }
+
+    private var briefingText: String {
+        let requests = store.newRequests.map { String($0) } ?? "нет данных"
+        let unpaid = store.hasLoadedBookings ? String(payment) : "нет данных"
+        let trips = store.hasLoadedBookings ? String(active) : "нет данных"
+        let chats = store.hasLoadedChats ? String(store.unreadChats) : "нет данных"
+        return "Заявки: \(requests) · Ожидают оплаты: \(unpaid) · Активные поездки: \(trips) · Непрочитанные чаты: \(chats)"
+    }
+    private var kelvinBriefing: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 12) {
+                BusinessKelvinPresence().environment(\.colorScheme, .dark).frame(width: 60, height: 60)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("kelvin.").font(.title2.weight(.semibold))
+                    Text("Business Intelligence").font(.caption).foregroundStyle(.white.opacity(0.65))
+                }; Spacer()
+            }
+            Text("Твоя бизнес-сводка.").font(.title2.weight(.semibold))
+            Text(briefingText).font(.subheadline).foregroundStyle(.white.opacity(0.8))
+            if let warning = store.refreshWarning { Text(warning).font(.caption).foregroundStyle(.white.opacity(0.7)) }
+            Button {
+                navigation.discussWithKelvin("Проанализируй текущую сводку iUmrah и предложи приоритеты. " + briefingText + (store.refreshWarning.map { " Источник: \($0)" } ?? ""))
+            } label: {
+                Label("Обсудить с Kelvin", systemImage: "arrow.up.right").font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 16).padding(.vertical, 12).foregroundStyle(.black).background(.white, in: Capsule())
+            }.buttonStyle(.plain)
+        }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(.white).background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: 32))
     }
 
     private func securityBanner(_ event: BusinessSecurityLoginEvent) -> some View {

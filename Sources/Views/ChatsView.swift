@@ -627,7 +627,7 @@ struct ChatConversationView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(.visible, for: .tabBar)
         .businessNavigationSurface()
     }
 
