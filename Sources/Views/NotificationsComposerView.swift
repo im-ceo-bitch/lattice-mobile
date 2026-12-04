@@ -311,7 +311,7 @@ struct NotificationsComposerView: View {
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
                 .padding(.horizontal, 17)
                 .frame(height: 58)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(!canSend)

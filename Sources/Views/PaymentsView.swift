@@ -260,7 +260,7 @@ struct PaymentTemplateEditorView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
                 .disabled(saving)
             }
             .businessAdaptiveFormWidth()

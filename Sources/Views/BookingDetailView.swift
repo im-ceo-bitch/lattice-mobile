@@ -124,7 +124,7 @@ struct BookingDetailView: View {
                                 Label("Срок текущего этапа", systemImage: "clock").font(BusinessDesign.TypeStyle.title)
                                 lifecycleTimerCard(operation)
                                 if operation.tripStatus == .availabilityCheck { availabilityExpectation(operation) }
-                            }.padding(BusinessDesign.Space.md).businessCard()
+                            }
                         }
                         if let feedback = detail.operationsCenter?.feedback { travelFeedbackCard(feedback) }
                         if detail.operation?.tripStatus == .completed, let center = detail.operationsCenter { certificatesCard(center, detail: detail) }
@@ -147,9 +147,11 @@ struct BookingDetailView: View {
                             operationsCard(detail)
                         } label: {
                             HStack {
-                                                    if hasUnsavedOperations { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange).accessibilityLabel("Есть несохранённые изменения") }
+                                Label("Управление бронированием", systemImage: "slider.horizontal.3").font(.headline)
+                                Spacer(minLength: 0)
+                                if hasUnsavedOperations { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange).accessibilityLabel("Есть несохранённые изменения") }
                             }.frame(minHeight: BusinessDesign.Size.tap, alignment: .leading)
-                        }.tint(BusinessDesign.ink).padding(BusinessDesign.Space.sm).businessCard()
+                        }.tint(BusinessDesign.ink).padding(.vertical, BusinessDesign.Space.sm)
                     }
                 }
                 .businessAdaptiveDetailWidth()
@@ -287,8 +289,9 @@ struct BookingDetailView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 52)
             .padding(.horizontal, 8)
-            .foregroundStyle(workspace == index ? BusinessDesign.onAccent : BusinessDesign.ink)
-            .background(workspace == index ? BusinessDesign.accent : BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.control))
+            .foregroundStyle(workspace == index ? BusinessDesign.ink : BusinessDesign.muted)
+            .businessGlass(in: Capsule(), interactive: true)
+            .overlay { Capsule().strokeBorder(workspace == index ? BusinessDesign.ink : Color.clear, lineWidth: 1.5) }
         }.buttonStyle(.plain).accessibilityAddTraits(workspace == index ? .isSelected : [])
     }
 
@@ -617,7 +620,7 @@ struct BookingDetailView: View {
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(saving || detail.operation == nil || !hasUnsavedOperations)

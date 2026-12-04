@@ -43,7 +43,7 @@ struct HotelAdminDetailView: View {
                 }
             }
             .frame(maxWidth: 720, alignment: .leading)
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 16)
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity)
         }

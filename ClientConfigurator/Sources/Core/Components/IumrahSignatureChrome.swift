@@ -7,6 +7,7 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
     let summary: String
     let subtitle: String
     let content: Content
+    @Environment(\.businessConfigurator) private var businessContext
     @Environment(\.iumrahSearchPullActive) private var pulling
     @Environment(\.journeyRefreshing) private var refreshing
     @EnvironmentObject private var settings: AppSettingsStore
@@ -48,6 +49,7 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .modifier(BusinessSearchHeaderStyle(enabled: businessContext != nil))
             .accessibilityHint(isExpanded
                 ? localized("Свернуть поиск", "Qidiruvni yopish", "Collapse search")
                 : localized("Изменить параметры", "Qidiruv shartlarini o‘zgartirish", "Edit search"))
@@ -63,7 +65,7 @@ struct IumrahGraphiteSearchSurface<Content: View>: View {
             }
         }
         .frame(minHeight: 62)
-        .modifier(IumrahAnimatedSearchBorder(forceOnEfficiency: true))
+        .modifier(BusinessSearchContainerStyle(enabled: businessContext != nil))
         .onChange(of: pulling || refreshing) { _, active in
             if active { isExpanded = false }
         }
@@ -125,5 +127,20 @@ struct IumrahAnimatedSearchBorder: ViewModifier {
                         .allowsHitTesting(false)
                 }
             }
+    }
+}
+
+private struct BusinessSearchHeaderStyle: ViewModifier {
+    let enabled: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.iumrahGlass(in: Capsule(), interactive: true, chrome: true) }
+        else { content }
+    }
+}
+private struct BusinessSearchContainerStyle: ViewModifier {
+    let enabled: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if enabled { content.padding(12).background(Color.iumrahCardBackground, in: RoundedRectangle(cornerRadius: 28)) }
+        else { content.modifier(IumrahAnimatedSearchBorder(forceOnEfficiency: true)) }
     }
 }

@@ -595,7 +595,7 @@ struct FlightCurationView: View {
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
                 .padding(.horizontal, 18)
                 .frame(height: 56)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(
@@ -694,7 +694,7 @@ struct FlightCurationView: View {
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
                 .padding(.horizontal, 18)
                 .frame(height: 56)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(charterJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isCharterPublishing)
@@ -760,7 +760,7 @@ struct FlightCurationView: View {
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
                 .padding(.horizontal, 16)
                 .frame(height: 50)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(selectedCharterIDs.isEmpty || isCharterPublishing)
@@ -1042,7 +1042,7 @@ struct FlightCurationView: View {
             .foregroundStyle(BusinessDesign.onPrimaryControl)
             .padding(.horizontal, 18)
             .frame(height: 56)
-            .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(BusinessDesign.primaryControl, in: Capsule())
         }
         .buttonStyle(.plain)
         .disabled(!canSearch || isSearching)
@@ -1646,7 +1646,7 @@ struct FlightCurationView: View {
                         .foregroundStyle(BusinessDesign.onPrimaryControl)
                         .padding(.horizontal, 16)
                         .frame(height: 50)
-                        .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(BusinessDesign.primaryControl, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(selectedBatchResultKeys.isEmpty || isBatchPublishing || isBatchSearching)

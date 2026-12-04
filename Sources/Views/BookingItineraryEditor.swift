@@ -51,7 +51,7 @@ struct BusinessBookingItineraryEditor: View {
                     Image(systemName: "plus")
                         .font(.system(size: 16, weight: .bold))
                         .frame(width: 40, height: 40)
-                        .background(BusinessDesign.secondarySurface, in: Circle())
+                        .businessGlass(in: Circle(), interactive: true)
                 }
                 .buttonStyle(.plain)
             }
@@ -98,8 +98,7 @@ struct BusinessBookingItineraryEditor: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(18)
-        .businessCard(radius: 28)
+        .padding(.vertical, 8)
         .task(id: bookingID) { await load() }
         .sheet(item: $draft) { value in
             ItineraryEventEditorSheet(

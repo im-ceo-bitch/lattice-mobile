@@ -10,14 +10,16 @@ import IumrahClientConfigurator
         IumrahNativeConfigurator(review: { snapshot in
             AnyView(BusinessNativeConfiguratorReview(owner: owner, snapshot: snapshot))
         }, homeActions: {
-            AnyView(VStack(spacing: 20) {
+            AnyView(VStack(alignment: .leading, spacing: 12) {
+                Text("Ручное оформление").font(BusinessDesign.TypeStyle.section)
+                Text("Соберите пакет вручную или продолжите сохранённый черновик.").font(.subheadline).foregroundStyle(.secondary)
                 NavigationLink {
                 UmrahBuilderView(owner: owner, embedded: true)
             } label: {
                 Label("Черновики и ручное оформление", systemImage: "tray.full")
                     .frame(maxWidth: .infinity)
             }.buttonStyle(BusinessActionStyle(primary: false))
-            })
+            }.padding(20).businessCard())
         }, onNotifications: { navigation.navigate(to: .notifications) }, homeRequest: navigation.configuratorRequest)
         .id(owner)
     }
@@ -109,7 +111,9 @@ extension UmrahPackageDraft {
                 Text("На человека: " + (total / Double(max(1, draft.travelers))).formatted(.currency(code: "USD"))).font(.subheadline)
             } else { Text("Укажите корректные суммы").font(.headline) }
             Text("Исходные публичные цены: " + snapshot.originalTotal.formatted(.currency(code: "USD")) + ". Это не подтверждённая себестоимость поставщиков.").font(.caption).foregroundStyle(.secondary)
-            DisclosureGroup(isExpanded: $expanded) {
+            Button { expanded = true } label: { Label("Внутренний расчёт", systemImage: "slider.horizontal.3") }.buttonStyle(BusinessActionStyle(primary: false))
+            .sheet(isPresented: $expanded) {
+                NavigationStack { ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     BusinessFlightPriceEditor(draft: $draft)
                     UmrahMoneyField(title: "Мекка · все номера и ночи", text: $draft.makkah.price)
@@ -127,8 +131,9 @@ extension UmrahPackageDraft {
                     if let base = draft.costSubtotal { Text("Себестоимость: " + base.formatted(.currency(code: "USD"))) }
                     if let fee = draft.commissionAmount { Text("Комиссия: " + fee.formatted(.currency(code: "USD"))) }
                     Button("Применить цены") { withAnimation { expanded = false } }.buttonStyle(BusinessActionStyle(primary: false))
-                }.padding(.top, 12)
-            } label: { Label("Цена под капотом", systemImage: "slider.horizontal.3").font(.headline) }.tint(.black)
+                }.padding(20)
+                }.background(BusinessDesign.background).navigationTitle("Внутренний расчёт").navigationBarTitleDisplayMode(.inline).businessNavigationSurface() }
+            }
             if let issue { Label(issue, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(.red) }
             Toggle("Я проверил внутренние цены", isOn: $verified).font(.subheadline)
             Menu {
@@ -136,17 +141,17 @@ extension UmrahPackageDraft {
                 Button("Для бронирования") { save(offer: false) }
             } label: { Label("Сохранить пакет", systemImage: "bookmark").frame(maxWidth: .infinity) }
                 .buttonStyle(BusinessActionStyle(primary: false)).disabled(!ready)
-            Button("Создать предложение") { open(offer: true) }.buttonStyle(BusinessActionStyle()).disabled(!ready)
-            Button("Создать бронирование") { open(offer: false) }.buttonStyle(BusinessActionStyle(primary: false)).disabled(!ready)
+            Button("Создать предложение") { open(offer: true) }.buttonStyle(BusinessActionStyle(primary: false)).disabled(!ready)
+            Button("Создать бронирование") { open(offer: false) }.buttonStyle(BusinessActionStyle()).disabled(!ready)
             if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
             Text("Сохранение создаёт локальный черновик. Отправка заявки и предложения выполняется только после подтверждения в Business.").font(.caption).foregroundStyle(.secondary)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(.white, in: RoundedRectangle(cornerRadius: 24))
+        .businessCard()
         .onChange(of: draft) { _, _ in verified = false; message = nil }
         .sheet(item: $checkout) { item in
             NavigationStack {
-                UmrahBuilderView(owner: owner, initial: item.draft, preferOffer: item.offer, pushed: true, startAtCheckout: true)
+                UmrahBuilderView(owner: owner, initial: item.draft, preferOffer: item.offer, pushed: false, startAtCheckout: true)
             }
         }
     }

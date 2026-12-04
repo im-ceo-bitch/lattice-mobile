@@ -51,7 +51,7 @@ enum AppConfig {
         }
         return parts.url
     }
-    static let appName = "iumrah Business"
+    static let appName = "Business"
     static let buildChannel = "TestFlight"
 
     static func absoluteURL(_ value: String?) -> URL? {

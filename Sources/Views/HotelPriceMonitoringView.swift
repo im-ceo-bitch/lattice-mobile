@@ -198,7 +198,7 @@ struct HotelPriceMonitoringView: View {
                 .padding(.horizontal, 16)
                 .frame(height: 52)
                 .foregroundStyle(enabled ? Color.primary : BusinessDesign.onPrimaryControl)
-                .background(enabled ? BusinessDesign.secondarySurface : BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(enabled ? BusinessDesign.secondarySurface : BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(changingAccess || applying || previewing)
@@ -416,7 +416,7 @@ struct HotelPriceMonitoringView: View {
                 .padding(.horizontal, 16)
                 .frame(height: 52)
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(selectedHotelIDs.isEmpty || applying || previewing)

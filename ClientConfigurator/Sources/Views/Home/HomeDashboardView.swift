@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct HomeDashboardView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.businessConfigurator) private var businessConfigurator
     @EnvironmentObject private var chrome: AppChromeStore
     @EnvironmentObject private var settings: AppSettingsStore
@@ -13,7 +14,9 @@ struct HomeDashboardView: View {
     @State private var publishedDetail: LocalJourneyFlight?
     @State private var showPublishedHotels = false
     var body: some View {
-        marketingHome
+        Group {
+            if let businessConfigurator { businessHome(businessConfigurator) } else { marketingHome }
+        }
             .navigationDestination(isPresented: $showGuidedFlightSelection) {
                 IumrahGuidedFlightSelectionView()
             }
@@ -27,6 +30,33 @@ struct HomeDashboardView: View {
                 Text(dashboardCopy.t("Проверьте даты, маршрут, класс и наличие опубликованного тарифа. Выберите совместимые рейсы.", "Check dates, route, cabin and published fare. Choose compatible flights.", "Sana, yo‘nalish, klass va tarifni tekshiring. Mos reyslarni tanlang.", "Сана, йўналиш, класс ва тарифни текширинг. Мос рейсларни танланг."))
             }
             .onChange(of: journey.trip) { _, next in publishedSelection.reconcile(next) }
+    }
+
+    private func businessHome(_ context: BusinessConfiguratorContext) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack {
+                        Color.clear.frame(width: 44, height: 44)
+                        Spacer()
+                        Image("Logo").renderingMode(.template).resizable().scaledToFit().foregroundStyle(.white).frame(width: 150, height: 36).accessibilityLabel("iumrah")
+                        Spacer()
+                        IumrahGlassIconButton(systemName: "xmark", size: 44, foreground: .white, accessibilityLabel: "Закрыть") { dismiss() }
+                    }.padding(12).background(Color.black).environment(\.colorScheme, .dark)
+                    Text("Создать поездку").font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text("Конфигуратор").font(.title2.bold())
+                    IumrahHomeJourneySearchHero(onSearch: { publishedSelection.clear(); showGuidedFlightSelection = true }, searchExpanded: $journeySearchExpanded, flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights)
+                        .id("journey-search")
+                    context.homeActions()
+                    publishedFlightSection
+                }.padding(16).frame(maxWidth: 760).frame(maxWidth: .infinity)
+            }
+            .background(Color.iumrahPageBackground)
+            .refreshable { await IumrahAllPublishedFlightStore.shared.load(force: true) }
+            .onAppear { journeySearchExpanded = true; consumeHeaderBuildRequest() }
+            .onChange(of: chrome.shouldOpenUmrahPlan) { _, _ in consumeHeaderBuildRequest() }
+            .onChange(of: focusJourneySearchRevision) { _, _ in proxy.scrollTo("journey-search", anchor: .top) }
+        }
     }
 
     private var marketingHome: some View {
@@ -132,6 +162,7 @@ private struct IumrahHomeJourneySearchHero: View {
     enum Presentation: Equatable { case header, search }
     let onSearch: () -> Void
     var presentation: Presentation = .search
+    @Environment(\.businessConfigurator) private var businessContext
     @Environment(\.iumrahNavigationChromeStyle) private var navigationChromeStyle
     @EnvironmentObject private var settings: AppSettingsStore
     @EnvironmentObject private var journey: JourneyStore
@@ -172,8 +203,8 @@ private struct IumrahHomeJourneySearchHero: View {
                 blackTop
             } else {
                 searchCard
-                    .padding(.horizontal, IumrahDesign.pagePadding)
-                    .padding(.top, -40)
+                    .padding(.horizontal, businessContext == nil ? IumrahDesign.pagePadding : 0)
+                    .padding(.top, businessContext == nil ? -40 : 0)
                     .padding(.bottom, 2)
                     .task(id: scenePhase == .active && !reduceMotion) {
                         guard scenePhase == .active && !reduceMotion else { return }
@@ -249,7 +280,7 @@ private struct IumrahHomeJourneySearchHero: View {
 
     private var searchCard: some View {
         IumrahGraphiteSearchSurface(isExpanded: $searchExpanded,
-            summary: headlineOptions[headlineIndex],
+            summary: businessContext == nil ? headlineOptions[headlineIndex] : "Параметры поездки",
             subtitle: "\(journey.trip.originCode) · \(journey.trip.departureDate.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: settings.language.localeIdentifier))))") {
             searchFields
         }

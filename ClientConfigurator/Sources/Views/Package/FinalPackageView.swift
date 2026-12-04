@@ -225,7 +225,7 @@ struct LegacyFinalPackageView: View {
     }
     private var reviewSections: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
-            ForEach(ReviewSection.allCases) { section in
+            ForEach(businessConfigurator == nil ? ReviewSection.allCases : [.guests, .pricing, .change, .flights, .hotels, .services, .breakdown, .itinerary, .conditions, .actions, .error]) { section in
                 TripSummaryLazySection { sectionView(section) }.id(section.rawValue)
             }
         }.padding(16).padding(.bottom, 20)
@@ -648,9 +648,9 @@ private extension LegacyFinalPackageView {
     func sectionTitle(_ title: String) -> some View { Text(title).font(.title2.weight(.bold)).frame(maxWidth: .infinity, alignment: .leading) }
     func surface<Content: View>(@ViewBuilder _ content: () -> Content) -> AnyView {
         AnyView(VStack(alignment: .leading, spacing: 12) { AnyView(content()) }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20).frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(Color.black)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 24)))
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 28)))
     }
     func disclosure<Content: View>(_ id: String, _ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -721,6 +721,7 @@ private extension LegacyFinalPackageView {
     }
     var summaryHero: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if businessConfigurator == nil {
             GeometryReader { geo in
                 Image("AboutIumrahKaabaCorner").resizable().scaledToFill()
                     .frame(width: geo.size.width, height: geo.size.height).clipped()
@@ -728,6 +729,7 @@ private extension LegacyFinalPackageView {
                         LinearGradient(colors: [.clear, .black.opacity(0.45), .black], startPoint: .top, endPoint: .bottom).frame(height: 90).allowsHitTesting(false)
                     }
             }.frame(height: 168).accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 12) {
                 Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра").uppercased() + " · " + journey.trip.packageTier.title(settings.language).uppercased())
                     .font(.system(.caption2, design: .rounded, weight: .semibold)).foregroundStyle(Color.white.opacity(0.72))
@@ -747,7 +749,7 @@ private extension LegacyFinalPackageView {
             }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
         }.foregroundStyle(Color.white).background {
             LinearGradient(colors: [.black, Color(white: 0.12), Color(white: 0.04)], startPoint: .top, endPoint: .bottom)
-        }.clipShape(RoundedRectangle(cornerRadius: 24)).environment(\.colorScheme, .dark)
+        }.clipShape(RoundedRectangle(cornerRadius: 28)).environment(\.colorScheme, .dark)
     }
     func heroMetric(_ n: Int, _ title: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -1333,7 +1335,7 @@ private struct TripReviewCapsuleStyle: ButtonStyle {
             .font(.system(.subheadline, design: .rounded, weight: .semibold))
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 9)
-            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)
+            .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: primary ? 54 : 44)
             .foregroundStyle(primary || dark ? Color.white : Color.black)
             .background(primary ? Color.black : outline ? Color.clear : Color(red: 0.94, green: 0.94, blue: 0.95), in: Capsule())
             .overlay { if outline { Capsule().strokeBorder(dark ? Color.white.opacity(0.36) : Color.black.opacity(0.16), lineWidth: 1) } }

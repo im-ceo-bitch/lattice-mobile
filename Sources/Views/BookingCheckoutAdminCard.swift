@@ -483,7 +483,7 @@ struct BookingCheckoutAdminCard: View {
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
                 .padding(.horizontal, 16)
                 .frame(height: 52)
-                .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .background(BusinessDesign.primaryControl, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(saving)
@@ -549,7 +549,7 @@ struct BookingCheckoutAdminCard: View {
                 Button { showDocumentImporter = true } label: {
                     Label("Выбрать и проверить PDF или фото", systemImage: "doc.badge.plus")
                         .font(.headline).foregroundStyle(BusinessDesign.onPrimaryControl).frame(maxWidth: .infinity).frame(minHeight: 52)
-                        .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 16))
+                        .background(BusinessDesign.primaryControl, in: Capsule())
                 }.buttonStyle(.plain).disabled(saving || (!selected.isEmpty && documentSlots.isEmpty))
                 if !selected.isEmpty && documentSlots.isEmpty { Text("Сначала выберите хотя бы одну позицию.").font(.caption).foregroundStyle(.secondary) }
             }

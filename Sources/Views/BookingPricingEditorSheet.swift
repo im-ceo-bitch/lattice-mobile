@@ -131,7 +131,7 @@ struct BookingPricingEditorSheet: View {
                     .foregroundStyle(BusinessDesign.onPrimaryControl)
                     .padding(.horizontal, 16)
                     .frame(height: 56)
-                    .background(BusinessDesign.primaryControl, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .background(BusinessDesign.primaryControl, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(saving || parsedComponents == nil)

@@ -10,6 +10,7 @@ struct UmrahBuilderView: View {
     private let embedded: Bool
     private let pushed: Bool
     @State private var studioHome = true
+    @State private var showFinancialBreakdown = false
     #if targetEnvironment(macCatalyst)
     @State private var presentation = true
     #else
@@ -88,10 +89,11 @@ struct UmrahBuilderView: View {
         studioLayout
         .environment(\.studioPresentation, presentation)
         .sheet(isPresented: $showComparison) {
-            NavigationStack { ScrollView { comparisonView.padding(20) }.navigationTitle("Сравнить варианты").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { showComparison = false } } } }
+            NavigationStack { ScrollView { comparisonView.padding(20) }.navigationTitle("Сравнить варианты").navigationBarTitleDisplayMode(.inline).businessNavigationSurface().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { showComparison = false } } } }
         }
         .background(BusinessDesign.background)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .businessNavigationSurface()
         .toolbar {
             ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
@@ -164,13 +166,11 @@ struct UmrahBuilderView: View {
     private func studioHeading(wide: Bool, width: CGFloat) -> some View {
         if activeDraft {
             studioModeBar
-            if presentation {
-                studioHero
+            if studioHome {
+                BusinessPageHeading(title: "Ручное оформление", subtitle: "Создание и редактирование пакета")
             } else {
-                BusinessPageHeading(title: studioHome ? "Создать умру" : steps[step], subtitle: "Рабочее пространство менеджера")
-            }
-            if !studioHome && (!wide || width < 1100) {
-                compactRail
+                BusinessPageHeading(title: stageTitle)
+                if !wide || width < 1100 { compactRail }
             }
         } else {
             BusinessPageHeading(title: store.draft.offerReceipt != nil || store.draft.submissionMode == "offer" ? "Предложение" : "Бронирование", subtitle: "Управление поездкой")
@@ -216,6 +216,16 @@ struct UmrahBuilderView: View {
         }
     }
 
+    private var stageTitle: String {
+        switch step {
+        case 0: return "Параметры поездки"
+        case 1: return ["Авиабилет туда", "Обратный авиабилет", "Стоимость перелёта"][flightPhase]
+        case 2: return hotelPhase == 1 ? "Отель в Медине" : "Отель в Мекке"
+        case 3: return "Транспорт и услуги"
+        case 4: return "Расчёт стоимости"
+        default: return "Итоговая поездка"
+        }
+    }
     private var studioModeBar: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack { Label("UMRAH STUDIO", systemImage: "sparkles").font(.caption.bold()).tracking(1); Spacer(); Text(store.storageError == nil ? "Черновик · автосохранение" : "Ошибка сохранения").font(.caption2).foregroundStyle(.secondary) }
@@ -260,20 +270,37 @@ struct UmrahBuilderView: View {
         }.padding(.vertical, 8)
     }
     private var compactRail: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button { studioHome = true; error = nil } label: { Label("Все компоненты", systemImage: "square.grid.2x2") }.font(.caption.weight(.semibold)).tint(BusinessDesign.ink)
-            ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { ForEach(Array(railItems.enumerated()), id: \.offset) { _, item in railButton(item).fixedSize(horizontal: true, vertical: false) } } }
+        let index = railItems.firstIndex { $0.2 == step && ($0.2 != 1 || $0.3 == flightPhase) && ($0.2 != 2 || $0.3 == hotelPhase) } ?? 0
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Этап \(index + 1) из \(railItems.count)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                Menu {
+                    Button("Все компоненты") { studioHome = true; error = nil }
+                    ForEach(Array(railItems.enumerated()), id: \.offset) { _, item in
+                        Button(item.0) {
+                            if item.2 == 1 { store.draft.builderFlightPhase = item.3 }
+                            if item.2 == 2 { store.draft.builderHotelPhase = item.3 }
+                            go(item.2)
+                        }
+                    }
+                } label: {
+                    Label("Этапы", systemImage: "list.bullet").font(.subheadline.weight(.medium)).padding(10).businessGlass(in: Capsule(), interactive: true)
+                }
+            }
+            ProgressView(value: Double(index + 1), total: Double(railItems.count)).tint(BusinessDesign.ink)
+                .accessibilityLabel("Прогресс оформления")
         }
     }
     private var quoteTotal: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(footerPrice.isComplete ? "Стоимость за семью" : footerPrice.title).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+            Text(footerPrice.isComplete ? "Индивидуальная умра" : footerPrice.title).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
             if let amount = footerPrice.amount {
                 Text(amount, format: .currency(code: "USD")).font(.system(size: 32, weight: .bold, design: .rounded)).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
                 if footerPrice.isComplete { Text(amount / Double(max(1, store.draft.travelers)), format: .currency(code: "USD")) + Text(" / чел.") }
-            } else { Text("Уточняется").font(.title2.bold()) }
-            Text("Наличие не зарезервировано").font(.caption2).foregroundStyle(.white.opacity(0.65))
-        }.foregroundStyle(.white).padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Color.black, in: RoundedRectangle(cornerRadius: 22))
+            } else { Text("Ещё не рассчитано").font(.title2.bold()) }
+            Text("\(store.draft.travelers) паломников · Наличие не зарезервировано").font(.caption2).foregroundStyle(.white.opacity(0.65))
+        }.foregroundStyle(.white).padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Color.black, in: RoundedRectangle(cornerRadius: 28))
     }
     private var liveSummary: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -295,7 +322,7 @@ struct UmrahBuilderView: View {
             quoteTotal
             Button("Сохранить вариант для сравнения") { comparison = StudioQuoteSnapshot(draft: store.draft); showComparison = true }.font(.caption.weight(.semibold)).buttonStyle(.bordered).disabled(!footerPrice.isComplete)
             if comparison != nil { Button("Сравнить с текущим") { showComparison = true }.font(.caption.weight(.semibold)).buttonStyle(.bordered) }
-        }.padding(14).businessCard(radius: 22).padding(.vertical, 8)
+        }.padding(.vertical, 8)
     }
     private func summaryItem(_ title: String, _ detail: String?, _ icon: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
@@ -342,7 +369,8 @@ struct UmrahBuilderView: View {
                 }
             }
             Button("Начать подбор") { go(0) }.buttonStyle(BusinessActionStyle())
-            UmrahPanel(title: "Компоненты поездки") {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Компоненты поездки").font(BusinessDesign.TypeStyle.section)
                 reviewRow("Параметры", detail: "\(store.draft.travelers) чел. · \(store.draft.comfort)", symbol: "person.2", stage: 0)
                 reviewRow("Рейс туда", detail: store.draft.outbound.map(UmrahAirportLabel.route) ?? "Выбрать рейс", symbol: "airplane.departure", stage: 1, phase: 0)
                 reviewRow("Рейс обратно", detail: store.draft.inbound.map(UmrahAirportLabel.route) ?? "Выбрать рейс", symbol: "airplane.arrival", stage: 1, phase: 1)
@@ -379,7 +407,8 @@ struct UmrahBuilderView: View {
                     }), in: 1...6) { Text("\(store.draft.travelers)").font(.title2.bold()).monospacedDigit() }.fixedSize()
                 }
             }
-            UmrahPanel(title: "Категория поездки") {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Категория поездки").font(BusinessDesign.TypeStyle.section)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), spacing: 10)], spacing: 10) {
                     ForEach(["Economy", "Standard", "Comfort", "Premium"], id: \.self) { option in
                         Button { store.draft.comfort = option } label: {
@@ -387,7 +416,7 @@ struct UmrahBuilderView: View {
                                 HStack { Image(systemName: StudioEditorial.categoryIcon(option)); Spacer(); Image(systemName: store.draft.comfort == option ? "checkmark.circle.fill" : "circle") }.font(.title3)
                                 Text(StudioEditorial.category(option)).font(.headline)
                                 Text(StudioEditorial.categoryDetail(option)).font(.caption).fixedSize(horizontal: false, vertical: true)
-                            }.padding(14).frame(maxWidth: .infinity, minHeight: 108, alignment: .leading).foregroundStyle(store.draft.comfort == option ? BusinessDesign.onAccent : BusinessDesign.ink).background(store.draft.comfort == option ? BusinessDesign.accent : BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 18))
+                            }.padding(14).frame(maxWidth: .infinity, minHeight: 108, alignment: .leading).foregroundStyle(store.draft.comfort == option ? BusinessDesign.onAccent : BusinessDesign.ink).background(store.draft.comfort == option ? BusinessDesign.accent : BusinessDesign.card, in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.card))
                         }.buttonStyle(.plain).accessibilityAddTraits(store.draft.comfort == option ? .isSelected : [])
                     }
                 }
@@ -456,14 +485,14 @@ struct UmrahBuilderView: View {
         go(step + 1)
     }
     private var footerPrice: BusinessConfiguratorPricePreview {
-        BusinessConfiguratorPricePreview(draft: store.draft, stage: 3)
+        BusinessConfiguratorPricePreview(draft: store.draft, stage: max(3, step))
     }
     private var footer: some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 if step > 0 {
                     Button { back() } label: { Image(systemName: "arrow.left").frame(width: 44, height: 44) }
-                        .buttonStyle(.plain).accessibilityLabel("Предыдущий этап")
+                        .businessGlass(in: Circle(), interactive: true).buttonStyle(.plain).accessibilityLabel("Предыдущий этап")
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("За \(store.draft.travelers) чел.").font(.caption).foregroundStyle(BusinessDesign.muted)
@@ -492,7 +521,7 @@ struct UmrahBuilderView: View {
                 Image(systemName: symbol).font(.title3).foregroundStyle(BusinessDesign.ink).frame(width: 32)
                 VStack(alignment: .leading, spacing: 4) { Text(title).font(.headline); Text(detail).font(.caption).foregroundStyle(.secondary) }
                 Spacer(); Image(systemName: "pencil").foregroundStyle(BusinessDesign.ink)
-            }.frame(maxWidth: .infinity, minHeight: BusinessDesign.Size.tap, alignment: .leading).padding(.vertical, 6).contentShape(Rectangle())
+            }.frame(maxWidth: .infinity, minHeight: BusinessDesign.Size.tap, alignment: .leading).padding(20).businessCard().contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
     private func stayReview(_ stay: UmrahPackageDraft.Stay) -> String {
@@ -500,34 +529,27 @@ struct UmrahBuilderView: View {
         return "\(stay.name) · \(f.string(from: stay.checkIn))–\(f.string(from: stay.checkOut)) · \(stay.nights) ночей · \(stay.rooms) ном. · \(stay.room) · \(stay.meals)"
     }
     private var finalReview: some View {
-        VStack(alignment: .leading, spacing: 16) {
-        if presentation {
+        VStack(alignment: .leading, spacing: 12) {
             quoteTotal
-            if let out = store.draft.outbound { UmrahFlightCard(title: "Перелёт туда", flight: out) }
-            if let back = store.draft.inbound { UmrahFlightCard(title: "Обратный перелёт", flight: back) }
-            if !store.draft.makkah.id.isEmpty { UmrahStayCard(title: "Мекка", stay: store.draft.makkah) }
-            if store.draft.includeMedina && !store.draft.medina.id.isEmpty { UmrahStayCard(title: "Медина", stay: store.draft.medina) }
-            UmrahPanel(title: "Персональные услуги") {
-                summaryItem("Транспорт", store.draft.vehicle, "car")
-                if (UmrahPackageDraft.amount(store.draft.guidePrice ?? "0") ?? 0) > 0 { summaryItem("Гид", "Включён в расчёт · условия согласуются", "person.2") }
-                if store.draft.ziyaratMakkah { summaryItem("Зияраты", "Мекка", "map") }
-                if store.draft.includeMedina && store.draft.ziyaratMedina { summaryItem("Зияраты", "Медина", "map") }
+            Text(store.draft.firstIncompleteBuilderStage == 5 ? "Проверьте компоненты перед оформлением" : "Заполните недостающие компоненты").font(.subheadline).foregroundStyle(.secondary)
+            reviewRow("Параметры", detail: "\(store.draft.travelers) чел. · \(StudioEditorial.category(store.draft.comfort))", symbol: "person.2", stage: 0)
+            reviewRow("Перелёт туда", detail: store.draft.outbound.map(UmrahAirportLabel.route) ?? "Выбрать рейс", symbol: "airplane.departure", stage: 1, phase: 0)
+            reviewRow("Перелёт обратно", detail: store.draft.inbound.map(UmrahAirportLabel.route) ?? "Выбрать рейс", symbol: "airplane.arrival", stage: 1, phase: 1)
+            reviewRow("Отель в Мекке", detail: store.draft.makkah.id.isEmpty ? "Выбрать отель" : stayReview(store.draft.makkah), symbol: "bed.double", stage: 2, phase: 0)
+            if store.draft.includeMedina { reviewRow("Отель в Медине", detail: store.draft.medina.id.isEmpty ? "Выбрать отель" : stayReview(store.draft.medina), symbol: "bed.double", stage: 2, phase: 1) }
+            reviewRow("Транспорт и услуги", detail: store.draft.vehicle + " · " + pickupText, symbol: "car", stage: 3)
+            Button { showFinancialBreakdown = true } label: {
+                Label(presentation ? "Расчёт стоимости" : "Внутренний расчёт", systemImage: "calculator")
+            }.buttonStyle(BusinessActionStyle(primary: false))
+        }
+        .sheet(isPresented: $showFinancialBreakdown) {
+            NavigationStack {
+                ScrollView { summary.padding(16) }
+                    .background(BusinessDesign.background)
+                    .navigationTitle(presentation ? "Стоимость" : "Внутренний расчёт")
+                    .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { showFinancialBreakdown = false } } }
             }
-            if footerPrice.isComplete { summary }
-        }
-        UmrahPanel(title: "Проверка пакета") {
-            HStack(spacing: 12) {
-                IumrahOrbitAssemblyMoment(services: orbitServices, logo: Image("Logo"), maxDiameter: 84, accessibilityTitle: "iumrah Business")
-                VStack(alignment: .leading, spacing: 4) { Text(store.draft.firstIncompleteBuilderStage == 5 ? "Ваша индивидуальная умра готова" : "Ваш пакет ещё в процессе").font(.headline); Text("Проверьте компоненты перед отправкой").font(.caption).foregroundStyle(.secondary) }
-            }.accessibilityIdentifier("business.orbit.package")
-            reviewRow("Параметры", detail: "\(store.draft.travelers) чел. · \(store.draft.comfort)", symbol: "person.2", stage: 0)
-            if let out = store.draft.outbound { reviewRow("Рейс туда", detail: UmrahAirportLabel.route(out), symbol: "airplane.departure", stage: 1, phase: 0) }
-            if let back = store.draft.inbound { reviewRow("Рейс обратно", detail: UmrahAirportLabel.route(back), symbol: "airplane.arrival", stage: 1, phase: 1) }
-            reviewRow("Мекка", detail: stayReview(store.draft.makkah), symbol: "bed.double", stage: 2, phase: 0)
-            if store.draft.includeMedina { reviewRow("Медина", detail: stayReview(store.draft.medina), symbol: "bed.double", stage: 2, phase: 1) }
-            reviewRow("Услуги", detail: store.draft.vehicle + " · " + pickupText, symbol: "car", stage: 3)
-            reviewRow("Стоимость", detail: footerPrice.isComplete ? (store.draft.saleTotal?.formatted(.currency(code: "USD")) ?? "Проверить") : "Проверить", symbol: "creditcard", stage: 4)
-        }
         }
     }
     private var pickupText: String {
@@ -551,11 +573,11 @@ struct UmrahBuilderView: View {
                 priceRow("Визы", UmrahPackageDraft.amount(store.draft.visaPrice ?? "0") ?? 0)
                 priceRow("Гид", UmrahPackageDraft.amount(store.draft.guidePrice ?? "0") ?? 0)
                 priceRow("Другие услуги", UmrahPackageDraft.amount(store.draft.otherPrice ?? "0") ?? 0)
-                Button("Изменить услуги") { go(3) }.font(.subheadline).tint(BusinessDesign.ink)
+                Button("Изменить услуги") { showFinancialBreakdown = false; go(3) }.font(.subheadline).tint(BusinessDesign.ink)
                 if !presentation {
                     UmrahMoneyField(title: "Комиссия платформы · %", text: optional(\.commission))
                     UmrahMoneyField(title: "Скидка · на весь пакет, USD", text: optional(\.discount))
-                } else { Button("Настроить комиссию и скидку") { presentation = false; go(4) }.font(.caption).tint(BusinessDesign.ink) }
+                } else { Button("Настроить комиссию и скидку") { showFinancialBreakdown = false; presentation = false; go(4) }.font(.caption).tint(BusinessDesign.ink) }
                 if let subtotal = store.draft.costSubtotal { priceRow(presentation ? "Стоимость компонентов" : "Себестоимость", subtotal) }
                 if let fee = store.draft.commissionAmount { priceRow("Комиссия · USD", fee) }
                 if let discount = UmrahPackageDraft.amount(store.draft.discount ?? "0"), discount > 0 { priceRow("Скидка", -discount) }
@@ -572,13 +594,6 @@ struct UmrahBuilderView: View {
     }
     private var clientForm: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if footerPrice.isComplete, let total = store.draft.saleTotal {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Стоимость поездки").font(.subheadline).foregroundStyle(.secondary)
-                    Text(total, format: .currency(code: "USD")).font(BusinessDesign.TypeStyle.hero).monospacedDigit()
-                    Text("За \(store.draft.travelers) паломников").font(.caption).foregroundStyle(.secondary)
-                }.padding(18).frame(maxWidth: .infinity, alignment: .leading).businessCard(radius: BusinessDesign.Radius.compact)
-            }
             if editingOffer == nil {
                 Button { finishAsOffer = true; error = nil } label: {
                     BusinessChoiceRow(title: "Создать предложение", subtitle: "Клиент ещё думает. Контакты не нужны.", symbol: "doc.text", selected: finishAsOffer)
@@ -776,7 +791,7 @@ private struct UmrahFlightStep: View {
                         Text(UmrahAirportLabel.city(direction == 0 ? airport == "Все" ? "Саудия" : airport : effectiveOrigin)).font(.headline)
                     }
                     Spacer(minLength: 4)
-                    Button { showFilters.toggle() } label: { Image(systemName: "slider.horizontal.3").font(.title3).frame(width: 44, height: 44).background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 12)) }.buttonStyle(.plain).foregroundStyle(BusinessDesign.ink).accessibilityLabel("Фильтры рейсов")
+                    Button { showFilters.toggle() } label: { Image(systemName: "slider.horizontal.3").font(.title3).frame(width: 44, height: 44).businessGlass(in: Capsule(), interactive: true) }.buttonStyle(.plain).foregroundStyle(BusinessDesign.ink).accessibilityLabel("Фильтры рейсов")
                 }.padding(12).businessCard(radius: 18)
                 Toggle("Только прямые рейсы", isOn: $directOnly).tint(BusinessDesign.ink)
                 if directOnly { Text("Меньше пересадок — больше времени для себя. Выдача ограничена рейсами без остановок.").font(.caption).foregroundStyle(.secondary) }
@@ -1125,35 +1140,41 @@ private struct UmrahStayEditor: View {
     @State private var picker = false
     private var datesValid: Bool { stay.nights > 0 }
     var body: some View {
-        UmrahPanel(title: title) {
+        VStack(alignment: .leading, spacing: 12) {
             if !stay.id.isEmpty {
                 UmrahStayCard(title: title, stay: stay)
                 if !stay.id.hasPrefix("lp") { Text("Отель из сохранённого пакета. Для новой подборки используйте Nuitee.").font(.caption).foregroundStyle(.secondary) }
             }
+            UmrahPanel(title: "Даты и номера") {
             DatePicker("Заселение", selection: $stay.checkIn, displayedComponents: .date)
             DatePicker("Выселение", selection: $stay.checkOut, displayedComponents: .date)
             Text("\(stay.nights) ночей").font(.caption).foregroundStyle(datesValid ? Color.secondary : Color.red)
             Stepper("Номера: \(stay.rooms)", value: $stay.rooms, in: 1...6)
-            Button { picker.toggle() } label: { Label(picker ? "Скрыть каталог" : stay.id.isEmpty ? "Выбрать отель" : "Изменить отель", systemImage: "building.2") }.buttonStyle(BusinessActionStyle(primary: false))
-            if picker {
-                BusinessNuiteeHotelsView(fixedCity: city, onSelect: { hotel in
-                    stay.id = hotel.id; stay.name = hotel.name; stay.stars = hotel.starCount; stay.imageURL = hotel.photo
-                    stay.room = ""; stay.meals = "Без питания"; stay.price = ""; picker = false
-                }, inline: true)
             }
+            Button { picker = true } label: { Label(stay.id.isEmpty ? "Выбрать отель" : "Изменить отель", systemImage: "building.2") }.buttonStyle(BusinessActionStyle(primary: false))
             if stay.id.hasPrefix("lp") && stay.rooms == 1 && datesValid {
                 BusinessNuiteeRatePanel(id: stay.id, checkIn: stay.checkIn, checkOut: stay.checkOut, guests: travelers, select: { rate in
                     stay.room = rate.roomName; stay.meals = rate.mealPlan.isEmpty ? "Уточнить питание" : rate.mealPlan
                     stay.price = String(format: "%.2f", rate.price)
                 })
             } else if stay.rooms > 1 { Text("API тарифов поддерживает один номер. Для нескольких номеров введите подтверждённую общую цену вручную.").font(.caption).foregroundStyle(.secondary) }
+            UmrahPanel(title: "Размещение и стоимость") {
             TextField("Категория номера / размещение", text: Binding(get: { stay.room }, set: { if stay.room != $0 { stay.room = $0; stay.price = "" } }))
             TextField("Питание", text: Binding(get: { stay.meals }, set: { if stay.meals != $0 { stay.meals = $0; stay.price = "" } }))
             UmrahMoneyField(title: "Все номера · весь срок · USD", text: $stay.price)
             Text("Цена для индивидуального предложения, не подтверждение бронирования.").font(.caption).foregroundStyle(.secondary)
             if let amount = UmrahPackageDraft.amount(stay.price), amount > 0, datesValid { Text("\(amount / Double(stay.nights) / Double(stay.rooms), format: .currency(code: "USD")) / номер / ночь").font(.caption).foregroundStyle(.secondary) }
         }
-        .onAppear { picker = stay.id.isEmpty }
+            }
+        .sheet(isPresented: $picker) {
+            NavigationStack {
+                BusinessNuiteeHotelsView(fixedCity: city, onSelect: { hotel in
+                    stay.id = hotel.id; stay.name = hotel.name; stay.stars = hotel.starCount; stay.imageURL = hotel.photo
+                    stay.room = ""; stay.meals = "Без питания"; stay.price = ""; picker = false
+                })
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { picker = false } } }
+            }
+        }
         .onChange(of: stay.checkIn) { _, _ in stay.price = "" }
         .onChange(of: stay.checkOut) { _, _ in stay.price = "" }
         .onChange(of: stay.rooms) { _, _ in stay.price = "" }
