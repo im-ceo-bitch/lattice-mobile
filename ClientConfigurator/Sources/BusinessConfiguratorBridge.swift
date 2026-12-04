@@ -86,6 +86,7 @@ public struct BusinessConfiguratorSnapshot: Hashable {
         if journey.haramainTrainSelected { issues.append("Haramain: текущий ручной API Business не сохраняет класс и билеты поезда. До расширения контракта отправка заблокирована.") }
         if journey.trip.travelerCount > 6 { issues.append("Ручной API Business принимает не более шести паломников.") }
         if journey.trip.rooms > 6 { issues.append("Ручной API Business принимает не более шести номеров.") }
+        guard Set(price.components.map(\.code)).count == price.components.count else { return nil }
         let amounts = Dictionary(uniqueKeysWithValues: price.components.map { ($0.code, NSDecimalNumber(decimal: $0.amountUsd).doubleValue) })
         return Self(quoteID: quoteID, adults: journey.trip.adults, children: journey.trip.children, infants: journey.trip.infants,
             tier: journey.trip.packageTier.rawValue, outbound: outbound, inbound: inbound, makkah: makkah, madinah: medina,
@@ -99,6 +100,7 @@ public struct BusinessConfiguratorSnapshot: Hashable {
 struct BusinessConfiguratorContext {
     let review: (BusinessConfiguratorSnapshot) -> AnyView
     let homeActions: () -> AnyView
+    let onClose: () -> Void
 }
 private struct BusinessConfiguratorContextKey: EnvironmentKey {
     static let defaultValue: BusinessConfiguratorContext? = nil
@@ -120,16 +122,19 @@ extension EnvironmentValues {
     private let context: BusinessConfiguratorContext
     private let onNotifications: () -> Void
     private let homeRequest: Int
-    public init(review: @escaping (BusinessConfiguratorSnapshot) -> AnyView, homeActions: @escaping () -> AnyView, onNotifications: @escaping () -> Void, homeRequest: Int = 0) {
-        context = .init(review: review, homeActions: homeActions)
+    public init(review: @escaping (BusinessConfiguratorSnapshot) -> AnyView, homeActions: @escaping () -> AnyView, onNotifications: @escaping () -> Void, homeRequest: Int = 0, onClose: @escaping () -> Void = {}) {
+        context = .init(review: review, homeActions: homeActions, onClose: onClose)
         self.onNotifications = onNotifications
         self.homeRequest = homeRequest
     }
     public var body: some View {
         IumrahAdaptiveLayoutHost {
-            Group {
-                if chrome.currentTab == .hotels { HotelsHomeView() }
-                else { HomeDashboardView() }
+            NavigationStack {
+                Group {
+                    if chrome.currentTab == .hotels { HotelsHomeView() }
+                    else { HomeDashboardView() }
+                }
+                .toolbar(.hidden, for: .navigationBar)
             }
         }
             .environment(\.businessConfigurator, context)
@@ -164,6 +169,5 @@ extension EnvironmentValues {
             .onChange(of: chrome.isNotificationsPresented) { _, presented in
                 if presented { chrome.isNotificationsPresented = false; onNotifications() }
             }
-            .toolbar(.hidden, for: .navigationBar)
     }
 }

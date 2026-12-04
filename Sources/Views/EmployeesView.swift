@@ -11,7 +11,8 @@ struct EmployeesView: View {
     @State private var showAdd = false
 
     var body: some View {
-        List {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
             if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
             ForEach(guidesOnly ? members.filter { $0.roleKind.lowercased() == "guide" || $0.isOwner } : members) { member in
                 NavigationLink {
@@ -19,11 +20,12 @@ struct EmployeesView: View {
                         if let index = members.firstIndex(where: { $0.id == updated.id }) { members[index] = updated }
                     }
                 } label: {
-                    HStack(spacing: 13) {
+                    VStack(alignment: .leading, spacing: 12) {
+                    HStack(alignment: .top, spacing: 16) {
                         employeeAvatar(member)
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 6) {
-                                Text(member.displayName).font(.headline)
+                                Text(member.displayName).font(BusinessDesign.TypeStyle.title)
                                 if showsVerifiedBadge(member) {
                                     Image(systemName: "checkmark.seal.fill")
                                         .font(.system(size: 14, weight: .semibold))
@@ -44,21 +46,29 @@ struct EmployeesView: View {
                             }
                             .font(.caption2).foregroundStyle(.secondary)
                         }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     }
-                    .padding(.vertical, 4)
-                }
-                .swipeActions {
+                    if let years = member.experienceYears { Label("Опыт: \(years) лет", systemImage: "briefcase").font(.subheadline) }
+                    if let languages = member.languages, !languages.isEmpty { Label(languages.joined(separator: " · "), systemImage: "globe").font(.subheadline).foregroundStyle(.secondary) }
+                    let bio = member.bioRU ?? member.bio
+                    if !bio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text(bio).font(.subheadline).foregroundStyle(.secondary).lineLimit(4) }
+                    }
+                    .foregroundStyle(BusinessDesign.ink).padding(20).frame(maxWidth: .infinity, alignment: .leading).businessCard()
+                }.buttonStyle(.plain)
+                .contextMenu {
                     if !member.isOwner {
                         Button(role: .destructive) { Task { await delete(member) } } label: { Label("Удалить", systemImage: "trash") }
                     }
                 }
             }
+            }.padding(18).businessAdaptiveReadableWidth()
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .background(BusinessDesign.background)
         .navigationTitle(guidesOnly ? "Гиды" : "Сотрудники")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .businessNavigationSurface()
         .toolbar {
             if !usesPersistentSidebar {
@@ -84,11 +94,11 @@ struct EmployeesView: View {
             BusinessPrivateImage(path: path) {
                 avatarPlaceholder(member)
             }
-            .frame(width: 50, height: 50)
+            .frame(width: 84, height: 84)
             .clipped()
             .clipShape(Circle())
         } else {
-            avatarPlaceholder(member).frame(width: 50, height: 50).clipShape(Circle())
+            avatarPlaceholder(member).frame(width: 84, height: 84).clipShape(Circle())
         }
     }
 

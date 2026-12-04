@@ -173,6 +173,7 @@ struct BusinessGlassGroup<Content: View>: View {
 extension View {
     func businessNavigationSurface() -> some View {
         self
+            .toolbar(.visible, for: .navigationBar)
             .toolbarBackground(BusinessDesign.header, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)

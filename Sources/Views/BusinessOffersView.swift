@@ -11,6 +11,7 @@ struct BusinessOffersView: View {
     @State private var hasLoaded = false
     @State private var showConcierge = false
     @State private var generation = UUID()
+    var rootPills: AnyView? = nil
     let search: String
     private var filtered: [BusinessOffer] {
         offers.filter { offer in
@@ -20,7 +21,9 @@ struct BusinessOffersView: View {
     }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(spacing: 0) {
+                if let rootPills { BusinessRootMasthead(section: .bookings, pills: rootPills, onRefresh: { Task { await load() } }) }
+                VStack(alignment: .leading, spacing: 16) {
                 BusinessPageHeading(title: "Предложения", subtitle: "Персональные пакеты и продажи")
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     metric("Активные", String(offers.filter(\.active).count))
@@ -45,7 +48,8 @@ struct BusinessOffersView: View {
                         }.padding(16).frame(maxWidth: .infinity, alignment: .leading).businessCard(radius: 20)
                     }.buttonStyle(.plain)
                 }
-            }.businessAdaptiveReadableWidth().padding(20)
+                }.businessAdaptiveReadableWidth().padding(20)
+            }
         }
         .refreshable { await load() }
         .task { await load(); openPending() }
@@ -184,6 +188,7 @@ struct BusinessOfferDetailView: View {
 struct ConciergeRequestsView: View {
     var embedded = false
     var externalSearch = ""
+    var rootPills: AnyView? = nil
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var auth: AuthStore
     @State private var requests: [ConciergeCareRequest] = []
@@ -214,7 +219,9 @@ struct ConciergeRequestsView: View {
     }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
+            VStack(spacing: 0) {
+                if let rootPills { BusinessRootMasthead(section: .bookings, pills: rootPills, onRefresh: { Task { await load() } }) }
+                VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                 BusinessPageHeading(title: "Заявки на расчёт", subtitle: "Запросы клиентов до бронирования")
                 if !embedded { TextField("Имя, телефон, ID, город", text: $search).textFieldStyle(.roundedBorder) }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
@@ -242,9 +249,11 @@ struct ConciergeRequestsView: View {
                 ForEach(visible) { item in
                     Button { selectedID = item.id } label: { requestRow(item) }.buttonStyle(.plain)
                 }
-            }.businessAdaptiveReadableWidth().padding(BusinessDesign.Space.page)
+                }.businessAdaptiveReadableWidth().padding(BusinessDesign.Space.page)
+            }
         }
         .background(BusinessDesign.background)
+        .toolbar(embedded ? .hidden : .visible, for: .navigationBar)
         .navigationTitle("Заявки на расчёт").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar { ToolbarItem(placement: .topBarTrailing) { if !embedded { Button("Готово") { dismiss() }.foregroundStyle(BusinessDesign.headerInk) } } }
         .task { await load() }.refreshable { await load() }

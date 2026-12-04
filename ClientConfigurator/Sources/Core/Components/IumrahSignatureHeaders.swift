@@ -66,14 +66,18 @@ struct IumrahPrimaryHeaderBrandRow: View {
 
 /// Shared Booking-style independent pills. Horizontal scrolling avoids truncated
 /// labels on iPhone mini; selected pills remain visible after a board switch.
-struct IumrahHeaderPills: View {
+public struct IumrahHeaderPills: View {
     let labels: [String]
     let symbols: [String]
     var selection: Int? = nil
     var enabled: [Bool] = []
     let onSelect: (Int) -> Void
 
-    var body: some View {
+    public init(labels: [String], symbols: [String], selection: Int? = nil, enabled: [Bool] = [], onSelect: @escaping (Int) -> Void) {
+        self.labels = labels; self.symbols = symbols; self.selection = selection; self.enabled = enabled; self.onSelect = onSelect
+    }
+
+    public var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {

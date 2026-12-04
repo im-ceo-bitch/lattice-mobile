@@ -320,8 +320,23 @@ actor APIClient {
     }
 
     func bookingDetail(id: String) async throws -> BookingDetailResponse {
+        try await withThrowingTaskGroup(of: BookingDetailResponse.self) { group in
+            group.addTask { try await self.fetchBookingDetail(id: id) }
+            group.addTask {
+                try await Task.sleep(for: .seconds(30))
+                throw URLError(.timedOut)
+            }
+            defer { group.cancelAll() }
+            guard let result = try await group.next() else { throw CancellationError() }
+            return result
+        }
+    }
+
+    private func fetchBookingDetail(id: String) async throws -> BookingDetailResponse {
         let url = AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/operations/bookings/\(id)")
-        let (data, response) = try await perform(from: url)
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 25
+        let (data, response) = try await perform(request)
         try validate(response, data: data)
         return try decoder.decode(BookingDetailResponse.self, from: data)
     }

@@ -3,21 +3,29 @@ import SwiftUI
 struct BusinessCatalogsView: View {
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var navigation: BusinessNavigationStore
+    @State private var catalogFilter = 0
     @State private var flightOpen = false
+    @State private var usage: IgnavUsageSnapshot?
+    @State private var refreshMessage: String?
+    @State private var refreshing = false
     private var owner: Bool { auth.user?.role.lowercased() == "superadmin" }
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                BusinessPageHeading(title: "Каталоги", subtitle: "Управление услугами и предложениями")
+            VStack(spacing: 0) {
+                BusinessRootMasthead(section: .flights, pills: AnyView(BusinessHeaderPills(labels: ["Все", "Авиабилеты", "Отели", "Услуги"], selected: catalogFilter) { catalogFilter = $0 }), onRefresh: { Task { await refreshCatalog() } })
+                VStack(alignment: .leading, spacing: 16) {
+                if let refreshMessage { Text(refreshMessage).font(.caption).foregroundStyle(.secondary) }
                 LazyVGrid(columns: columns, spacing: 12) {
-                    NavigationLink { FlightCurationView(tabMode: true, catalogMode: true) } label: { tile("Авиабилеты", "Рейсы и тарифы", "airplane") }
-                    NavigationLink { BusinessNuiteeHotelsView() } label: { tile("Отели", "Мекка и Медина", "building.2") }
+                    if catalogFilter == 0 || catalogFilter == 1 { NavigationLink { FlightCurationView(tabMode: true, catalogMode: true) } label: { tile("Авиабилеты", "Рейсы и тарифы", "airplane") } }
+                    if catalogFilter == 0 || catalogFilter == 2 { NavigationLink { BusinessNuiteeHotelsView() } label: { tile("Отели", "Мекка и Медина", "building.2") } }
+                    if catalogFilter == 0 || catalogFilter == 3 {
                     NavigationLink { BusinessTransferCatalogView() } label: { tile("Трансферы", "Транспорт", "car.side") }
                     NavigationLink { ZiyaratsView() } label: { tile("Зияраты", "Экскурсии", "map") }
                     NavigationLink { EmployeesView(guidesOnly: true) } label: { tile("Гиды", "Сопровождение", "person.2") }
                     if owner { NavigationLink { ESIMCenterView() } label: { tile("eSIM Center", "Мобильная связь", "simcard.2") } }
+                    }
                 }.buttonStyle(.plain)
                 Text("Инфраструктура").font(BusinessDesign.TypeStyle.section)
                 NavigationLink { BusinessAPIStatusView() } label: {
@@ -27,19 +35,22 @@ struct BusinessCatalogsView: View {
                         Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary)
                     }.padding(20).businessCard()
                 }.buttonStyle(.plain).foregroundStyle(BusinessDesign.ink)
-            }.padding(16).businessAdaptiveReadableWidth()
+                }.padding(.horizontal, 16).padding(.top, -10).padding(.bottom, 24).businessAdaptiveReadableWidth()
+            }
         }
         .background(BusinessDesign.background)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .businessNavigationSurface()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { BusinessSidebarButton() }
-            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
-        }
+        .toolbar(.hidden, for: .navigationBar)
+        .refreshable { await refreshCatalog() }
         .navigationDestination(isPresented: $flightOpen) { FlightCurationView(tabMode: true, catalogMode: true) }
         .onAppear { openPendingFlight() }
         .onChange(of: navigation.openFlightCatalog) { _, _ in openPendingFlight() }
+    }
+    private func refreshCatalog() async {
+        guard !refreshing else { return }
+        refreshing = true; defer { refreshing = false }
+        await APIClient.shared.discardPerformanceCaches()
+        do { usage = try await APIClient.shared.ignavUsage(); refreshMessage = "Статус Ignav обновлён. Каталоги обновятся при открытии." }
+        catch { refreshMessage = "Не удалось обновить статус Ignav. Повторите попытку." }
     }
     private func openPendingFlight() {
         if navigation.openFlightCatalog || UserDefaults.standard.string(forKey: "iumrah.price.pendingFlightKey") != nil {

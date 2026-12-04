@@ -75,38 +75,16 @@ struct BookingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("Раздел", selection: Binding(get: { showRequests ? 0 : showOffers ? 1 : 2 }, set: { value in showRequests = value == 0; showOffers = value == 1; search = "" })) { Text("Заявки").tag(0); Text("Предложения").tag(1); Text("Брони").tag(2) }
-                .pickerStyle(.segmented).padding(.horizontal, 16).padding(.vertical, 10)
-            if showRequests { ConciergeRequestsView(embedded: true, externalSearch: search) }
-            else if showOffers { BusinessOffersView(search: search) }
+            if showRequests { ConciergeRequestsView(embedded: true, externalSearch: search, rootPills: AnyView(rootPills)) }
+            else if showOffers { BusinessOffersView(rootPills: AnyView(rootPills), search: search) }
             else if layout.supportsTwoPaneWorkspace { desktopWorkspace }
             else { compactList }
         }
         .background(BusinessDesign.background)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .businessNavigationSurface()
+        .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $selectedBooking) { booking in
-            if !layout.supportsTwoPaneWorkspace {
-                BookingDetailView(bookingID: booking.id)
-            }
+            if !layout.supportsTwoPaneWorkspace { BookingDetailView(bookingID: booking.id, initialSummary: booking) }
         }
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { BusinessSidebarButton() }
-            ToolbarItem(placement: .topBarTrailing) { Button { navigation.showConfigurator() } label: { Image(systemName: "plus").foregroundStyle(.white) }.accessibilityLabel("Создать умру") }
-            ToolbarItem(placement: .principal) {
-                BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36)
-            }
-        }
-        .overlay {
-            if !showRequests && !showOffers && (loading && bookings.isEmpty) {
-                ZStack {
-                    BusinessDesign.background.opacity(0.72).ignoresSafeArea()
-                    ProgressView()
-                }
-            }
-        }
-        .searchable(text: $search, prompt: showRequests ? "Имя, телефон, ID, город" : showOffers ? "Package ID, отель или бронь" : "Имя, номер брони, iumrah ID")
         .onAppear { applyFilterRequest(); applyRequests() }
         .onChange(of: navigation.openRequests) { _, _ in applyRequests() }
         .onChange(of: navigation.bookingFilterRequest) { _, _ in applyFilterRequest() }
@@ -137,6 +115,16 @@ struct BookingsView: View {
 
     }
 
+    private var rootPills: some View {
+        VStack(spacing: 12) {
+        BusinessHeaderPills(labels: ["Заявки", "Предложения", "Брони"], selected: showRequests ? 0 : showOffers ? 1 : 2) { value in
+            showRequests = value == 0; showOffers = value == 1; search = ""
+        }
+        HStack { Image(systemName: "magnifyingglass"); TextField("Имя, номер, iumrah ID", text: $search).textInputAutocapitalization(.never) }
+            .padding(.horizontal, 16).frame(minHeight: 48).foregroundStyle(.white)
+            .businessGlass(in: Capsule()).padding(.horizontal, 18)
+        }
+    }
     private func applyRequests() { if navigation.openRequests { showRequests = true; showOffers = false; search = ""; navigation.openRequests = false } }
     private func applyFilterRequest() {
         guard let raw = navigation.bookingFilterRequest else { return }
@@ -169,7 +157,7 @@ struct BookingsView: View {
             Group {
                 if let selectedBooking {
                     BusinessAdaptivePaneHost {
-                        BookingDetailView(bookingID: selectedBooking.id)
+                        BookingDetailView(bookingID: selectedBooking.id, initialSummary: selectedBooking)
                     }
                     .id(selectedBooking.id)
                 } else if !filteredBookings.isEmpty {
@@ -193,11 +181,11 @@ struct BookingsView: View {
 
     private func bookingsList(showsChevron: Bool) -> some View {
         List {
+            BusinessRootMasthead(section: .bookings, pills: AnyView(rootPills), onRefresh: { Task { await load() } })
+                .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
             Section {
-                BusinessPageHeading(title: "Поездки", subtitle: "Управление бронированиями и статусами")
-                    .listRowInsets(EdgeInsets(top: 12, leading: 18, bottom: 8, trailing: 18))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                Button { navigation.showConfigurator() } label: { Label("Создать поездку", systemImage: "plus") }
+                    .buttonStyle(BusinessActionStyle()).listRowSeparator(.hidden).listRowBackground(Color.clear)
                 NavigationLink { UmrahBuilderView(owner: auth.user?.login ?? "", embedded: true) } label: {
                     Label("Черновики и ручное оформление", systemImage: "tray.full")
                 }.buttonStyle(BusinessActionStyle(primary: false))
@@ -212,6 +200,7 @@ struct BookingsView: View {
                     .listRowBackground(Color.clear)
             }
 
+            if loading && bookings.isEmpty { ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden) }
             if let error {
                 Text(error)
                     .font(.footnote)
@@ -293,7 +282,7 @@ struct BookingsView: View {
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
                         .background(filter == item ? BusinessDesign.secondarySurface : Color.clear, in: Capsule())
-                        .businessGlass(in: Capsule(), interactive: true)
+                        .overlay { Capsule().strokeBorder(BusinessDesign.line, lineWidth: 0.7) }
                         .accessibilityAddTraits(filter == item ? .isSelected : [])
                     }
                     .buttonStyle(.plain)

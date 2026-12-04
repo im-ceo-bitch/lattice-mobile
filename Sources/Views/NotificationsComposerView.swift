@@ -66,6 +66,8 @@ struct NotificationsComposerView: View {
             .padding(.bottom, 44)
         }
         .background(BusinessDesign.background.ignoresSafeArea())
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .navigationTitle("Уведомления")
         .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar {
@@ -112,24 +114,6 @@ struct NotificationsComposerView: View {
     }
 
     private var signalPreview: some View {
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.050, green: 0.255, blue: 0.160),
-                            Color(red: 0.095, green: 0.420, blue: 0.240),
-                            Color(red: 0.330, green: 0.610, blue: 0.435)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                }
-
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center, spacing: 10) {
                     Label("iumrah Signal", systemImage: "bell.badge.fill")
@@ -154,8 +138,6 @@ struct NotificationsComposerView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .lineLimit(3)
 
-                Spacer(minLength: 0)
-
                 HStack(spacing: 8) {
                     Label(destination.title, systemImage: destination.icon)
                         .font(.caption.weight(.semibold))
@@ -170,11 +152,27 @@ struct NotificationsComposerView: View {
             }
             .foregroundStyle(.white)
             .padding(18)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 176)
-        .shadow(color: .black.opacity(0.10), radius: 16, x: 0, y: 8)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.050, green: 0.255, blue: 0.160),
+                            Color(red: 0.095, green: 0.420, blue: 0.240),
+                            Color(red: 0.330, green: 0.610, blue: 0.435)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 
     private var copyEditor: some View {
@@ -238,10 +236,11 @@ struct NotificationsComposerView: View {
                     }
                     .foregroundStyle(.primary)
                     .padding(14)
-                    .background(audience == option ? BusinessDesign.tertiarySurface : BusinessDesign.secondarySurface,
-                                in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(audience == option ? .isSelected : [])
+                if option != BusinessNotificationAudience.allCases.last { Divider() }
             }
         }
         .padding(18)

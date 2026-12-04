@@ -34,13 +34,12 @@ class BusinessDesignContracts(unittest.TestCase):
         for name in ['BookingsView', 'ChatsView', 'ClientArchiveView']:
             self.assertIn('BusinessAdaptivePaneHost {', source(f'Views/{name}.swift'))
     def test_shared_heading(self):
-        for name in ['OverviewView', 'BookingsView', 'ChatsView', 'FlightCurationView']:
+        for name in ['OverviewView', 'BookingsView', 'ChatsView', 'BusinessCatalogsView', 'BusinessAccountHome']:
             text = source(f'Views/{name}.swift')
-            self.assertIn('BusinessPageHeading(', text)
-            if name != 'OverviewView':
-                self.assertIn('.businessNavigationSurface()', text)
-            else:
-                self.assertIn('OverviewView()', source('Views/OverviewView.swift'))
+            self.assertIn('BusinessRootMasthead(', text)
+            self.assertIn('.toolbar(.hidden, for: .navigationBar)', text)
+        self.assertIn('BusinessPageHeading(', source('Views/FlightCurationView.swift'))
+        self.assertIn('OverviewView()', source('Views/OverviewView.swift'))
     @unittest.skipUnless(shutil.which('swiftc'), 'Swift compiler required')
     def test_compiled_layout_policy(self):
         layout = source('Core/BusinessAdaptiveLayout.swift').split('private struct BusinessAdaptiveLayoutKey')[0]

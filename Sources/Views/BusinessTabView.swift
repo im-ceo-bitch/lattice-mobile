@@ -9,7 +9,7 @@ final class BusinessNavigationStore: ObservableObject {
     @Published var openRequests = false
     @Published var configuratorRequest = 0
     var consumedConfiguratorRequest = 0
-    func showConfigurator() { configuratorRequest += 1; selection = .overview }
+    func showConfigurator() { configuratorRequest += 1 }
     func showRequests() { openRequests = true; selection = .bookings }
     func openBookings(filter: String = "all") { bookingFilterRequest = filter; selection = .bookings }
 
@@ -95,15 +95,36 @@ struct BusinessTabView: View {
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var navigation: BusinessNavigationStore
     @Environment(\.businessAdaptiveLayout) private var layout
+    @EnvironmentObject private var appLock: BusinessAppLockStore
+    @State private var configuratorOpen = false
 
     var body: some View {
-        Group {
+        ZStack {
+            Group {
             if layout.usesWorkspaceNavigation {
                 BusinessWorkspaceView()
             } else {
                 BusinessCompactTabView()
             }
+            }
+            .opacity(configuratorOpen ? 0 : 1)
+            .allowsHitTesting(!configuratorOpen)
+            .accessibilityHidden(configuratorOpen)
+            if configuratorOpen, let owner = auth.user?.login {
+                BusinessNativeConfiguratorView(owner: owner, onClose: { configuratorOpen = false })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(BusinessDesign.background.ignoresSafeArea())
+                    .zIndex(1)
+            }
         }
+        .onChange(of: navigation.configuratorRequest, initial: true) { _, request in
+            guard request > navigation.consumedConfiguratorRequest, !appLock.isLocked, auth.user != nil else { return }
+            navigation.consumedConfiguratorRequest = request
+            configuratorOpen = true
+        }
+        .onChange(of: appLock.isLocked) { _, locked in if locked { configuratorOpen = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
+        .onChange(of: auth.user?.login) { _, _ in configuratorOpen = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest }
+        .onChange(of: navigation.selection) { _, section in if configuratorOpen { configuratorOpen = false } }
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessFlightPriceOpen)) { _ in
             navigation.openFlightCatalog = true; navigation.navigate(to: .flights)
         }

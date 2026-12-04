@@ -94,6 +94,7 @@ struct UmrahBuilderView: View {
         .background(BusinessDesign.background)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .businessNavigationSurface()
         .toolbar {
             ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }

@@ -61,20 +61,7 @@ struct ChatsView: View {
             }
         }
         .background(BusinessDesign.background)
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .businessNavigationSurface()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { BusinessSidebarButton() }
-            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { NewChatBookingPicker(bookings: bookings) } label: {
-                    Image(systemName: "square.and.pencil").foregroundStyle(.white)
-                }
-                .disabled(bookings.isEmpty)
-            }
-        }
-        .searchable(text: $search, prompt: "Имя, iumrah ID или номер брони")
+        .toolbar(.hidden, for: .navigationBar)
         .overlay { if loading && !hasLoadedThreads { ProgressView() } }
         .task { await load(); openPendingChat() }
         .task { while !Task.isCancelled { await loadTelegram(); try? await Task.sleep(for: .seconds(15)) } }
@@ -122,6 +109,8 @@ struct ChatsView: View {
 
     private var compactWorkspace: some View {
         List {
+            BusinessRootMasthead(section: .chats, pills: AnyView(chatRootPills), onRefresh: { Task { await load(); await loadTelegram() } })
+                .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
             threadListHeader
                 .listRowSeparator(.hidden).listRowBackground(Color.clear)
             if filteredThreads.isEmpty && filteredTelegram.isEmpty && !loading {
@@ -264,12 +253,21 @@ struct ChatsView: View {
         }
     }
 
+    private var chatRootPills: some View {
+        VStack(spacing: 12) {
+            BusinessHeaderPills(labels: ChatFilter.allCases.map(\.rawValue), selected: ChatFilter.allCases.firstIndex(of: filter) ?? 0) { filter = ChatFilter.allCases[$0] }
+            HStack { Image(systemName: "magnifyingglass"); TextField("Имя, iumrah ID или номер брони", text: $search) }
+                .padding(.horizontal, 16).frame(minHeight: 48).foregroundStyle(.white).businessGlass(in: Capsule()).padding(.horizontal, 18)
+        }
+    }
     private var threadListHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
-            BusinessPageHeading(title: "Сообщения", subtitle: "Персональная переписка с паломниками")
-
+            if layout.supportsTwoPaneWorkspace {
+                BusinessRootMasthead(section: .chats, pills: AnyView(chatRootPills), onRefresh: { Task { await load(); await loadTelegram() } })
+            }
+            NavigationLink { NewChatBookingPicker(bookings: bookings) } label: { Label("Новый чат", systemImage: "square.and.pencil") }
+                .buttonStyle(BusinessActionStyle(primary: false)).disabled(bookings.isEmpty)
             if let telegramError { Label("Telegram: " + telegramError, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.secondary) }
-            filterBar
 
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle")
@@ -586,7 +584,7 @@ struct ChatConversationView: View {
                     if !relatedBookings.isEmpty {
                         Menu {
                             ForEach(relatedBookings) { trip in
-                                NavigationLink { BookingDetailView(bookingID: trip.id) } label: {
+                                NavigationLink { BookingDetailView(bookingID: trip.id, initialSummary: trip) } label: {
                                     Text("\(trip.bookingDisplayNumber ?? "#----") · \(trip.status.shortLabel)")
                                 }
                             }
@@ -703,7 +701,7 @@ struct ChatConversationView: View {
     @ViewBuilder private var bookingContext: some View {
         if let booking {
         NavigationLink {
-            BookingDetailView(bookingID: booking.id)
+            BookingDetailView(bookingID: booking.id, initialSummary: booking)
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: "suitcase.rolling.fill")

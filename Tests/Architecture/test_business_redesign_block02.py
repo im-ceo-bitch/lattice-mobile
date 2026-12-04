@@ -10,7 +10,7 @@ class Redesign02(unittest.TestCase):
         self.assertIn('context.homeActions()', body)
         self.assertIn('publishedFlightSection', body)
         self.assertIn('Image("Logo")', body)
-        self.assertIn('dismiss()', body)
+        self.assertIn('context.onClose()', body)
         self.assertIn('businessContext == nil ? -40 : 0', view)
         self.assertNotIn('searchCardOverlap', body)
     def test_manual_hotel_picker_separate(self):

@@ -44,36 +44,10 @@ final class OverviewStore: ObservableObject {
 }
 
 struct BusinessOverviewHome: View {
-    @EnvironmentObject private var auth: AuthStore
-    @EnvironmentObject private var navigation: BusinessNavigationStore
-    @EnvironmentObject private var appLock: BusinessAppLockStore
-    @State private var configuring = false
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                OverviewView()
-            }.padding(16).frame(maxWidth: 980).frame(maxWidth: .infinity)
-        }
-        .background(BusinessDesign.background.ignoresSafeArea())
-        .navigationTitle("").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { BusinessSidebarButton() }
-            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
-        }
-        .onChange(of: navigation.configuratorRequest, initial: true) { _, _ in openIfRequested() }
-        .onChange(of: navigation.selection) { _, section in if section != .overview { configuring = false } else { openIfRequested() } }
-        .onChange(of: appLock.isLocked) { _, locked in if locked { configuring = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
-        .onChange(of: auth.user?.login) { _, _ in configuring = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest }
-        .sheet(isPresented: $configuring) {
-            NavigationStack {
-                BusinessNativeConfiguratorView(owner: auth.user?.login ?? "")
-                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { configuring = false } } }
-            }
-        }
-    }
-    private func openIfRequested() {
-        guard !appLock.isLocked, navigation.selection == .overview, navigation.configuratorRequest > navigation.consumedConfiguratorRequest else { return }
-        navigation.consumedConfiguratorRequest = navigation.configuratorRequest; configuring = true
+        ScrollView { OverviewView() }
+            .background(BusinessDesign.background.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
     }
 }
 
@@ -82,6 +56,7 @@ struct OverviewView: View {
     @EnvironmentObject private var navigation: BusinessNavigationStore
     @Environment(\.businessAdaptiveLayout) private var layout
     @StateObject private var store = OverviewStore()
+    @State private var overviewFilter = 0
     @State private var showUmrahBuilder = false
     @State private var showPush = false
     @State private var showConcierge = false
@@ -105,17 +80,10 @@ struct OverviewView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-                BusinessPageHeading(title: "Обзор", subtitle: "Центр управления iumrah")
-                HStack {
-                    Button { Task { await store.reload(); await store.reloadSecurityEvents() } } label: { Label("Обновить", systemImage: "arrow.clockwise") }
-                    Spacer()
-                    Menu {
-                        Button("Диагностика уведомлений") { showPush = true }
-                        Button("Выйти", role: .destructive) { Task { await auth.logout() } }
-                    } label: { Image(systemName: "ellipsis.circle") }
-                }.font(.subheadline).foregroundStyle(BusinessDesign.ink)
-                businessSummary
+        VStack(spacing: 0) {
+            BusinessRootMasthead(section: .overview, pills: AnyView(BusinessHeaderPills(labels: ["Обзор", "В работе"], selected: overviewFilter) { overviewFilter = $0 }), onRefresh: { Task { await store.reload(); await store.reloadSecurityEvents() } })
+            VStack(spacing: 16) {
+                if overviewFilter == 0 { businessSummary }
                 Button { navigation.showConfigurator() } label: {
                     Label("Создать поездку", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
                 }.buttonStyle(BusinessActionStyle(primary: true))
@@ -136,11 +104,11 @@ struct OverviewView: View {
                 }
 
 
-                VStack(alignment: .leading, spacing: 12) {
+                if overviewFilter == 0 { VStack(alignment: .leading, spacing: 12) {
                     HStack { Text("Последние бронирования").font(.title2.bold()); Spacer(); if store.loading { ProgressView() } }
                     ForEach(store.bookings.sorted { $0.createdAt > $1.createdAt }.prefix(5)) { booking in
                         NavigationLink {
-                            BookingDetailView(bookingID: booking.id)
+                            BookingDetailView(bookingID: booking.id, initialSummary: booking)
                         } label: {
                             BookingRow(booking: booking, showsChevron: false)
                         }
@@ -148,9 +116,10 @@ struct OverviewView: View {
                     }
                     Button { navigation.openBookings() } label: { Label("Все бронирования", systemImage: "arrow.right") }.buttonStyle(BusinessActionStyle(primary: false))
                     if store.hasLoadedBookings && store.bookings.isEmpty && !store.loading { Text("Бронирований пока нет.").foregroundStyle(.secondary).padding(.vertical, 30).frame(maxWidth: .infinity) }
-                }
+                } }
 
-            }
+            }.padding(.horizontal, 16).padding(.top, -10).padding(.bottom, 24).frame(maxWidth: 980)
+        }
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $showPush) { NavigationStack { BusinessPushDiagnosticsView() } }
         .onChange(of: store.unreadChats, initial: true) { _, count in if store.hasLoadedChats { navigation.unreadChatCount = count } }

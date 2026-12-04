@@ -24,7 +24,8 @@ class BusinessRedesignContracts(unittest.TestCase):
         self.assertIn('static let primary: CGFloat = 54',s)
         self.assertIn('content.glassEffect(.regular.interactive()',s)
         for name in ['OverviewView','BookingsView','ChatsView','BusinessCatalogsView','BusinessAccountHome']:
-            self.assertIn('BusinessBrandLogo(width: 150, foreground: .white)',src('Views/'+name+'.swift'))
+            self.assertIn('BusinessRootMasthead(',src('Views/'+name+'.swift'))
+        self.assertIn('BusinessBrandLogo(width: 150, foreground: .white)',src('Core/BusinessRootMasthead.swift'))
     def test_ignav_and_api_preserved(self):
         self.assertIn('== "ignav"',src('Core/BusinessFlightSource.swift'))
         self.assertIn('APIClient.shared.ignavUsage()',src('Views/BusinessCatalogsView.swift'))

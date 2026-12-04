@@ -5,6 +5,7 @@ import IumrahClientConfigurator
 /// drafts, offer amendments and concierge cases retain their original editor.
 @MainActor struct BusinessNativeConfiguratorView: View {
     let owner: String
+    let onClose: () -> Void
     @EnvironmentObject private var navigation: BusinessNavigationStore
     var body: some View {
         IumrahNativeConfigurator(review: { snapshot in
@@ -20,7 +21,7 @@ import IumrahClientConfigurator
                     .frame(maxWidth: .infinity)
             }.buttonStyle(BusinessActionStyle(primary: false))
             }.padding(20).businessCard())
-        }, onNotifications: { navigation.navigate(to: .notifications) }, homeRequest: navigation.configuratorRequest)
+        }, onNotifications: { navigation.navigate(to: .notifications) }, homeRequest: navigation.configuratorRequest, onClose: onClose)
         .id(owner)
     }
 }

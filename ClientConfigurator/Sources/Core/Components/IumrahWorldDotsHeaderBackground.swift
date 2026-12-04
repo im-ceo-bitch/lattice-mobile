@@ -5,14 +5,17 @@ import SwiftUI
 /// The world atlas is deliberately low-contrast and its left side fades out,
 /// preserving 100% white text, notifications, and wordmark legibility.
 /// It stays strictly decorative: no hit-testing, accessibility or layout impact.
-struct IumrahWorldDotsHeaderBackground: View {
+public struct IumrahWorldDotsHeaderBackground: View {
+    public init(mapOpacity: Double = 0.425, waveSpeed: Double = 0.56, waveIntensity: Double = 0.78, isAnimating: Bool = true) {
+        self.mapOpacity = mapOpacity; self.waveSpeed = waveSpeed; self.waveIntensity = waveIntensity; self.isAnimating = isAnimating
+    }
     /// Set at the point of use if a special header needs even less texture.
     var mapOpacity: Double = 0.425
     var waveSpeed: Double = 0.56
     var waveIntensity: Double = 0.78
     var isAnimating = true
 
-    var body: some View {
+    public var body: some View {
         GeometryReader { geometry in
             let width = max(geometry.size.width, 1)
             let height = max(geometry.size.height, 1)

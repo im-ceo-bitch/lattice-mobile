@@ -225,9 +225,9 @@ struct IumrahPublishedFlightCarousel: View {
                 let board = try await HotelStorefrontService().flightBoard(allPublished: true)
                 guard board.ok else { throw APIError.invalidResponse }
                 let next = Self.flatten(board.options)
-                departureInstants = Dictionary(uniqueKeysWithValues: next.compactMap { flight in
+                departureInstants = Dictionary(next.compactMap { flight in
                     Self.departureInstant(flight).map { (flight.id, $0) }
-                })
+                }, uniquingKeysWith: { first, _ in first })
                 flights = next
                 complete = board.catalogComplete == true
                 loaded = true; failed = false; fetched = Date()

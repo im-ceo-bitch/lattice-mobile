@@ -4,6 +4,7 @@ import UIKit
 
 struct BookingDetailView: View {
     let bookingID: String
+    var initialSummary: BookingSummary? = nil
 
     @Environment(\.dismiss) private var dismiss
     @State private var deleteConfirmation = false
@@ -157,26 +158,44 @@ struct BookingDetailView: View {
                 .businessAdaptiveDetailWidth()
                 .padding(.horizontal, 18)
                 .padding(.bottom, 34)
-            } else if loading {
-                ProgressView().padding(.top, 70)
             } else {
-                ContentUnavailableView("Бронь недоступна", systemImage: "suitcase.rolling", description: Text(errorMessage ?? "Не удалось загрузить данные."))
-                    .padding(.top, 60)
+                VStack(spacing: 16) {
+                    if let initialSummary {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Последние данные из списка").font(.caption).foregroundStyle(.secondary)
+                            BookingRow(booking: initialSummary, showsChevron: false)
+                        }
+                        .accessibilityElement(children: .contain)
+                    }
+                    if loading {
+                        ProgressView()
+                        Text("Загружаем детали бронирования…").font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        ContentUnavailableView("Детали недоступны", systemImage: "suitcase.rolling", description: Text(errorMessage ?? "Не удалось загрузить данные."))
+                        Button("Повторить") { Task { await load(showLoading: true) } }.buttonStyle(BusinessActionStyle())
+                    }
+                }.frame(maxWidth: .infinity).padding(18).padding(.top, 20)
             }
         }
-        .background(BusinessDesign.background)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(BusinessDesign.background.ignoresSafeArea())
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .navigationTitle("Бронирование")
         .navigationBarTitleDisplayMode(.inline)
         .businessNavigationSurface()
         .task {
             await load(showLoading: true)
-            manualInfo = try? await APIClient.shared.manualBookingInfo(id: bookingID)
-            if let url = manualInfo?.shareURL { shareURL = URL(string: url) }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 guard !Task.isCancelled else { break }
                 await load(showLoading: false)
             }
+        }
+        .task(id: detail?.booking.id) {
+            guard detail != nil else { return }
+            manualInfo = try? await APIClient.shared.manualBookingInfo(id: bookingID)
+            if let url = manualInfo?.shareURL { shareURL = URL(string: url) }
         }
         .confirmationDialog("Удалить неоплаченное бронирование?", isPresented: $deleteConfirmation, titleVisibility: .visible) {
             Button("Удалить бронирование", role: .destructive) { Task { await eraseBooking() } }
@@ -1325,7 +1344,7 @@ struct BookingDetailView: View {
         guard !saving, !restartingPriceLock else { return }
         let generation = UUID()
         loadGeneration = generation
-        if showLoading && detail == nil { loading = true }
+        if showLoading && detail == nil { loading = true; errorMessage = nil }
         defer { if loadGeneration == generation { loading = false } }
 
         do {
@@ -1347,7 +1366,11 @@ struct BookingDetailView: View {
             return
         } catch {
             guard !Task.isCancelled, loadGeneration == generation else { return }
-            errorMessage = error.localizedDescription
+            if let network = error as? URLError, network.code == .timedOut {
+                errorMessage = "Сервер не ответил вовремя. Повторите загрузку."
+            } else if error is DecodingError {
+                errorMessage = "Ответ сервера не соответствует формату бронирования. Обновите приложение или проверьте API."
+            } else { errorMessage = error.localizedDescription }
         }
     }
 

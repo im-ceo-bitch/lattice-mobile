@@ -41,7 +41,7 @@ struct HomeDashboardView: View {
                         Spacer()
                         Image("Logo").renderingMode(.template).resizable().scaledToFit().foregroundStyle(.white).frame(width: 150, height: 36).accessibilityLabel("iumrah")
                         Spacer()
-                        IumrahGlassIconButton(systemName: "xmark", size: 44, foreground: .white, accessibilityLabel: "Закрыть") { dismiss() }
+                        IumrahGlassIconButton(systemName: "xmark", size: 44, foreground: .white, accessibilityLabel: "Закрыть") { context.onClose() }
                     }.padding(12).background(Color.black).environment(\.colorScheme, .dark)
                     Text("Создать поездку").font(.system(.largeTitle, design: .rounded, weight: .bold))
                     Text("Конфигуратор").font(.title2.bold())
