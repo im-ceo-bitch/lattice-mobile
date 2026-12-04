@@ -81,7 +81,10 @@ struct BusinessNuiteeHotelsView: View {
     private var catalogContent: some View {
         VStack(alignment: .leading, spacing: 14) {
             if fixedCity == nil { Picker("Город", selection: $city) { Text("Мекка").tag("makkah"); Text("Медина").tag("madinah") }.pickerStyle(.segmented) }
-            TextField("Найти отель", text: $query).textFieldStyle(.roundedBorder).submitLabel(.search)
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Найти отель", text: $query).submitLabel(.search)
+            }.padding(14).businessGlass(in: Capsule())
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach([0, 3, 4, 5, 1, 2], id: \.self) { value in
@@ -107,7 +110,7 @@ struct BusinessNuiteeHotelsView: View {
                             Button { onSelect(hotel) } label: { hotelRow(hotel) }.buttonStyle(.plain).disabled(sandbox || loading)
                         } else { NavigationLink { BusinessNuiteeRateInspector(hotel: hotel) } label: { hotelRow(hotel) }.buttonStyle(.plain) }
                         Button { if favorites.contains(hotel.id) { favorites.remove(hotel.id) } else { favorites.insert(hotel.id) }; UserDefaults.standard.set(Array(favorites), forKey: key) } label: { Label(favorites.contains(hotel.id) ? "В избранном" : "В избранное", systemImage: favorites.contains(hotel.id) ? "heart.fill" : "heart").font(.caption).frame(minHeight: 32) }.buttonStyle(.plain)
-                    }.padding(10).businessCard(radius: 18)
+                    }.padding(16).businessCard(radius: 28)
                 }
             }
             if loading { ProgressView().frame(maxWidth: .infinity) }
@@ -158,7 +161,7 @@ private struct BusinessNuiteeRateInspector: View {
                 Stepper("Взрослые: \(guests)", value: $guests, in: 1...6)
                 BusinessNuiteeRatePanel(id: hotel.id, checkIn: arrival, checkOut: departure, guests: guests, select: nil)
             }.padding(18)
-        }.navigationTitle("Тарифы").scrollDismissesKeyboard(.interactively)
+        }.navigationTitle("Тарифы").navigationBarTitleDisplayMode(.inline).businessNavigationSurface().scrollDismissesKeyboard(.interactively)
     }
 }
 struct BusinessNuiteeRatePanel: View {

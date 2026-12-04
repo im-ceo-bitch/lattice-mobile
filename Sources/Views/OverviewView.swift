@@ -7,7 +7,6 @@ final class OverviewStore: ObservableObject {
     @Published var bookings: [BookingSummary] = []
     @Published var unreadChats = 0
     @Published var newRequests: Int?
-    @Published var ignavUsage: IgnavUsageSnapshot?
     @Published var loading = false
     @Published var recentSecurityEvent: BusinessSecurityLoginEvent?
     @Published var refreshWarning: String?
@@ -27,7 +26,6 @@ final class OverviewStore: ObservableObject {
         defer { if refreshGeneration == generation { loading = false } }
         async let bookingsTask = APIClient.shared.bookings()
         async let chatsTask = APIClient.shared.businessChatThreads()
-        async let usageTask = APIClient.shared.ignavUsage()
         async let requestsTask = APIClient.shared.conciergeRequests()
         var failed: [String] = []
         let newBookings = try? await bookingsTask
@@ -38,10 +36,6 @@ final class OverviewStore: ObservableObject {
         guard !Task.isCancelled, refreshGeneration == generation else { return }
         if let newChats { unreadChats = newChats.filter(\.unreadForStaff).count; hasLoadedChats = true }
         else { failed.append("чаты") }
-        let newUsage = try? await usageTask
-        guard !Task.isCancelled, refreshGeneration == generation else { return }
-        if let newUsage { ignavUsage = newUsage }
-        else { failed.append("Ignav") }
         let requests = try? await requestsTask
         guard !Task.isCancelled, refreshGeneration == generation else { return }
         if let requests { newRequests = requests.filter { $0.status == "CARE_REQUEST" }.count } else { failed.append("заявки") }
@@ -58,13 +52,11 @@ struct BusinessOverviewHome: View {
         ScrollView {
             VStack(spacing: 16) {
                 OverviewView()
-                NavigationLink { UmrahBuilderView(owner: auth.user?.login ?? "", embedded: true) } label: {
-                    Label("Черновики и ручное оформление", systemImage: "tray.full").frame(maxWidth: .infinity)
-                }.buttonStyle(BusinessActionStyle(primary: false))
             }.padding(16).frame(maxWidth: 980).frame(maxWidth: .infinity)
         }
         .background(BusinessDesign.background.ignoresSafeArea())
-        .navigationTitle("iUmrah Business").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
         .onChange(of: navigation.configuratorRequest, initial: true) { _, _ in openIfRequested() }
         .onChange(of: navigation.selection) { _, section in if section != .overview { configuring = false } else { openIfRequested() } }
         .onChange(of: appLock.isLocked) { _, locked in if locked { configuring = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
@@ -120,7 +112,7 @@ struct OverviewView: View {
                         Button("Выйти", role: .destructive) { Task { await auth.logout() } }
                     } label: { Image(systemName: "ellipsis.circle") }
                 }.font(.subheadline).foregroundStyle(BusinessDesign.ink)
-                if auth.user?.role.lowercased() == "superadmin" { kelvinBriefing }
+                businessSummary
                 Button { navigation.showConfigurator() } label: {
                     Label("Создать поездку", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
                 }.buttonStyle(BusinessActionStyle(primary: true))
@@ -132,28 +124,18 @@ struct OverviewView: View {
                 if let event = store.recentSecurityEvent, event.id != dismissedSecurityEvent {
                     securityBanner(event)
                 }
-                Button { navigation.showRequests() } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "bubble.left.and.bubble.right").font(.title2).frame(width: 44, height: 44).background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 15))
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Заявки на расчёт").font(.headline)
-                            Text(store.newRequests.map { "Новых: \($0) · открыть список" } ?? "Входящие запросы на расчёт").font(.caption).foregroundStyle(BusinessDesign.muted)
-                        }
-                        Spacer(); Image(systemName: "chevron.right").foregroundStyle(BusinessDesign.muted)
-                    }.foregroundStyle(BusinessDesign.ink).padding(BusinessDesign.Space.md).businessCard()
-                }.buttonStyle(.plain)
-                BusinessPageHeading(title: "Требуют внимания", subtitle: store.hasLoadedBookings ? "Операционные задачи" : "Данные бронирований ещё не загружены")
+                Text("Требуют внимания").font(BusinessDesign.TypeStyle.section).frame(maxWidth: .infinity, alignment: .leading)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: layout.supportsDenseDashboard ? 4 : 2), spacing: 10) {
-                    Button { navigation.showRequests() } label: { StatCard(title: "НОВЫЕ ЗАЯВКИ", value: store.newRequests ?? 0, subtitle: "на расчёт", available: store.newRequests != nil) }.buttonStyle(.plain)
-                    Button { navigation.openBookings(filter: "payment") } label: { StatCard(title: "ОПЛАТА", value: payment, subtitle: "ожидают", available: store.hasLoadedBookings) }.buttonStyle(.plain)
-                    Button { navigation.navigate(to: .chats) } label: { StatCard(title: "ЧАТЫ", value: store.unreadChats, subtitle: "непрочитанных", available: store.hasLoadedChats) }.buttonStyle(.plain)
-                    Button { navigation.openBookings(filter: "all") } label: { StatCard(title: "АКТИВНЫЕ", value: active, subtitle: "поездки", available: store.hasLoadedBookings) }.buttonStyle(.plain)
+                    Button { navigation.showRequests() } label: { StatCard(title: "Новые заявки", value: store.newRequests ?? 0, subtitle: "на расчёт", available: store.newRequests != nil) }.buttonStyle(.plain)
+                    Button { navigation.openBookings(filter: "payment") } label: { StatCard(title: "Ожидают оплаты", value: payment, subtitle: "ожидают", available: store.hasLoadedBookings) }.buttonStyle(.plain)
+                    Button { navigation.navigate(to: .chats) } label: { StatCard(title: "Сообщения", value: store.unreadChats, subtitle: "непрочитанных", available: store.hasLoadedChats) }.buttonStyle(.plain)
+                    Button { navigation.openBookings(filter: "availability") } label: { StatCard(title: "Проверка наличия", value: checking, subtitle: "бронирования", available: store.hasLoadedBookings) }.buttonStyle(.plain)
                 }
 
-                Button { navigation.openBookings(filter: "availability") } label: { Label(store.hasLoadedBookings ? "Проверка наличия: \(checking)" : "Проверка наличия: —", systemImage: "magnifyingglass").frame(maxWidth: .infinity, alignment: .leading) }.buttonStyle(BusinessActionStyle(primary: false))
+
                 VStack(alignment: .leading, spacing: 12) {
                     HStack { Text("Последние бронирования").font(.title2.bold()); Spacer(); if store.loading { ProgressView() } }
-                    ForEach(store.bookings.prefix(5)) { booking in
+                    ForEach(store.bookings.sorted { $0.createdAt > $1.createdAt }.prefix(5)) { booking in
                         NavigationLink {
                             BookingDetailView(bookingID: booking.id)
                         } label: {
@@ -164,11 +146,7 @@ struct OverviewView: View {
                     Button { navigation.openBookings() } label: { Label("Все бронирования", systemImage: "arrow.right") }.buttonStyle(BusinessActionStyle(primary: false))
                     if store.hasLoadedBookings && store.bookings.isEmpty && !store.loading { Text("Бронирований пока нет.").foregroundStyle(.secondary).padding(.vertical, 30).frame(maxWidth: .infinity) }
                 }
-                .padding(18).businessCard(radius: 28)
-                DisclosureGroup("Служебные инструменты") {
-                    Button { showPush = true } label: { Label("Диагностика push", systemImage: "bell.badge") }.buttonStyle(BusinessActionStyle(primary: false))
-                    IgnavUsageCard(usage: store.ignavUsage, loading: store.loading)
-                }.padding(16).businessCard(radius: 22)
+
             }
         .frame(maxWidth: .infinity)
         .sheet(isPresented: $showPush) { NavigationStack { BusinessPushDiagnosticsView() } }
@@ -192,33 +170,30 @@ struct OverviewView: View {
         }
     }
 
-    private var briefingText: String {
-        let requests = store.newRequests.map { String($0) } ?? "нет данных"
-        let unpaid = store.hasLoadedBookings ? String(payment) : "нет данных"
-        let trips = store.hasLoadedBookings ? String(active) : "нет данных"
-        let chats = store.hasLoadedChats ? String(store.unreadChats) : "нет данных"
-        return "Заявки: \(requests) · Ожидают оплаты: \(unpaid) · Активные поездки: \(trips) · Непрочитанные чаты: \(chats)"
-    }
-    private var kelvinBriefing: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(spacing: 12) {
-                BusinessKelvinPresence().environment(\.colorScheme, .dark).frame(width: 60, height: 60)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("kelvin.").font(.title2.weight(.semibold))
-                    Text("Business Intelligence").font(.caption).foregroundStyle(.white.opacity(0.65))
-                }; Spacer()
+    private var businessSummary: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Объём бронирований · без отменённых").font(.subheadline).foregroundStyle(.white.opacity(0.75))
+            if store.hasLoadedBookings {
+                Text(store.bookings.filter { operationalStatus($0) != .cancelled }.reduce(0.0) { $0 + $1.totalUsd }, format: .currency(code: "USD"))
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
+            } else { Text("—").font(.largeTitle.bold()) }
+            Divider().overlay(.white.opacity(0.2))
+            HStack(spacing: 20) {
+                Button { navigation.openBookings(filter: "all") } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Бронирования").font(.caption).foregroundStyle(.white.opacity(0.75))
+                        Text(store.hasLoadedBookings ? String(store.bookings.count) : "—").font(.title2.bold())
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }.buttonStyle(.plain)
+                Button { navigation.openBookings(filter: "active") } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("Активные поездки").font(.caption).foregroundStyle(.white.opacity(0.75))
+                        Text(store.hasLoadedBookings ? String(active) : "—").font(.title2.bold())
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }.buttonStyle(.plain)
             }
-            Text("Твоя бизнес-сводка.").font(.title2.weight(.semibold))
-            Text(briefingText).font(.subheadline).foregroundStyle(.white.opacity(0.8))
-            if let warning = store.refreshWarning { Text(warning).font(.caption).foregroundStyle(.white.opacity(0.7)) }
-            Button {
-                navigation.discussWithKelvin("Проанализируй текущую сводку iUmrah и предложи приоритеты. " + briefingText + (store.refreshWarning.map { " Источник: \($0)" } ?? ""))
-            } label: {
-                Label("Обсудить с Kelvin", systemImage: "arrow.up.right").font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 16).padding(.vertical, 12).foregroundStyle(.black).background(.white, in: Capsule())
-            }.buttonStyle(.plain)
         }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(.white).background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: 32))
+            .foregroundStyle(.white).background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
     }
 
     private func securityBanner(_ event: BusinessSecurityLoginEvent) -> some View {
@@ -251,7 +226,7 @@ struct OverviewView: View {
     }
 }
 
-private struct IgnavUsageCard: View {
+struct IgnavUsageCard: View {
     let usage: IgnavUsageSnapshot?
     let loading: Bool
 
@@ -323,7 +298,7 @@ private struct StatCard: View {
     let title: String; let value: Int; let subtitle: String; var attention = false; var available = true
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.caption2.bold()).tracking(1.5).foregroundStyle(.secondary)
+            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 10)
             Text(available ? String(value) : "—").font(BusinessDesign.TypeStyle.hero).monospacedDigit().foregroundStyle(attention ? BusinessDesign.accent : BusinessDesign.ink)
             Text(subtitle).font(.caption).foregroundStyle(.secondary)
@@ -337,6 +312,7 @@ private struct StatCard: View {
 struct BookingRow: View {
     let booking: BookingSummary
     var showsChevron = false
+    var showsTask = false
 
     private var statusLabel: String {
         if let raw = booking.operationStatus, let status = TripStatus(rawValue: raw) { return status.title }
@@ -349,82 +325,39 @@ struct BookingRow: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Text(statusLabel)
-                        .font(.caption2.bold())
-                        .lineLimit(1)
-                        .padding(.horizontal, 10)
-                        .frame(height: 27)
-                        .background(BusinessDesign.secondarySurface, in: Capsule())
-                    Spacer(minLength: 8)
-                    Text(booking.totalUsd, format: .currency(code: "USD").precision(.fractionLength(0)))
-                        .font(.title3.bold())
-                        .monospacedDigit()
-                }
-
-                Text(displayName)
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .lineLimit(1)
-
-                if !booking.flightName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Label(booking.flightName, systemImage: "airplane.circle.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-
-                HStack(spacing: 8) {
-                    if let bookingNumber = booking.bookingDisplayNumber, !bookingNumber.isEmpty {
-                        Text("Бронь \(bookingNumber)")
-                            .font(.caption.monospaced().weight(.bold))
-                            .foregroundStyle(.primary)
-                            .padding(.horizontal, 10)
-                            .frame(height: 28)
-                            .background(BusinessDesign.secondarySurface, in: Capsule())
-                    }
-                    if let pilgrimID = booking.pilgrimID, !pilgrimID.isEmpty {
-                        HStack(spacing: 5) {
-                            Text("Iumrah ID \(pilgrimID)")
-                                .monospaced()
-                            Image(systemName: "doc.on.doc")
-                                .font(.system(size: 10, weight: .semibold))
-                        }
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .padding(.horizontal, 10)
-                        .frame(height: 28)
-                        .background(BusinessDesign.secondarySurface, in: Capsule())
-                        .textSelection(.enabled)
-                        .contextMenu {
-                            Button {
-                                UIPasteboard.general.string = pilgrimID
-                            } label: {
-                                Label("Копировать Iumrah ID", systemImage: "doc.on.doc")
-                            }
-                        }
-                    }
-
-                    Label("\(booking.originCode) → \(booking.outboundDestination)", systemImage: "airplane")
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    Label("\(booking.travelerCount)", systemImage: "person.2.fill")
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(statusLabel).font(.caption.weight(.semibold)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top) {
+                Text(displayName).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                if showsChevron { Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
             }
-
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.tertiary)
-                    .frame(width: 22)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(booking.originCode).font(.title2.bold())
+                Image(systemName: "airplane").foregroundStyle(.secondary)
+                Text(booking.outboundDestination).font(.title2.bold())
+                Spacer(minLength: 4)
+                Label(String(booking.travelerCount), systemImage: "person.2").font(.caption)
+            }.foregroundStyle(BusinessDesign.ink)
+            if !booking.flightName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(booking.flightName).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .background(BusinessDesign.tertiarySurface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(BusinessDesign.line, lineWidth: 1))
+            Text("\(booking.startDate) — \(booking.endDate)").font(.caption).foregroundStyle(.secondary)
+            if showsTask, let task = booking.operationTasks?.min(by: { $0.priority < $1.priority }) {
+                Label(task.title, systemImage: task.priority == 0 ? "exclamationmark.circle" : "clock")
+                    .font(.caption.weight(.semibold)).foregroundStyle(task.priority == 0 ? Color.orange : BusinessDesign.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Divider()
+            Text(booking.totalUsd, format: .currency(code: "USD")).font(.title2.bold()).monospacedDigit()
+            if let number = booking.bookingDisplayNumber, !number.isEmpty {
+                Text("Бронь \(number)").font(.caption.monospaced()).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if let id = booking.pilgrimID, !id.isEmpty {
+                Label("Iumrah ID \(id)", systemImage: "doc.on.doc").font(.caption.monospaced()).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .contextMenu { Button { UIPasteboard.general.string = id } label: { Label("Копировать Iumrah ID", systemImage: "doc.on.doc") } }
+            }
+        }.padding(20).frame(maxWidth: .infinity, alignment: .leading).businessCard(radius: 28)
     }
 }

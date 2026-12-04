@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct EmployeesView: View {
+    var guidesOnly = false
+    init(guidesOnly: Bool = false) { self.guidesOnly = guidesOnly }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.businessUsesPersistentSidebar) private var usesPersistentSidebar
     @State private var members: [BusinessTeamMember] = []
@@ -11,7 +13,7 @@ struct EmployeesView: View {
     var body: some View {
         List {
             if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
-            ForEach(members) { member in
+            ForEach(guidesOnly ? members.filter { $0.roleKind.lowercased() == "guide" || $0.isOwner } : members) { member in
                 NavigationLink {
                     TeamMemberEditorView(member: member) { updated in
                         if let index = members.firstIndex(where: { $0.id == updated.id }) { members[index] = updated }
@@ -55,7 +57,7 @@ struct EmployeesView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(BusinessDesign.background)
-        .navigationTitle("Сотрудники")
+        .navigationTitle(guidesOnly ? "Гиды" : "Сотрудники")
         .navigationBarTitleDisplayMode(.inline)
         .businessNavigationSurface()
         .toolbar {

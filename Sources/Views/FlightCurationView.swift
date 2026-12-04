@@ -50,7 +50,7 @@ struct FlightCurationView: View {
             case .bulk: return "Массовый"
             case .charter: return "Чартеры"
             case .published: return "Опубликованные"
-            case .monitor: return "Мониторинг"
+            case .monitor: return "Авиакаталог API"
             }
         }
     }
@@ -486,19 +486,19 @@ struct FlightCurationView: View {
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: true, vertical: false)
                             .padding(.horizontal, 14)
-                            .frame(minWidth: 85, minHeight: 38)
+                            .frame(minWidth: 85, minHeight: 44)
                             .background(
-                                workspace == item ? BusinessDesign.card : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                workspace == item ? BusinessDesign.secondarySurface : Color.clear,
+                                in: Capsule()
                             )
+                            .businessGlass(in: Capsule(), interactive: true)
+                            .accessibilityAddTraits(workspace == item ? .isSelected : [])
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(4)
         }
-        .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(BusinessDesign.line, lineWidth: 0.8))
     }
 
     private var bulkSearchCard: some View {

@@ -53,7 +53,8 @@ struct RootView: View {
                 navigation.bookingFilterRequest = nil
                 navigation.configuratorRequest = 0
                 navigation.consumedConfiguratorRequest = 0
-                navigation.kelvinPrompt = nil
+                navigation.openFlightCatalog = false
+                navigation.openRequests = false
                 navigation.selection = .overview
                 BusinessNotificationRoute.pendingOffer = nil
                 BusinessNotificationRoute.pendingBooking = nil

@@ -442,7 +442,7 @@ private struct ESIMPlanCard: View {
                         .padding(.horizontal, 18)
                         .frame(height: 42)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BusinessActionStyle(primary: true))
                 .tint(BusinessDesign.primaryControl)
                 .disabled(!affordable)
             }
@@ -497,7 +497,7 @@ private struct ESIMInventoryCard: View {
                             Label("Назначить поездке", systemImage: "person.crop.circle.badge.checkmark")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(BusinessActionStyle(primary: true))
                         .tint(BusinessDesign.primaryControl)
                     }
                     Button(action: onRefresh) {
@@ -638,7 +638,7 @@ private struct ESIMPurchaseSheet: View {
                         .frame(height: 50)
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(BusinessActionStyle(primary: true))
             .tint(BusinessDesign.primaryControl)
             .disabled(buying)
         }
@@ -696,7 +696,7 @@ private struct ESIMPurchaseSheet: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BusinessActionStyle(primary: true))
                 .tint(BusinessDesign.primaryControl)
             } else {
                 Button {

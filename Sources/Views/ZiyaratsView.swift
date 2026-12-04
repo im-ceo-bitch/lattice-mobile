@@ -165,7 +165,7 @@ struct ZiyaratsView: View {
             Text("Добавьте точку, укажите точные координаты и загрузите нужное количество фотографий.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button("Добавить место") { isCreating = true }
-                .buttonStyle(.borderedProminent).tint(BusinessDesign.primaryControl)
+                .buttonStyle(BusinessActionStyle(primary: true)).tint(BusinessDesign.primaryControl)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 56)
     }

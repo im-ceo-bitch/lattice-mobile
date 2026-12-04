@@ -60,7 +60,7 @@ struct NuiteeCatalogCoverageView: View {
                 if let error { Text(error).font(.footnote).foregroundStyle(.secondary) }
                 Button { Task { await load(refresh: true) } } label: {
                     HStack { if loading { ProgressView() }; Text("Синхронизировать каталог") }.frame(maxWidth: .infinity)
-                }.buttonStyle(.borderedProminent).disabled(loading)
+                }.buttonStyle(BusinessActionStyle(primary: true)).disabled(loading)
                 Text("Синхронизация обновляет список и метаданные. Цены получаются отдельно для дат и состава гостей; эта кнопка не покупает номера.")
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(18).frame(maxWidth: .infinity, alignment: .leading)

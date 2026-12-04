@@ -72,8 +72,9 @@ private struct FlightHubCatalog: Decodable {
         let arrival_at: String?
         let offers: [Offer]
         var id: String { flight_key }
+        var visibleOffers: [Offer] { offers.filter { BusinessFlightSource.isVisible($0.provider) } }
         var activeOffers: [Offer] {
-            offers.filter { $0.fresh }.sorted { $0.checked_at > $1.checked_at }
+            offers.filter { $0.fresh && BusinessFlightSource.isVisible($0.provider) }.sorted { $0.checked_at > $1.checked_at }
         }
     }
     let ok: Bool
@@ -119,7 +120,7 @@ struct FlightHubMonitorView: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Авиакаталог iumrah").font(.title3.weight(.bold))
-                    Text("Единая D1 · рейсы на 30 дней · цены от поставщиков")
+                    Text("iUmrah API · рейсы на 30 дней · цены Ignav")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 4)
@@ -150,10 +151,9 @@ struct FlightHubMonitorView: View {
             if let status {
                 HStack(spacing: 8) {
                     metric("Рейсы", value: status.counts.flights)
-                    metric("С актуальной ценой", value: status.counts.priced_flights ?? 0)
-                    metric("Требуют проверки", value: status.counts.unmatched + (status.counts.review ?? 0))
+                    metric("Ignav · свежие (загружено)", value: flights.filter { !$0.activeOffers.isEmpty }.count)
                 }
-                sourcesSection(status.sources)
+                sourcesSection(status.sources.filter { BusinessFlightSource.isVisible($0.name) })
             }
 
             if status != nil {
@@ -172,7 +172,7 @@ struct FlightHubMonitorView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 11)
-                    .background(BusinessDesign.card, in: RoundedRectangle(cornerRadius: 12))
+                    .businessGlass(in: Capsule())
 
                     Picker("Авиакомпания", selection: $airline) {
                         Text("Все").tag("ALL")
@@ -189,7 +189,7 @@ struct FlightHubMonitorView: View {
                     if visibleFlights.isEmpty {
                         ContentUnavailableView("Нет подходящих рейсов", systemImage: "airplane",
                             description: Text(flights.isEmpty
-                                ? "Добавьте действующие рейсы из каталога Business или Ignav. Боты обновляют только существующие рейсы."
+                                ? "Добавьте действующие рейсы из каталога Business или Ignav."
                                 : "Измените фильтры. У некоторых рейсов цена ещё не проверена."))
                     } else {
                         LazyVStack(spacing: 10) {
@@ -275,13 +275,13 @@ struct FlightHubMonitorView: View {
                 }
                 .padding(.vertical, 5)
             }
-            Text("Статусы формируются по отчётам D1. Если бот не запускался, проверьте расписание GitHub Actions и логи запуска, а не только интерфейс.")
+            Text("Статусы получены из единого iUmrah API. Показана диагностика Ignav.")
                 .font(.caption2).foregroundStyle(.secondary)
-            Text("Цены сайтов — наблюдаемые, не гарантированные для оплаты. При оформлении требуется повторная проверка.")
+            Text("Цены Ignav — наблюдаемые, не гарантированные для оплаты. При оформлении требуется повторная проверка.")
                 .font(.caption2).foregroundStyle(.secondary)
         }
         .padding(14)
-        .background(BusinessDesign.card, in: RoundedRectangle(cornerRadius: 14))
+        .businessCard(radius: 28)
     }
 
     private func flightRow(_ flight: FlightHubCatalog.Flight) -> some View {
@@ -297,9 +297,9 @@ struct FlightHubMonitorView: View {
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(flight.departure_date).font(.caption.weight(.medium))
                     if flight.activeOffers.isEmpty {
-                        Text("Нет свежей цены").font(.caption2).foregroundStyle(.orange)
+                        Text("Нет свежей цены Ignav").font(.caption2).foregroundStyle(.orange)
                     } else {
-                        Label("Цена проверена", systemImage: "checkmark.circle")
+                        Label("Свежая цена Ignav", systemImage: "checkmark.circle")
                             .font(.caption2).foregroundStyle(.green)
                     }
                 }
@@ -316,23 +316,23 @@ struct FlightHubMonitorView: View {
                 .buttonStyle(.bordered)
                 .clipShape(Capsule())
             }
-            if flight.offers.isEmpty {
-                Label("Ожидается первое обновление цены", systemImage: "clock.arrow.circlepath")
+            if flight.visibleOffers.isEmpty {
+                Label("Нет наблюдений Ignav", systemImage: "clock.arrow.circlepath")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                let ranked = flight.offers.sorted {
+                let ranked = flight.visibleOffers.sorted {
                     if $0.fresh != $1.fresh { return $0.fresh && !$1.fresh }
                     return $0.checked_at > $1.checked_at
                 }
                 ForEach(Array(ranked.prefix(4))) { offer in offerRow(offer) }
-                if flight.offers.count > 4 {
-                    Text("Ещё \(flight.offers.count - 4) тарифов в базе")
+                if flight.visibleOffers.count > 4 {
+                    Text("Ещё \(flight.visibleOffers.count - 4) тарифов в базе")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
         }
         .padding(14)
-        .background(BusinessDesign.card, in: RoundedRectangle(cornerRadius: 14))
+        .businessCard(radius: 28)
     }
 
     private func offerRow(_ offer: FlightHubCatalog.Flight.Offer) -> some View {
@@ -396,47 +396,39 @@ struct FlightHubMonitorView: View {
     }
     private func sourceReason(_ source: FlightHubStatus.Source) -> String? {
         switch source.issue {
-        case "SOURCE_API_KEY_MISSING":
-            switch source.name {
-            case "ignav": return "Нет IGNAV_API_KEY в iumrah-backend"
-            case "aviasales_data": return "Нет токена Travelpayouts / Aviasales"
-            case "aerodatabox": return "Дополнительный API не настроен (необязателен)"
-            default: return "Нет ключа источника"
-            }
-        case "BOT_INGEST_TOKEN_MISSING": return "Нет BOT_INGEST_TOKEN в Worker"
-        case "NEVER_REPORTED":
-            if ["centrum", "uzbekistan", "flynas"].contains(source.name) {
-                return "Нет отчётов: проверьте GitHub Actions 08:00/20:00"
-            }
-            return "Поиск ещё не выполнялся или нет отчётов"
-        case "RUN_STALLED": return "Запуск не завершён — проверьте логи Actions"
-        case "RUN_OVERDUE": return "Нет свежего отчёта более 26 часов. Проверьте расписание Actions."
-        case "BOT_RUN_FAILED":
-            let detail = source.last_run?.message ?? ""
-            if detail.contains("DATE_EXACT_DAY") { return "Календарь сайта не подтвердил точную дату" }
-            if detail.contains("PROVIDER_HTTP_403") { return "Сайт отклонил запрос (HTTP 403)" }
-            return "Ошибка последней проверки. Подробности в отчёте Actions."
-        case "SEARCH_FAILED": return source.last_search?.message ?? "Ошибка API-источника"
-        case "NO_VERIFIED_FARES": return source.name == "aerodatabox" ? "Не подтверждено ни одного расписания" : "Бот работал, но не подтвердил ни одного тарифа"
-        default: return nil
+        case "SOURCE_API_KEY_MISSING": return "Нет IGNAV_API_KEY в iumrah-backend"
+        case "NEVER_REPORTED": return "Поиск ещё не выполнялся или нет отчётов"
+        case "SEARCH_FAILED": return source.last_search?.message ?? "Ошибка Ignav"
+        case "NO_VERIFIED_FARES": return "Нет подтверждённых тарифов"
+        case nil: return nil
+        default: return "Проверьте состояние источника в iumrah API"
         }
     }
     private func sourceIcon(_ source: FlightHubStatus.Source) -> String {
         if !source.configured { return "exclamationmark.circle" }
-        if source.issue == nil, let run = source.last_run, run.status == "ok" { return "checkmark.circle.fill" }
-        if source.last_run != nil { return "exclamationmark.triangle" }
+        if source.issue == nil && (source.last_search?.status == "ok" || source.last_run?.status == "ok") { return "checkmark.circle.fill" }
+        if source.last_run != nil || source.last_search != nil { return "exclamationmark.triangle" }
         return "clock.arrow.circlepath"
     }
     private func sourceColor(_ source: FlightHubStatus.Source) -> Color {
         if !source.configured { return .orange }
-        if source.issue == nil && source.last_run?.status == "ok" { return .green }
+        if source.issue == nil && (source.last_search?.status == "ok" || source.last_run?.status == "ok") { return .green }
         return .secondary
     }
     private func sourceState(_ source: FlightHubStatus.Source) -> String {
         if !source.configured { return "Не подключён" }
         if source.issue == "RUN_OVERDUE" { return "Просрочено" }
         if source.issue == "RUN_STALLED" { return "Завис" }
-        guard let run = source.last_run else { return "Не запускался" }
+        if let search = source.last_search {
+            switch search.status {
+            case "ok": return "Поиск выполнен"
+            case "started": return "Поиск начат"
+            case "throttled": return "Лимит запросов"
+            case "failed": return "Ошибка поиска"
+            default: return "Требует проверки"
+            }
+        }
+        guard let run = source.last_run else { return "Нет отчётов" }
         switch run.status {
         case "ok": return "Проверено"
         case "partial": return "Частично"

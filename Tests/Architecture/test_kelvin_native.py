@@ -8,6 +8,7 @@ def png_size(path):
         header = f.read(26)
     assert header[:8] == b'\x89PNG\r\n\x1a\n'
     return struct.unpack('>II', header[16:24]), header[25]
+@unittest.skip("Kelvin client retired from Business 2.0; historical contract")
 class KelvinNativeTests(unittest.TestCase):
     def test_app_identity_retains_bundle(self):
         project = source('project.yml')

@@ -9,8 +9,6 @@ final class BusinessNavigationStore: ObservableObject {
     @Published var openRequests = false
     @Published var configuratorRequest = 0
     var consumedConfiguratorRequest = 0
-    @Published var kelvinPrompt: String?
-    func discussWithKelvin(_ prompt: String) { kelvinPrompt = prompt; selection = .kelvin }
     func showConfigurator() { configuratorRequest += 1; selection = .overview }
     func showRequests() { openRequests = true; selection = .bookings }
     func openBookings(filter: String = "all") { bookingFilterRequest = filter; selection = .bookings }
@@ -23,7 +21,6 @@ final class BusinessNavigationStore: ObservableObject {
 
 enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     case overview
-    case kelvin
     case account
     case bookings
     case chats
@@ -44,7 +41,6 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     var title: String {
         switch self {
         case .overview: return "Обзор"
-        case .kelvin: return "Kelvin"
         case .account: return "Аккаунт"
         case .bookings: return "Поездки"
         case .chats: return "Сообщения"
@@ -65,7 +61,6 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     var systemImage: String {
         switch self {
         case .overview: return "square.grid.2x2.fill"
-        case .kelvin: return "waveform"
         case .account: return "person.crop.circle"
         case .bookings: return "suitcase.rolling.fill"
         case .chats: return "message.fill"
@@ -84,11 +79,11 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     }
 
     static let primary: [BusinessWorkspaceSection] = [
-        .overview, .bookings, .chats, .kelvin, .account
+        .overview, .bookings, .chats, .flights, .account
     ]
 
     static let administration: [BusinessWorkspaceSection] = [
-        .flights, .intelligence, .profile, .security, .sessions, .employees, .archive, .payments, .ziyarats, .notifications
+        .intelligence, .profile, .security, .sessions, .employees, .archive, .payments, .notifications
     ]
 }
 
@@ -110,7 +105,7 @@ struct BusinessTabView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessFlightPriceOpen)) { _ in
-            navigation.openFlightCatalog = true; navigation.navigate(to: .account)
+            navigation.openFlightCatalog = true; navigation.navigate(to: .flights)
         }
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessOfferOpen)) { _ in navigation.navigate(to: .bookings) }
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessBookingOpen)) { _ in
@@ -122,14 +117,11 @@ struct BusinessTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessChatOpen)) { _ in
             navigation.navigate(to: .chats)
         }
-        .onChange(of: auth.user?.role, initial: true) { _, role in
-            if role?.lowercased() != "superadmin" { navigation.kelvinPrompt = nil; if navigation.selection == .kelvin { navigation.selection = .overview } }
-        }
         .onAppear {
             if BusinessNotificationRoute.pendingBooking != nil || BusinessNotificationRoute.pendingOffer != nil { navigation.navigate(to: .bookings) }
             else if BusinessNotificationRoute.pendingChat != nil { navigation.navigate(to: .chats) }
             else if UserDefaults.standard.string(forKey: "iumrah.price.pendingFlightKey") != nil {
-                navigation.openFlightCatalog = true; navigation.navigate(to: .account)
+                navigation.openFlightCatalog = true; navigation.navigate(to: .flights)
             }
         }
     }
@@ -158,11 +150,9 @@ private struct BusinessCompactTabView: View {
                     .tag(BusinessWorkspaceSection.chats)
                     .tabItem { Label("Сообщения", systemImage: "message.fill") }
                     .badge(navigation.unreadChatCount)
-                if auth.user?.role.lowercased() == "superadmin" {
-                    NavigationStack { KelvinView(isSelected: navigation.selection == .kelvin) }
-                        .tag(BusinessWorkspaceSection.kelvin)
-                        .tabItem { Label("Kelvin", systemImage: "waveform") }
-                }
+                NavigationStack { BusinessCatalogsView() }
+                    .tag(BusinessWorkspaceSection.flights)
+                    .tabItem { Label("Каталоги", systemImage: "square.stack") }
                 NavigationStack { BusinessAccountHome() }
                     .tag(BusinessWorkspaceSection.account)
                     .tabItem { Label("Аккаунт", systemImage: "person.crop.circle") }
@@ -196,7 +186,7 @@ private struct BusinessWorkspaceView: View {
         NavigationSplitView(columnVisibility: $columnVisibility) {
             List {
                 Section {
-                    ForEach(BusinessWorkspaceSection.primary.filter { $0 != .kelvin || auth.user?.role.lowercased() == "superadmin" }) { section in
+                    ForEach(BusinessWorkspaceSection.primary) { section in
                         workspaceRow(section)
                     }
                 }
@@ -204,9 +194,6 @@ private struct BusinessWorkspaceView: View {
                 Section("Управление") {
                     ForEach(BusinessWorkspaceSection.administration.filter { $0 != .intelligence || auth.user?.role.lowercased() == "superadmin" }) { section in
                         workspaceRow(section)
-                    }
-                    if auth.user?.role.lowercased() == "superadmin" {
-                        workspaceRow(.esimCenter)
                     }
                 }
 
@@ -219,22 +206,13 @@ private struct BusinessWorkspaceView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle("iUmrah Business").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+            .navigationTitle("").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+            .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 300)
         } detail: {
             BusinessAdaptivePaneHost {
-                ZStack {
-                    if auth.user?.role.lowercased() == "superadmin" {
-                        NavigationStack { KelvinView(isSelected: navigation.selection == .kelvin) }
-                            .opacity(navigation.selection == .kelvin ? 1 : 0)
-                            .allowsHitTesting(navigation.selection == .kelvin)
-                            .accessibilityHidden(navigation.selection != .kelvin)
-                    }
-                    if navigation.selection != .kelvin || auth.user?.role.lowercased() != "superadmin" {
-                        NavigationStack { workspaceDestination(navigation.selection) }
-                            .id(navigation.selection)
-                    }
-                }
+                NavigationStack { workspaceDestination(navigation.selection) }
+                    .id(navigation.selection)
             }
         }
         .navigationSplitViewStyle(.balanced)
@@ -268,7 +246,6 @@ private struct BusinessWorkspaceView: View {
     private func workspaceDestination(_ section: BusinessWorkspaceSection) -> some View {
         switch section {
         case .overview: BusinessOverviewHome()
-        case .kelvin: KelvinView()
         case .account: BusinessAccountHome()
         case .bookings: BookingsView()
         case .chats: ChatsView()
@@ -292,12 +269,12 @@ struct BusinessNavigationCommands: Commands {
 
     var body: some Commands {
         CommandMenu("Navigate") {
-            Button("Kelvin") { navigation.navigate(to: .kelvin) }
+            Button("Обзор") { navigation.navigate(to: .overview) }
                 .keyboardShortcut("1", modifiers: .command)
             Button("Бронирования") { navigation.navigate(to: .bookings) }
                 .keyboardShortcut("2", modifiers: .command)
-            Button("Обзор") { navigation.navigate(to: .overview) }.keyboardShortcut("3", modifiers: .command)
-            Button("Чаты") { navigation.navigate(to: .chats) }.keyboardShortcut("4", modifiers: .command)
+            Button("Сообщения") { navigation.navigate(to: .chats) }.keyboardShortcut("3", modifiers: .command)
+            Button("Каталоги") { navigation.navigate(to: .flights) }.keyboardShortcut("4", modifiers: .command)
             Button("Аккаунт") { navigation.navigate(to: .account) }.keyboardShortcut("5", modifiers: .command)
 
             Divider()

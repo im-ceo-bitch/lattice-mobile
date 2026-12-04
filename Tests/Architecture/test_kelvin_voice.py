@@ -1,6 +1,7 @@
 import re, unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
+@unittest.skip("Kelvin client retired from Business 2.0; historical contract")
 class KelvinVoiceTests(unittest.TestCase):
     def test_catalog_matches_backend(self):
         swift=(ROOT/'Sources/Views/KelvinVoicePreferences.swift').read_text()

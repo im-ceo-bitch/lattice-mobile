@@ -35,7 +35,7 @@ class BusinessFinalUI(unittest.TestCase):
         self.assertIn('saving || detail.operation == nil || !hasUnsavedOperations', view)
     def test_semantic_design_and_header(self):
         design = src('Core/Design.swift')
-        for fragment in ('static let primary: CGFloat = 56', 'static let tap: CGFloat = 44', 'toolbarColorScheme(.dark', 'accessibilityReduceMotion'):
+        for fragment in ('static let primary: CGFloat = 54', 'static let tap: CGFloat = 44', 'toolbarColorScheme(.dark', 'accessibilityReduceMotion'):
             self.assertIn(fragment, design)
         builder = src('Views/UmrahBuilderView.swift')
         self.assertIn('private var builderRail: some View', builder)

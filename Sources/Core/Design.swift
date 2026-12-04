@@ -14,7 +14,7 @@ enum BusinessDesign {
     // Geometry follows the client iumrah Design Foundation. Business retains its own palette.
     enum Space { static let xs: CGFloat = 8; static let sm: CGFloat = 12; static let md: CGFloat = 16; static let page: CGFloat = 18; static let lg: CGFloat = 22 }
     enum Radius { static let control: CGFloat = 19; static let compact: CGFloat = 22; static let card: CGFloat = 28; static let hero: CGFloat = 34 }
-    enum Size { static let tap: CGFloat = 44; static let primary: CGFloat = 56 }
+    enum Size { static let tap: CGFloat = 44; static let primary: CGFloat = 54 }
     enum TypeStyle {
         static let hero = Font.system(.largeTitle, design: .rounded, weight: .bold)
         static let section = Font.system(.title2, design: .rounded, weight: .bold)
@@ -28,7 +28,7 @@ enum BusinessDesign {
     }
     static let securityBlue = adaptive(light: rgb(BusinessAnimationPalette.selectionLight), dark: rgb(BusinessAnimationPalette.selectionDark))
     static let background = adaptive(
-        light: .white,
+        light: rgb(0xF5F5F7),
         dark: .black
     )
     static let ink = adaptive(
@@ -80,8 +80,7 @@ struct BusinessCardModifier: ViewModifier {
         content
             .background(BusinessDesign.card)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(BusinessDesign.line, lineWidth: 1))
-            .shadow(color: .black.opacity(0.025), radius: 14, y: 6)
+
     }
 }
 
@@ -221,9 +220,9 @@ struct BusinessActionStyle: ButtonStyle {
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 16).padding(.vertical, 12)
-            .frame(maxWidth: .infinity, minHeight: primary ? BusinessDesign.Size.primary : BusinessDesign.Size.tap)
-            .foregroundStyle(primary ? BusinessDesign.onAccent : BusinessDesign.ink)
-            .background(primary ? BusinessDesign.accent : BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.control))
+            .frame(maxWidth: .infinity, minHeight: BusinessDesign.Size.primary)
+            .foregroundStyle(primary ? Color.white : BusinessDesign.ink)
+            .background(primary ? Color(white: 0.125) : BusinessDesign.secondarySurface, in: Capsule())
             .opacity(enabled ? (configuration.isPressed ? 0.76 : 1) : 0.45)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }

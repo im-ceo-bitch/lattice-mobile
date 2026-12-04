@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
+@unittest.skip("Kelvin client retired from Business 2.0; historical contract")
 class KelvinThreadsTests(unittest.TestCase):
     def test_thread_navigation_and_context(self):
         view=(ROOT/'Sources/Views/KelvinView.swift').read_text()

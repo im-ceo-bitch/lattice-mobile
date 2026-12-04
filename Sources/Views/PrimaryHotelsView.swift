@@ -275,7 +275,7 @@ private struct PrimaryHotelManualPriceSheet: View {
                     else { Text("Сохранить ручную цену").font(.headline).frame(maxWidth: .infinity) }
                 }
                 .frame(height: 54)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(BusinessActionStyle(primary: true))
                 .disabled(saving || parsedPrice == nil)
 
                 Spacer()

@@ -2,12 +2,14 @@ import SwiftUI
 
 struct BusinessAccountHome: View {
     @EnvironmentObject private var auth: AuthStore
-    @EnvironmentObject private var navigation: BusinessNavigationStore
-    @State private var flightOpen = false
     @State private var logout = false
     private var owner: Bool { auth.user?.role.lowercased() == "superadmin" }
     var body: some View {
         List {
+            Section {
+                BusinessPageHeading(title: "Аккаунт", subtitle: "Управление и безопасность")
+                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
             Section {
                 NavigationLink { ProfileView() } label: {
                     HStack(spacing: 14) {
@@ -19,15 +21,7 @@ struct BusinessAccountHome: View {
                     }.padding(.vertical, 8)
                 }
             }
-            Section("Каталоги и услуги") {
-                NavigationLink { FlightCurationView(tabMode: true, catalogMode: true) } label: { Label("Авиабилеты", systemImage: "airplane") }
-                NavigationLink { BusinessNuiteeHotelsView() } label: { Label("Отели", systemImage: "building.2") }
-                NavigationLink { ZiyaratsView() } label: { Label("Зияраты", systemImage: "map") }
-                if owner { NavigationLink { ESIMCenterView() } label: { Label("eSIM Center", systemImage: "simcard.2") } }
-            }
-            Section("Управление") {
-                if owner { NavigationLink { BusinessKelvinAccountView() } label: { Label("Kelvin Account", systemImage: "link") } }
-                if owner { Button { navigation.navigate(to: .kelvin) } label: { Label("Kelvin", systemImage: "waveform") } }
+            Section("Управление бизнесом") {
                 if owner { NavigationLink { IntelligenceView() } label: { Label("Аналитика", systemImage: "chart.xyaxis.line") } }
                 NavigationLink { PaymentsView() } label: { Label("Платежи", systemImage: "creditcard") }
                 NavigationLink { EmployeesView() } label: { Label("Сотрудники", systemImage: "person.2") }
@@ -42,14 +36,11 @@ struct BusinessAccountHome: View {
             }
             Section { Button("Выйти", role: .destructive) { logout = true } }
         }
-        .navigationTitle("Аккаунт")
+        .scrollContentBackground(.hidden)
+        .background(BusinessDesign.background)
+        .navigationTitle("")
+        .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
         .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-        .navigationDestination(isPresented: $flightOpen) { FlightCurationView(tabMode: true, catalogMode: true) }
-        .onAppear { openPendingFlight() }
-        .onChange(of: navigation.openFlightCatalog) { _, _ in openPendingFlight() }
         .confirmationDialog("Выйти из аккаунта?", isPresented: $logout) { Button("Выйти", role: .destructive) { Task { await auth.logout() } } }
-    }
-    private func openPendingFlight() {
-        if navigation.openFlightCatalog { navigation.openFlightCatalog = false; flightOpen = true }
     }
 }

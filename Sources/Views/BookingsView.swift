@@ -4,7 +4,7 @@ import SwiftUI
 private let bookingOperationsChangedNotification = Notification.Name("iumrah.business.bookingOperationsChanged")
 
 private enum BookingListFilter: String, CaseIterable, Identifiable {
-    case all, availability, payment, confirmed, ready, inTrip, completed, cancelled
+    case all, availability, payment, confirmed, ready, inTrip, active, completed, cancelled
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ private enum BookingListFilter: String, CaseIterable, Identifiable {
         case .confirmed: return "Подтверждено"
         case .ready: return "К поездке"
         case .inTrip: return "В поездке"
+        case .active: return "Активные"
         case .completed: return "Завершено"
         case .cancelled: return "Отменено"
         }
@@ -26,6 +27,7 @@ private enum BookingListFilter: String, CaseIterable, Identifiable {
         case .confirmed: return status == .bookingConfirmed
         case .ready: return status == .readyToTravel
         case .inTrip: return status == .inTrip
+        case .active: return [.bookingConfirmed, .readyToTravel, .inTrip].contains(status)
         case .completed: return status == .completed
         case .cancelled: return status == .cancelled
         }
@@ -192,10 +194,15 @@ struct BookingsView: View {
     private func bookingsList(showsChevron: Bool) -> some View {
         List {
             Section {
-                BusinessPageHeading(title: "Бронирования", subtitle: "Управление поездками и статусами")
+                BusinessPageHeading(title: "Поездки", subtitle: "Управление бронированиями и статусами")
                     .listRowInsets(EdgeInsets(top: 12, leading: 18, bottom: 8, trailing: 18))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
+                NavigationLink { UmrahBuilderView(owner: auth.user?.login ?? "", embedded: true) } label: {
+                    Label("Черновики и ручное оформление", systemImage: "tray.full")
+                }.buttonStyle(BusinessActionStyle(primary: false))
+                    .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 4, trailing: 18))
+                    .listRowSeparator(.hidden).listRowBackground(Color.clear)
                 operationsQueue
                     .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 8, trailing: 18))
                     .listRowSeparator(.hidden).listRowBackground(Color.clear)
@@ -223,11 +230,7 @@ struct BookingsView: View {
             ForEach(filteredBookings) { booking in
                 Button { selectedBooking = booking } label: {
                   VStack(alignment: .leading, spacing: 4) {
-                    BookingRow(booking: booking, showsChevron: showsChevron)
-                    if let task = booking.operationTasks?.min(by: { $0.priority < $1.priority }) {
-                        Label(task.title, systemImage: task.priority == 0 ? "exclamationmark.circle" : "clock")
-                            .font(.caption.weight(.semibold)).foregroundStyle(task.priority == 0 ? Color.orange : BusinessDesign.muted)
-                    }
+                    BookingRow(booking: booking, showsChevron: showsChevron, showsTask: true)
                   }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
                     .accessibilityAddTraits(layout.supportsTwoPaneWorkspace && selectedBooking?.id == booking.id ? .isSelected : [])
@@ -255,7 +258,7 @@ struct BookingsView: View {
                             Text(BookingOperationTask(key: key, priority: 0, dueAt: nil).title).font(.caption).lineLimit(2)
                         }.frame(maxWidth: .infinity, minHeight: 52, alignment: .leading).padding(10)
                             .foregroundStyle(taskFilter == key ? BusinessDesign.onAccent : BusinessDesign.ink)
-                            .background(taskFilter == key ? BusinessDesign.accent : BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 13))
+                            .background(taskFilter == key ? BusinessDesign.accent : BusinessDesign.card, in: RoundedRectangle(cornerRadius: 22))
                     }.buttonStyle(.plain).accessibilityAddTraits(taskFilter == key ? .isSelected : [])
                 }
             }
@@ -264,7 +267,7 @@ struct BookingsView: View {
                 if !expandQueue, let taskFilter, !["availability", "receipt", "payment", "documents"].contains(taskFilter) { self.taskFilter = nil }
             } label: { Label(expandQueue ? "Свернуть задачи" : "Все категории задач", systemImage: expandQueue ? "chevron.up" : "chevron.down") }.buttonStyle(BusinessActionStyle(primary: false))
             Toggle("Только мои бронирования", isOn: $mineOnly).font(.caption).disabled(myMemberID == nil)
-        }.padding(12).businessCard(radius: 18)
+        }
     }
 
     private var filterBar: some View {
@@ -282,14 +285,16 @@ struct BookingsView: View {
                                     .font(.caption2.bold())
                                     .padding(.horizontal, 6)
                                     .frame(height: 20)
-                                    .background(filter == item ? BusinessDesign.onPrimaryControl.opacity(0.18) : BusinessDesign.secondarySurface, in: Capsule())
+                                    .background(BusinessDesign.secondarySurface, in: Capsule())
                             }
                         }
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(filter == item ? BusinessDesign.onPrimaryControl : BusinessDesign.ink)
+                        .foregroundStyle(BusinessDesign.ink)
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
-                        .background(filter == item ? BusinessDesign.primaryControl : BusinessDesign.secondarySurface, in: Capsule())
+                        .background(filter == item ? BusinessDesign.secondarySurface : Color.clear, in: Capsule())
+                        .businessGlass(in: Capsule(), interactive: true)
+                        .accessibilityAddTraits(filter == item ? .isSelected : [])
                     }
                     .buttonStyle(.plain)
                 }

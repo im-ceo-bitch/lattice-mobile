@@ -132,12 +132,12 @@ struct ChatsView: View {
                 switch item {
                 case .telegram(let thread):
                     NavigationLink { TelegramCareConversation(thread: thread) } label: { telegramRow(thread) }
-                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                        .listRowSeparator(.visible).listRowBackground(Color.clear)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { Button { toggleTelegramArchive(thread) } label: { Label(isTelegramArchived(thread) ? "Вернуть" : "В архив", systemImage: "archivebox") }.tint(.gray) }
                         .contextMenu { Button(isTelegramArchived(thread) ? "Вернуть" : "В архив") { toggleTelegramArchive(thread) }; Button(pinned.contains(item.id) ? "Открепить" : "Закрепить") { togglePin(item.id) } }
                 case .app(let thread):
                     NavigationLink { ChatConversationView(thread: thread) } label: { appRow(thread) }
-                        .listRowSeparator(.hidden).listRowBackground(Color.clear)
+                        .listRowSeparator(.visible).listRowBackground(Color.clear)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             if isArchived(thread) { Button { restore(thread) } label: { Label("Вернуть", systemImage: "arrow.uturn.backward") }.tint(.gray) }
                             else { Button { pendingArchive = thread; showArchiveConfirmation = true } label: { Label("В архив", systemImage: "archivebox") }.tint(.gray) }
@@ -190,7 +190,7 @@ struct ChatsView: View {
                 HStack { Text(thread.name).font(.headline); if pinned.contains("tg:" + thread.id) { Image(systemName: "pin.fill").font(.caption) }; Spacer(); Text(thread.mode == "human" ? "Оператор" : "Авто").font(.caption).foregroundStyle(.secondary) }
                 Text("Telegram · " + thread.preview).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }
-        }.padding(12).businessCard(radius: 18)
+        }.padding(.vertical, 12)
     }
     @MainActor private func loadTelegram() async {
         bindArchive(); let account = archiveAccount; let token = UUID(); telegramGeneration = token
@@ -266,7 +266,7 @@ struct ChatsView: View {
 
     private var threadListHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
-            BusinessPageHeading(title: "Чаты", subtitle: "Персональная переписка с паломниками")
+            BusinessPageHeading(title: "Сообщения", subtitle: "Персональная переписка с паломниками")
 
             if let telegramError { Label("Telegram: " + telegramError, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.secondary) }
             filterBar
@@ -320,15 +320,17 @@ struct ChatsView: View {
                                         .font(.caption2.bold())
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
-                                        .background(item == filter ? BusinessDesign.onPrimaryControl.opacity(0.18) : BusinessDesign.secondarySurface, in: Capsule())
+                                        .background(BusinessDesign.secondarySurface, in: Capsule())
                                 }
                             }
                         }
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(item == filter ? BusinessDesign.onPrimaryControl : Color.primary)
+                        .foregroundStyle(BusinessDesign.ink)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)
-                        .background(item == filter ? BusinessDesign.primaryControl : BusinessDesign.secondarySurface, in: Capsule())
+                        .background(item == filter ? BusinessDesign.secondarySurface : Color.clear, in: Capsule())
+                        .businessGlass(in: Capsule(), interactive: true)
+                        .accessibilityAddTraits(item == filter ? .isSelected : [])
                     }
                     .buttonStyle(.plain)
                 }
@@ -481,9 +483,7 @@ private struct ThreadCard: View {
                 Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
             }
         }
-        .padding(14)
-        .background(BusinessDesign.tertiarySurface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(BusinessDesign.line, lineWidth: 1))
+        .padding(.vertical, 10)
     }
 
     private var initials: String {

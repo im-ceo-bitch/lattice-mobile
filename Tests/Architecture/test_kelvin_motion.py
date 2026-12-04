@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
+@unittest.skip("Kelvin client retired from Business 2.0; historical contract")
 class KelvinMotionTests(unittest.TestCase):
     def test_directional_native_pan(self):
         shell=(ROOT/'Sources/Views/KelvinDrawerShell.swift').read_text()

@@ -765,7 +765,7 @@ private struct IntelligenceDeviceDetail: View {
                 if !device.osVersion.isEmpty { Text("ОС: \(device.osVersion)") }
                 Text("\(device.sessions) сеансов · \(device.events) событий")
                 Button(device.internal ? "Вернуть в общую аналитику" : "Это моё тестовое устройство") { confirm = true }
-                    .buttonStyle(.borderedProminent).disabled(store.changingDevice)
+                    .buttonStyle(BusinessActionStyle(primary: true)).disabled(store.changingDevice)
                 Text("Разметка применяется ко всем сохранённым событиям этой установки. История не удаляется.").font(.caption).foregroundStyle(.secondary)
                 if let error = store.audienceError { Text(error).foregroundStyle(.red).font(.caption) }
                 Text("История сеансов (до 100)").font(.headline)

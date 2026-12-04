@@ -520,7 +520,7 @@ struct HotelsView: View {
                     Button { Task { await retryJob(job) } } label: {
                         Label("Повторить", systemImage: "arrow.clockwise")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BusinessActionStyle(primary: true))
                     .tint(BusinessDesign.primaryControl)
                     .controlSize(.small)
                     .disabled(jobActionID == job.id)
@@ -778,7 +778,7 @@ private struct AddHotelView: View {
                             .frame(maxWidth: .infinity)
                             .frame(height: 56)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(BusinessActionStyle(primary: true))
                     .tint(BusinessDesign.primaryControl)
                     .disabled(validURLs.isEmpty)
                 }

@@ -1,0 +1,263 @@
+{
+  "release": "Business 2.0 Block 01",
+  "base_sha256": "2ea7f5f014fe9bd58abc82c1d95c3f20227ecd7221c2acc1adce4cbd06d29125",
+  "scope": "native UI and client retirement only",
+  "files": [
+    {
+      "path": "Resources/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "sha256": "907377db933370e3dc7f8c8a19c4061624da85312074a3bb025a0f39ffd46175"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter0.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter0.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter1.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter1.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter2.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter2.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter3.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter3.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter4.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter4.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter5.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter5.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter6.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinLetter6.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinWordmark.imageset/dark.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Resources/Assets.xcassets/KelvinWordmark.imageset/light.png",
+      "sha256": "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    },
+    {
+      "path": "Sources/Core/BusinessFlightSource.swift",
+      "sha256": "f961405ac94cbaa8bbdba22a53666d85ceced56837c8eeffae70866062336b5d"
+    },
+    {
+      "path": "Sources/Core/Design.swift",
+      "sha256": "8e11a0f2bd13702eb286053fcd0f0decbe735cb24906250b0477672dc136713b"
+    },
+    {
+      "path": "Sources/Networking/APIClient+Kelvin.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/BookingsView.swift",
+      "sha256": "f93b57938b797a64e09e9dd29d971e01b893e0b50268a0b6d0631d303f738f62"
+    },
+    {
+      "path": "Sources/Views/BusinessAccountHome.swift",
+      "sha256": "0648413f178cff7bc791415825698ff2369fb89229d9f111c38c0705bf0198c1"
+    },
+    {
+      "path": "Sources/Views/BusinessAppUnlockView.swift",
+      "sha256": "81d638bf8b89f82ab48d577648fcb577fa23bb061d65aef21d5c51b1b774e6d6"
+    },
+    {
+      "path": "Sources/Views/BusinessCatalogsView.swift",
+      "sha256": "ac5c55854ba6a7abad37a006488c77329268e729e4949d59ead50cb45d6e91a9"
+    },
+    {
+      "path": "Sources/Views/BusinessKelvinAccountView.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/BusinessKelvinPresence.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/BusinessLaunchMark.swift",
+      "sha256": "860756bfd354a9e0bd5c6bcf93d13c6df0129a3b4a339cfd2e12ef561af1fbe6"
+    },
+    {
+      "path": "Sources/Views/BusinessNuiteeHotelsView.swift",
+      "sha256": "471a879cc30b6aa5197db6a7c608315e32cdc19980fe72ddde8255ba2a29780d"
+    },
+    {
+      "path": "Sources/Views/BusinessTabView.swift",
+      "sha256": "16bfbb20269d7d2b8c15f4922b1b533b5d037f323283cfde3dc872a5b6c4bd0d"
+    },
+    {
+      "path": "Sources/Views/ChatsView.swift",
+      "sha256": "14e7f62516033d852b4f54bf7e7746e535b8273d2faa2c738ce93cf9f9d0e579"
+    },
+    {
+      "path": "Sources/Views/ESIMCenterView.swift",
+      "sha256": "379c835e9fe0d4d9fe59199d8ab637bac907c4648999555a15384b0ee44cfe20"
+    },
+    {
+      "path": "Sources/Views/EmployeesView.swift",
+      "sha256": "0ea5cb2a590763cc98927eb2f04c1203a53d1abcdbad2e340ede3bd7828b9ef5"
+    },
+    {
+      "path": "Sources/Views/FlightCurationView.swift",
+      "sha256": "4bc44fee79730cd3ca279694437aa14e51f952dd73333c8e26061269052ea1fa"
+    },
+    {
+      "path": "Sources/Views/FlightHubMonitorView.swift",
+      "sha256": "894787e07520a92c144b82a81447ade0466ad8384c16de142bf7fa6c0bbee453"
+    },
+    {
+      "path": "Sources/Views/FlightHubPriceHistoryView.swift",
+      "sha256": "a77c1fe70ac26c8f2b49f7b3d4ba822af67fc31e0b7291f3c30ff470c7636b45"
+    },
+    {
+      "path": "Sources/Views/HotelsView.swift",
+      "sha256": "268daf9aaa277f6f919f53d107d2a12e613c22cf17c0b5023dcbf8493f5edacd"
+    },
+    {
+      "path": "Sources/Views/IntelligenceView.swift",
+      "sha256": "b4dcb78ae0448c60d1545d6ae37a2ceaa5b64fe35a2415bb78e5e47f50674448"
+    },
+    {
+      "path": "Sources/Views/KelvinBrand.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/KelvinDrawerPhysics.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/KelvinDrawerShell.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/KelvinView.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/KelvinVoiceOrb.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/KelvinVoicePreferences.swift",
+      "sha256": "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    },
+    {
+      "path": "Sources/Views/LoginView.swift",
+      "sha256": "da3db6f12974444ff682a05171848d83fbf75380c9f9c402f66017bd8358492a"
+    },
+    {
+      "path": "Sources/Views/NuiteeCatalogCoverageView.swift",
+      "sha256": "887c2a7b41da86c25a104331c2eb617ae7a55f5dc06ef9c907558dfde1c6631c"
+    },
+    {
+      "path": "Sources/Views/OverviewView.swift",
+      "sha256": "1ff6ad23815e7637070ac04d7c296640321952abb828c7d3c1df60c8bfd4b7af"
+    },
+    {
+      "path": "Sources/Views/PrimaryHotelsView.swift",
+      "sha256": "3b472607fe8a387e65ea7701a639d2a96dc537b186ba5b359d13cc2a8481c5b3"
+    },
+    {
+      "path": "Sources/Views/RootView.swift",
+      "sha256": "04a6a72b2a1014adf0bf27103fb58b47b6bed918cfebbf65fe239030ee74bb06"
+    },
+    {
+      "path": "Sources/Views/ZiyaratsView.swift",
+      "sha256": "d09e99b19b59812e934124029316a6d67a778a3a4060c431fe69e7634efafb83"
+    },
+    {
+      "path": "Tests/Architecture/test_business_kelvin_launch_account.py",
+      "sha256": "4e01fac5607ff06ff9ee0845c9db7951280875db38cb6fc1b11d1d52ad9bb36c"
+    },
+    {
+      "path": "Tests/Architecture/test_business_navigation.py",
+      "sha256": "a93aa0b4a8b8b7f612192c901b2cfef775c374484b7b55e1e78ed7792405ae19"
+    },
+    {
+      "path": "Tests/Architecture/test_business_redesign_block01.py",
+      "sha256": "82023e0b93a0609940ad6c479c09714e8970a52a104a38de2a65e289683f16a5"
+    },
+    {
+      "path": "Tests/Architecture/test_business_ui_final.py",
+      "sha256": "97a3a5687b544daa72ebbb07f03eb2e4f5a94bc55d506dcaf728d7c442977ff8"
+    },
+    {
+      "path": "Tests/Architecture/test_kelvin_core_merge.py",
+      "sha256": "37d45f3f9178892b6f2cf6a6d52c7b2f820b6b1f81da4a05a8c244d5869d2fd2"
+    },
+    {
+      "path": "Tests/Architecture/test_kelvin_motion.py",
+      "sha256": "747e4153e0db39e53578221f1616c0f208b1e9bcda946881cdb318eafb899004"
+    },
+    {
+      "path": "Tests/Architecture/test_kelvin_native.py",
+      "sha256": "cd7ab9946979eb7070f6f5923400d62ad0c51a628f40ae63799404e69165764b"
+    },
+    {
+      "path": "Tests/Architecture/test_kelvin_threads.py",
+      "sha256": "4cc2e3372d601f367bf86f3e1ce7300706d427f6f1615bd6d7cfa71315ea50a3"
+    },
+    {
+      "path": "Tests/Architecture/test_kelvin_voice.py",
+      "sha256": "7725def0692aac171c38364468e1eb50f6f19e3503831ba732ae10b517838a1f"
+    },
+    {
+      "path": "project.yml",
+      "sha256": "f566ccdbacf8a5ac120fde583834ab385bfbfda2a2ef6a5ea96cd298404e0bb8"
+    },
+    {
+      "path": "BUSINESS_REDESIGN_BLOCK01_20261204.md",
+      "sha256": "66ee39b6875e1c3d5643d8d2f2419452192d20f79fe1b78f4bf789e97c949084"
+    }
+  ],
+  "qa": {
+    "swift_parse": 110,
+    "new_contracts_passed": 6,
+    "architecture_passed": 28,
+    "architecture_failed_preexisting": 4,
+    "architecture_retired_skipped": 18,
+    "xcode_build": "not available"
+  },
+  "protected_unchanged": [
+    "Backend",
+    "ClientConfigurator",
+    "Signing",
+    ".github/workflows",
+    "Sources/Models",
+    "all APIClient files except APIClient+Kelvin.swift"
+  ]
+}

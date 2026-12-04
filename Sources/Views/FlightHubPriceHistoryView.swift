@@ -93,7 +93,7 @@ struct FlightHubPriceHistoryView: View {
                             }
                             if !history.observations.isEmpty {
                                 VStack(alignment: .leading, spacing: 12) {
-                                    Text("История подтверждённых источниками цен").font(.headline)
+                                    Text("История цен Ignav").font(.headline)
                                     Picker("Поставщик", selection: $selectedProvider) {
                                         ForEach(providerOptions, id: \.self) { Text($0).tag($0) }
                                     }.pickerStyle(.menu)
@@ -120,7 +120,7 @@ struct FlightHubPriceHistoryView: View {
                                         .font(.caption2).foregroundStyle(.secondary)
                                 }
                                 .padding(16)
-                                .background(.white, in: RoundedRectangle(cornerRadius: 17))
+                                .businessCard(radius: 28)
                             } else {
                                 ContentUnavailableView("История пока пустая", systemImage: "chart.xyaxis.line",
                                                        description: Text("График появится после первого подтверждённого источником наблюдения."))
@@ -150,9 +150,9 @@ struct FlightHubPriceHistoryView: View {
                                 }
                             }
                             .padding(16)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 17))
+                            .businessCard(radius: 28)
                             VStack(alignment: .leading, spacing: 10) {
-                                Text("Последние проверки ботов").font(.headline)
+                                Text("Последние проверки Ignav").font(.headline)
                                 ForEach(history.attempts.prefix(25)) { attempt in
                                     HStack {
                                         VStack(alignment: .leading, spacing: 2) {
@@ -174,10 +174,10 @@ struct FlightHubPriceHistoryView: View {
                                 }
                             }
                             .padding(16)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 17))
+                            .businessCard(radius: 28)
                         }
                         .padding(16)
-                    }.background(Color(red: 242/255, green: 243/255, blue: 245/255))
+                    }.background(BusinessDesign.background)
                 }
             }
             .navigationTitle("История цен")
@@ -201,8 +201,8 @@ struct FlightHubPriceHistoryView: View {
             guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode) else { throw URLError(.badServerResponse) }
             let value = try JSONDecoder().decode(FlightHubPriceHistoryResponse.self, from: data)
             guard value.ok else { throw URLError(.cannotParseResponse) }
-            history = value
-            selectedCurrency = Array(Set(value.observations.map(\.currency))).sorted().first ?? ""
+            history = FlightHubPriceHistoryResponse(ok: value.ok, flight: value.flight, observations: value.observations.filter { BusinessFlightSource.isVisible($0.provider) }, events: value.events.filter { BusinessFlightSource.isVisible($0.source) }, attempts: value.attempts.filter { BusinessFlightSource.isVisible($0.provider) })
+            selectedCurrency = currencyOptions.first ?? ""
             errorMessage = nil
         } catch { errorMessage = error.localizedDescription }
     }

@@ -1,6 +1,7 @@
 import unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
+@unittest.skip("Kelvin client retired from Business 2.0; historical contract")
 class KelvinCoreMerge(unittest.TestCase):
     def test_native_voice_exact_lookup_and_post_await_fence(self):
         source=(ROOT/'Sources/Views/KelvinView.swift').read_text()
