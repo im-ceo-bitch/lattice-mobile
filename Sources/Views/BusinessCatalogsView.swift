@@ -33,7 +33,10 @@ struct BusinessCatalogsView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .businessNavigationSurface()
-        .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { BusinessSidebarButton() }
+            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
+        }
         .navigationDestination(isPresented: $flightOpen) { FlightCurationView(tabMode: true, catalogMode: true) }
         .onAppear { openPendingFlight() }
         .onChange(of: navigation.openFlightCatalog) { _, _ in openPendingFlight() }

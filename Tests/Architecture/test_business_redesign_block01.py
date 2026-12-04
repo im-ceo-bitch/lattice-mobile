@@ -7,7 +7,7 @@ class BusinessRedesignContracts(unittest.TestCase):
         s=src('Views/BusinessTabView.swift')
         self.assertIn('.overview, .bookings, .chats, .flights, .account',s)
         self.assertEqual(s.count('.tabItem {'),5)
-        self.assertIn('NavigationStack { BusinessCatalogsView() }',s)
+        self.assertIn('NavigationStack { BusinessCatalogsView().businessQuickAccessRoot(.flights) }',s)
         self.assertIn('navigation.openFlightCatalog = true; navigation.navigate(to: .flights)',s)
     def test_removed_client_and_identity(self):
         for f in (ROOT/'Sources').rglob('*.swift'):

@@ -56,7 +56,10 @@ struct BusinessOverviewHome: View {
         }
         .background(BusinessDesign.background.ignoresSafeArea())
         .navigationTitle("").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-        .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { BusinessSidebarButton() }
+            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
+        }
         .onChange(of: navigation.configuratorRequest, initial: true) { _, _ in openIfRequested() }
         .onChange(of: navigation.selection) { _, section in if section != .overview { configuring = false } else { openIfRequested() } }
         .onChange(of: appLock.isLocked) { _, locked in if locked { configuring = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }

@@ -134,45 +134,93 @@ struct BusinessTabView: View {
 
 private struct BusinessCompactTabView: View {
     @EnvironmentObject private var auth: AuthStore
-    @StateObject private var sidebar = BusinessSidebarStore()
+    @EnvironmentObject private var appLock: BusinessAppLockStore
     @EnvironmentObject private var navigation: BusinessNavigationStore
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var sidebar = BusinessSidebarStore()
+    @State private var pendingAction: BusinessQuickAccessAction?
+
+    private var canOpen: Bool {
+        !appLock.isLocked && scenePhase == .active && sidebar.quickAccessRoots.contains(navigation.selection)
+    }
 
     var body: some View {
-        Group {
-            TabView(selection: $navigation.selection) {
-                NavigationStack { BusinessOverviewHome() }
-                    .tag(BusinessWorkspaceSection.overview)
-                    .tabItem { Label("Обзор", systemImage: "square.grid.2x2.fill") }
-                NavigationStack { BookingsView() }
-                    .tag(BusinessWorkspaceSection.bookings)
-                    .tabItem { Label("Поездки", systemImage: "suitcase.rolling.fill") }
-                NavigationStack { ChatsView() }
-                    .tag(BusinessWorkspaceSection.chats)
-                    .tabItem { Label("Сообщения", systemImage: "message.fill") }
-                    .badge(navigation.unreadChatCount)
-                NavigationStack { BusinessCatalogsView() }
-                    .tag(BusinessWorkspaceSection.flights)
-                    .tabItem { Label("Каталоги", systemImage: "square.stack") }
-                NavigationStack { BusinessAccountHome() }
-                    .tag(BusinessWorkspaceSection.account)
-                    .tabItem { Label("Аккаунт", systemImage: "person.crop.circle") }
+        NavigationOverlay(isPresented: $sidebar.isOpen,
+                          configuration: OverlayConfiguration(edgeSwipeEnabled: canOpen,
+                                                              openingAnywhere: true, openingAxisRatio: 1.65),
+                          onClosed: finishAction) {
+            tabs
+        } menu: {
+            BusinessQuickAccessMenu { action in
+                guard canOpen else { return }
+                pendingAction = action
+                sidebar.isOpen = false
             }
-            .environmentObject(sidebar)
-            .environment(\.businessUsesPersistentSidebar, true)
-            .tint(BusinessDesign.ink)
-            .onAppear {
-                // A compact iPad window can inherit a desktop-only selection.
-                if !BusinessWorkspaceSection.primary.contains(navigation.selection) {
-                    navigation.selection = .account
-                }
+        } closedControls: {
+            // TabView owns its actual native bar. Do not overlay an imitation.
+            EmptyView()
+        } openControls: {
+            Button { sidebar.isOpen = false } label: {
+                Label("Закрыть", systemImage: "xmark")
+                    .font(.headline)
+                    .padding(.horizontal, 22).frame(minHeight: 48)
+                    .businessGlass(in: Capsule(), interactive: true)
             }
-            .onChange(of: navigation.selection) { _, value in
-                // Admin destinations live in the compact drawer rather than tabs.
-                if !BusinessWorkspaceSection.primary.contains(value) {
-                    navigation.selection = .account
-                }
-            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 12)
+            .accessibilityLabel("Закрыть быстрое меню")
         }
+        .environmentObject(sidebar)
+        .tint(BusinessDesign.ink)
+        .background(BusinessDesign.background.ignoresSafeArea())
+        .onAppear {
+            if !BusinessWorkspaceSection.primary.contains(navigation.selection) { navigation.selection = .account }
+        }
+        .onChange(of: navigation.selection) { _, value in
+            cancelMenu()
+            if !BusinessWorkspaceSection.primary.contains(value) { navigation.selection = .account }
+        }
+        .onChange(of: appLock.isLocked) { _, locked in if locked { cancelMenu() } }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { cancelMenu() } }
+        .onChange(of: auth.user?.login) { _, _ in cancelMenu() }
+        .onChange(of: canOpen) { _, available in if !available { cancelMenu() } }
+    }
+
+    private var tabs: some View {
+        TabView(selection: $navigation.selection) {
+            NavigationStack { BusinessOverviewHome().businessQuickAccessRoot(.overview) }
+                .tag(BusinessWorkspaceSection.overview)
+                .tabItem { Label("Обзор", systemImage: "square.grid.2x2.fill") }
+            NavigationStack { BookingsView().businessQuickAccessRoot(.bookings) }
+                .tag(BusinessWorkspaceSection.bookings)
+                .tabItem { Label("Поездки", systemImage: "suitcase.rolling.fill") }
+            NavigationStack { ChatsView().businessQuickAccessRoot(.chats) }
+                .tag(BusinessWorkspaceSection.chats)
+                .tabItem { Label("Сообщения", systemImage: "message.fill") }
+                .badge(navigation.unreadChatCount)
+            NavigationStack { BusinessCatalogsView().businessQuickAccessRoot(.flights) }
+                .tag(BusinessWorkspaceSection.flights)
+                .tabItem { Label("Каталоги", systemImage: "square.stack") }
+            NavigationStack { BusinessAccountHome().businessQuickAccessRoot(.account) }
+                .tag(BusinessWorkspaceSection.account)
+                .tabItem { Label("Аккаунт", systemImage: "person.crop.circle") }
+        }
+        // Keep the existing account/detail navigation behaviour. The new
+        // toolbar menu control is gated separately by root visibility.
+        .environment(\.businessUsesPersistentSidebar, true)
+        .environment(\.businessQuickAccessAvailable, true)
+    }
+
+    private func cancelMenu() {
+        pendingAction = nil
+        sidebar.isOpen = false
+    }
+
+    private func finishAction() {
+        guard let action = pendingAction else { return }
+        pendingAction = nil
+        guard canOpen, auth.user != nil else { return }
+        action.perform(using: navigation)
     }
 }
 

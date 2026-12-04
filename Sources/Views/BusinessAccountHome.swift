@@ -39,7 +39,10 @@ struct BusinessAccountHome: View {
         .scrollContentBackground(.hidden)
         .background(BusinessDesign.background)
         .navigationTitle("")
-        .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { BusinessSidebarButton() }
+            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
+        }
         .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .confirmationDialog("Выйти из аккаунта?", isPresented: $logout) { Button("Выйти", role: .destructive) { Task { await auth.logout() } } }
     }

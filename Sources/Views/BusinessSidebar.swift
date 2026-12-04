@@ -16,6 +16,11 @@ extension EnvironmentValues {
 final class BusinessSidebarStore: ObservableObject {
     @Published var isOpen = false
     @Published var route: BusinessSidebarRoute?
+    @Published private(set) var quickAccessRoots: Set<BusinessWorkspaceSection> = []
+
+    func setQuickAccessRoot(_ section: BusinessWorkspaceSection, visible: Bool) {
+        if visible { quickAccessRoots.insert(section) } else { quickAccessRoots.remove(section) }
+    }
 
     func open() {
         withAnimation(.interactiveSpring(response: 0.36, dampingFraction: 0.88, blendDuration: 0.10)) {
@@ -44,11 +49,13 @@ enum BusinessSidebarRoute: String, Identifiable {
 
 struct BusinessSidebarButton: View {
     @EnvironmentObject private var sidebar: BusinessSidebarStore
+    @EnvironmentObject private var navigation: BusinessNavigationStore
     @Environment(\.businessUsesPersistentSidebar) private var usesPersistentSidebar
+    @Environment(\.businessQuickAccessAvailable) private var quickAccessAvailable
 
     @ViewBuilder
     var body: some View {
-        if !usesPersistentSidebar {
+        if !usesPersistentSidebar || (quickAccessAvailable && sidebar.quickAccessRoots.contains(navigation.selection)) {
             Button { sidebar.open() } label: {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 17, weight: .semibold))
