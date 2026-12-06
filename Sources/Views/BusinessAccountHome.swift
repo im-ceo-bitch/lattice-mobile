@@ -26,6 +26,12 @@ struct BusinessAccountHome: View {
                             Image(systemName: "chevron.right").foregroundStyle(.secondary)
                         }.padding(20).frame(maxWidth: .infinity, alignment: .leading).businessCard()
                     }.buttonStyle(.plain)
+                    Text(buildIdentity)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .textSelection(.enabled)
+                        .accessibilityIdentifier("business.buildIdentity")
                     if let refreshError { Text(refreshError).font(.caption).foregroundStyle(.secondary) }
                     if sectionFilter != 2 {
                         Text("Управление бизнесом").font(BusinessDesign.TypeStyle.section)
@@ -55,6 +61,11 @@ struct BusinessAccountHome: View {
         .task { await refreshProfile() }
         .refreshable { await refreshProfile() }
         .confirmationDialog("Выйти из аккаунта?", isPresented: $logout) { Button("Выйти", role: .destructive) { Task { await auth.logout() } } }
+    }
+    private var buildIdentity: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+        return "UI 2.0 · 06.12.2026 · \(version) (\(build))"
     }
     private var avatar: some View { Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().foregroundStyle(.secondary) }
     private func row<Destination: View>(_ title: String, _ symbol: String, @ViewBuilder destination: () -> Destination) -> some View {
