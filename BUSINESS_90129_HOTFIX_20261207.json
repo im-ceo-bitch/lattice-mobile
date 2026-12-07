@@ -1,0 +1,20 @@
+{
+  "reason": "App Store Connect ITMS-90129; naming conflict, exact conflicting Apple record not verified",
+  "display_name": "iumrah Business",
+  "product_name": "iumrahRootBiz",
+  "bundle_identifier": "com.iumrah.root",
+  "version": "1.0.0",
+  "workflow_baseline": 1037,
+  "previous_files": 101,
+  "updated_files": [
+    "Tests/Architecture/test_business_redesign_block01.py",
+    "project.yml",
+    "Support/Info.plist"
+  ],
+  "files_sha256": {
+    "Tests/Architecture/test_business_redesign_block01.py": "6eaa368107162117beefe5a3175890330bc65e34e2d20d1e7ed2bca3f104a33a",
+    "project.yml": "3406a99b39f6f6ba676646bd415a3adb14bdbd5ff32e4dc4e5bc0289a2971b71",
+    "Support/Info.plist": "0155a6cee317b6cabd7f3a146fdd96fa338630919fbd6c4059897bc1593228d5"
+  },
+  "validation": "YAML/plist parsed; Bash syntax checked; Apple upload untested"
+}

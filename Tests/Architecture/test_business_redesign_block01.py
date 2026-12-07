@@ -14,7 +14,7 @@ class BusinessRedesignContracts(unittest.TestCase):
             self.assertNotIn('kelvin', f.read_text().lower(), str(f))
         project=(ROOT/'project.yml').read_text()
         self.assertIn('PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.root',project)
-        self.assertIn('INFOPLIST_KEY_CFBundleDisplayName: "Business"',project)
+        self.assertIn('INFOPLIST_KEY_CFBundleDisplayName: "iumrah Business"',project)
         icon=json.loads((ROOT/'Resources/Assets.xcassets/AppIcon.appiconset/Contents.json').read_text())
         self.assertTrue(any(i.get('filename')=='AppIcon-1024.png' for i in icon['images']))
         self.assertFalse(any('Kelvin' in i.get('filename','') for i in icon['images']))
