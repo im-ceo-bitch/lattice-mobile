@@ -84,6 +84,7 @@ struct BusinessOfferDetailView: View {
     @EnvironmentObject private var auth: AuthStore
     @Environment(\.dismiss) private var dismiss
     @State private var detail: BusinessOfferDetail?
+    @State private var workspace = "Поездка"
     @State private var loading = true
     @State private var working = false
     @State private var error: String?
@@ -102,23 +103,59 @@ struct BusinessOfferDetailView: View {
                 if let detail {
                     let offer = detail.offer
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("PACKAGE ID").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
-                        Text(offer.id).font(.caption.monospaced()).textSelection(.enabled)
+                        HStack {
+                            Text("ID · " + String(offer.id.suffix(8))).font(.caption.monospaced()).foregroundStyle(.white.opacity(0.7))
+                            Spacer()
+                            Button { UIPasteboard.general.string = offer.id } label: { Image(systemName: "doc.on.doc").frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("Копировать полный ID")
+                        }
                         Text("Индивидуальная умра").font(BusinessDesign.TypeStyle.hero)
-                        Text(offer.statusTitle).font(.subheadline.weight(.semibold)).foregroundStyle(offer.active ? BusinessDesign.ink : BusinessDesign.muted)
+                        Text(offer.statusTitle).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                         Text("\(offer.startDate) — \(offer.endDate) · \(offer.travelers) чел.").foregroundStyle(.secondary)
                         Text(offer.totalUsd, format: .currency(code: "USD")).font(.largeTitle.bold())
+                        if let amount = detail.tripDetails?.perPilgrimUsd ?? detail.tripSummaryReport?.client.perPilgrimUsd {
+                            Text(amount.formatted(.currency(code: "USD")) + " на паломника").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        if let nights = detail.tripDetails?.nights { Text("\(nights) ночей").font(.caption).foregroundStyle(.secondary) }
                         Text("\(offer.views) открытий ссылки · до \(dateLabel(offer.expiresAt))").font(.caption).foregroundStyle(.secondary)
-                    }.padding(18).frame(maxWidth: .infinity, alignment: .leading).businessCard(radius: 24)
-                    if let report = detail.tripSummaryReport {
-                        TripSummaryFinancialReportView(report: report).padding(16).businessCard(radius: 24)
-                    } else {
-                        Text("Детализация 9% + 2% недоступна для исторического предложения или расчёта с недостаточной маржой. Итоговая цена не изменена.").font(.caption).foregroundStyle(.secondary)
+                    }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(.white).background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.card, style: .continuous))
+                        .environment(\.colorScheme, .dark)
+                    Picker("Раздел предложения", selection: $workspace) {
+                        ForEach(["Поездка", "Клиент", "Финансы", "История"], id: \.self) { Text($0).tag($0) }
+                    }.pickerStyle(.segmented)
+                    switch workspace {
+                    case "Клиент":
+                        BusinessOfferCustomerView(detail: detail)
+                    case "Финансы":
+                        if let report = detail.tripSummaryReport {
+                            TripSummaryFinancialReportView(report: report).padding(16).frame(maxWidth: .infinity, alignment: .leading).businessCard()
+                        } else {
+                            Text("Подробный финансовый отчёт недоступен для этого исторического предложения. Итоговая цена не изменена.").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    case "История":
+                        Text("История событий").font(BusinessDesign.TypeStyle.section)
+                        ForEach(Array(detail.events.enumerated()), id: \.offset) { _, event in
+                            HStack(alignment: .top) {
+                                Image(systemName: "clock").foregroundStyle(.secondary)
+                                VStack(alignment: .leading) { Text(event.title); Text(dateLabel(event.createdAt)).font(.caption).foregroundStyle(.secondary) }
+                                Spacer()
+                            }.padding(16).frame(maxWidth: .infinity, alignment: .leading).businessCard()
+                        }
+                        if offer.isClientSaved { PackageSupportBusinessView(packageID: offer.id) }
+                    default:
+                        if let snapshot = detail.tripDetails {
+                            BusinessTripDetailsView(snapshot: snapshot)
+                        } else {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Label("Детали поездки недоступны", systemImage: "exclamationmark.circle").font(.headline)
+                                Text("Сервер не вернул состав пакета. Обновите backend Business или повторите загрузку. Финансовый отчёт остаётся в разделе «Финансы».").font(.subheadline).foregroundStyle(.secondary)
+                                Button("Повторить загрузку") { Task { await load() } }.buttonStyle(BusinessActionStyle(primary: false))
+                            }.padding(18).frame(maxWidth: .infinity, alignment: .leading).businessCard()
+                        }
                     }
-                    if offer.isClientSaved { PackageSupportBusinessView(packageID: offer.id) }
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Действия").font(BusinessDesign.TypeStyle.section)
-                        if offer.isClientSaved { Text("Пакет сохранён клиентом. Это ещё не заявка на бронирование.").font(.caption).foregroundStyle(.secondary) }
+                        if offer.isClientSaved && offer.bookingID == nil { Text("Пакет сохранён клиентом. Это ещё не заявка на бронирование.").font(.caption).foregroundStyle(.secondary) }
                         if let bookingID = offer.bookingID {
                             NavigationLink { BookingDetailView(bookingID: bookingID) } label: { Label("Открыть бронирование", systemImage: "suitcase.rolling") }.buttonStyle(BusinessActionStyle())
                             if let receipt { Text("Email: \(receipt.emailDescription)").font(.caption) }
@@ -138,17 +175,14 @@ struct BusinessOfferDetailView: View {
                             Button { edit = true } label: { Label("Изменить пакет и срок", systemImage: "pencil") }.buttonStyle(BusinessActionStyle(primary: false)).disabled(working || detail.editorDraft.isEmpty)
                             Button("Отозвать предложение", role: .destructive) { revoke = true }.font(.subheadline.weight(.medium)).frame(minHeight: 44).disabled(working)
                         }
-                    }.padding(16).businessCard(radius: BusinessDesign.Radius.card)
-                    Text("История событий").font(BusinessDesign.TypeStyle.section)
-                    ForEach(Array(detail.events.enumerated()), id: \.offset) { _, event in
-                        HStack { Image(systemName: "clock").foregroundStyle(.secondary); VStack(alignment: .leading) { Text(event.title); Text(dateLabel(event.createdAt)).font(.caption).foregroundStyle(.secondary) }; Spacer() }.padding(.vertical, 5)
-                    }
+                    }.padding(16).frame(maxWidth: .infinity, alignment: .leading).businessCard(radius: BusinessDesign.Radius.card)
                 }
                 if let error { Text(error).foregroundStyle(.red); Button("Обновить") { Task { await load() } } }
                 if loading { ProgressView().frame(maxWidth: .infinity) }
             }.businessAdaptiveReadableWidth().padding(20)
         }
         .background(BusinessDesign.background)
+        .toolbar(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar {
             ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }

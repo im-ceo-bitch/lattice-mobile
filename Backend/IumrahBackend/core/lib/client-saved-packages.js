@@ -1,3 +1,4 @@
+import { savedDisplayDetails } from "./business-trip-details.js";
 // A saved client quote is a distinct source in the existing offers table.
 // No booking, payment, PII, booking grant or supplier purchase is created.
 import { requestEnv, NextResponse } from '../runtime.js';
@@ -23,7 +24,7 @@ async function validate(raw){
  const snapshot={bookingScope,planId:booking.planId,totalUsd:verified.totalUsd,perPilgrimUsd:verified.perPilgrimUsd,input,route:booking.route,stay:booking.stay,selection:booking.selection,selectionDetails:booking.selectionDetails,customization:booking.customization,includedServices:booking.includedServices,hotelNames:booking.hotelNames,flight:booking.flight,tripSummary:report.client};
  const at=new Date().toISOString(),departure=Date.parse(booking.selectionDetails.flight.outboundDepartureTime||i.startDate);
  if(!Number.isFinite(departure)||departure<=Date.now())return null;
- return {snapshot,report,at,expiresAt:new Date(Math.min(Date.now()+86400000,departure)).toISOString(),count:t.adults+t.children+t.infants,lang:['ru','uz','uz-cyrl','en','tr'].includes(raw.lang)?raw.lang:'ru'};
+ return {snapshot,report,displayDetails:savedDisplayDetails(trace),at,expiresAt:new Date(Math.min(Date.now()+86400000,departure)).toISOString(),count:t.adults+t.children+t.infants,lang:['ru','uz','uz-cyrl','en','tr'].includes(raw.lang)?raw.lang:'ru'};
 }
 const fail=e=>json({error:typeof e?.message==='string'&&/^(BOOKING_QUOTE_[A-Z_]+|QUOTE_EXPIRED|QUOTE_PROOF_REQUIRED|INVALID_QUOTE_PROOF|SANDBOX_QUOTE_NOT_BOOKABLE)$/.test(e.message)?e.message:'PACKAGE_SAVE_UNAVAILABLE'},e?.message==='UNAVAILABLE'?503:409);
 async function ownerRow(db,id,token){if(!validID(id)||!secret(token))return null;return db.prepare("SELECT * FROM business_offers WHERE id=? AND request_hash=? AND source='client' AND state IN ('active','converted')").bind(id,await ownerHash(token)).first();}
@@ -32,7 +33,7 @@ export async function saveClientPackage(request){
  const db=await dbReady();if(!db)return json({error:'UNAVAILABLE'},503);await schema(db);const hash=await ownerHash(token);
  const existing=await db.prepare("SELECT * FROM business_offers WHERE request_hash=? AND source='client'").bind(hash).first();if(existing)return json(publicRow(existing));
  let v;try{v=await validate(await body(request));}catch(e){return fail(e);}if(!v)return json({error:'INVALID_PACKAGE'},400);
- const id='PKG-'+crypto.randomUUID().toUpperCase(),shareToken=await hashBookingToken(crypto.randomUUID()+crypto.randomUUID()),snapshot=JSON.stringify(v.snapshot),cost=JSON.stringify({tripSummaryReport:v.report});
+ const id='PKG-'+crypto.randomUUID().toUpperCase(),shareToken=await hashBookingToken(crypto.randomUUID()+crypto.randomUUID()),snapshot=JSON.stringify(v.snapshot),cost=JSON.stringify({tripSummaryReport:v.report,displayDetails:v.displayDetails});
  try{await db.batch([
  db.prepare('INSERT INTO business_offers (id,request_hash,token,token_hash,staff_login,source,snapshot_json,cost_json,draft_json,lang,total_cents,travelers,created_at,updated_at,expires_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,hash,shareToken,await hashBookingToken(shareToken),'client','client',snapshot,cost,'',v.lang,Math.round(v.snapshot.totalUsd*100),v.count,v.at,v.at,v.expiresAt),
  db.prepare('INSERT INTO client_saved_package_versions(package_id,revision,snapshot_json,report_json,created_at) VALUES (?,1,?,?,?)').bind(id,snapshot,cost,v.at),
@@ -44,7 +45,7 @@ export async function readClientPackage(request,{params}){const db=await dbReady
 export async function reviseClientPackage(request,{params}){
  const db=await dbReady();if(!db)return json({error:'UNAVAILABLE'},503);await schema(db);const row=await ownerRow(db,(await params).id,request.headers.get('x-package-owner'));if(!row)return json({error:'NOT_FOUND'},404);if(row.state!=='active')return json({error:'PACKAGE_CLOSED'},409);
  const raw=await body(request);if(raw?.revision!==row.revision)return json({error:'PACKAGE_CHANGED'},409);let v;try{v=await validate(raw);}catch(e){return fail(e);}if(!v)return json({error:'INVALID_PACKAGE'},400);
- const snapshot=JSON.stringify(v.snapshot),cost=JSON.stringify({tripSummaryReport:v.report});if(snapshot===row.snapshot_json&&cost===row.cost_json)return json(publicRow(row));
+ const snapshot=JSON.stringify(v.snapshot),cost=JSON.stringify({tripSummaryReport:v.report,displayDetails:v.displayDetails});if(snapshot===row.snapshot_json&&cost===row.cost_json)return json(publicRow(row));
  const results=await db.batch([
  db.prepare("INSERT INTO client_saved_package_versions(package_id,revision,snapshot_json,report_json,created_at) SELECT id,revision+1,?,?,? FROM business_offers WHERE id=? AND revision=? AND source='client' AND state='active'").bind(snapshot,cost,v.at,row.id,row.revision),
  db.prepare("INSERT INTO business_offer_events(offer_id,kind,created_at) SELECT id,'client_updated',? FROM business_offers WHERE id=? AND revision=? AND source='client' AND state='active'").bind(v.at,row.id,row.revision),

@@ -1,0 +1,23 @@
+{
+  "scope": "Business offer details and staff-only saved snapshot projection",
+  "base": "lattice-mobile-main 2.zip + 90129 hotfix",
+  "tests": {
+    "node": "27/27 PASS",
+    "swift_parse": "236/236 PASS",
+    "swift_model_typecheck": "PASS",
+    "xcode": "not run",
+    "production": "not deployed"
+  },
+  "files": {
+    "Sources/Models/BusinessTripDetails.swift": "b999ef9b5f10402f6ab6d1cdd919d605c25ffc1d75cfd6a26532779e27f8d334",
+    "Sources/Models/BusinessManualBookingReceipt.swift": "62c57824650481ae475695a94ca3af5e255c94d49b37e31593fcff097435c9ef",
+    "Sources/Views/BusinessTripDetailsView.swift": "571aa63791da482621e2a56c37f229d382c43b112644abe3fbe8122e7498ea9e",
+    "Sources/Views/BusinessOffersView.swift": "d943cc17c1baf1042fabe37759727358a8a450fc1027f7bfa7c7e30fff50f61e",
+    "Backend/IumrahBackend/core/lib/business-trip-details.js": "7ca2dab36ab5f09b80b3f715ad687264505ddba3a3ec7e164cbe27b2a4b299d3",
+    "Backend/IumrahBackend/core/lib/business-offers.js": "9601e1d1faceeffd9116d28d67006a9da40afdfc94a7d8dbe938dd27f6889ea8",
+    "Backend/IumrahBackend/core/lib/client-saved-packages.js": "3dce36adaf4c8dbe3e8dbf2224c8ff9d818b60693b61db45cdec900cd11a0fa7",
+    "Backend/IumrahBackend/tests/business-trip-details.test.mjs": "1c30f806bc83ea2928e9fb9801a91c9b318ba9c013c15dcb66a1a73e69437030",
+    "Backend/IumrahBackend/tests/core-runtime.test.mjs": "996c864df4534adefd480518869e6208b679c696c2779110bd20e5b98b991548",
+    "BUSINESS_TRIP_DETAILS_20261210.md": "7c32799eae51ba6c74bcee38ff38b246900901d61bfbef6ebbed84c1ddfd9670"
+  }
+}

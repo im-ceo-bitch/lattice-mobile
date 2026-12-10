@@ -86,12 +86,14 @@ struct BusinessOfferDetail: Decodable {
     let editorDraft: String
     let events: [BusinessOfferEvent]
     let tripSummaryReport: TripSummaryFinancialReport?
-    private enum CodingKeys: String, CodingKey { case editorDraft, events, tripSummaryReport }
+    let tripDetails: BusinessTripDetails?
+    private enum CodingKeys: String, CodingKey { case editorDraft, events, tripSummaryReport, tripDetails }
     init(from decoder: Decoder) throws {
         offer = try BusinessOffer(from: decoder)
         let c = try decoder.container(keyedBy: CodingKeys.self)
         editorDraft = try c.decode(String.self, forKey: .editorDraft)
         events = try c.decode([BusinessOfferEvent].self, forKey: .events)
         tripSummaryReport = try c.decodeIfPresent(TripSummaryFinancialReport.self, forKey: .tripSummaryReport)
+        tripDetails = try c.decodeIfPresent(BusinessTripDetails.self, forKey: .tripDetails)
     }
 }

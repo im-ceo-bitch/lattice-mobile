@@ -170,6 +170,11 @@ test('saved package immutable sharing, capability-separated support and staff ro
  const msg={revision:1,body:'Please check one room',requestID:'test-message-000001',requestRooms:1};const res=await go(path,'POST',msg,h);assert.equal(res.status,200,await res.clone().text());assert.equal((await res.json()).roomRequest.state,'pending');assert.equal((await (await go(path,'POST',msg,h)).json()).messages.length,1);
  assert.equal((await go(`/api/admin/offers/${id}/room-request`,'POST',{revision:1,decision:'approved',note:'check'})).status,403);
  const login=await go('/api/auth/staff/login','POST',{login:'operator',password:'test-password'}),auth={cookie:login.headers.get('set-cookie').split(';')[0],'x-iumrah-business-session':'fixture-device'};
+ const detailPath=`/api/admin/offers/${id}`;
+ assert.equal((await go(detailPath)).status,403);
+ const staffDetail=await go(detailPath,'GET',undefined,auth);assert.equal(staffDetail.status,200,await staffDetail.clone().text());
+ const trip=(await staffDetail.json()).tripDetails;assert.equal(trip.adults,6);assert.equal(trip.cards.find(c=>c.id==='makkah').subtitle,'Example <hotel>');
+ assert.ok(!JSON.stringify(trip).includes('supplierCostUsd'));
  const decided=await go(`/api/admin/offers/${id}/room-request`,'POST',{revision:1,decision:'approved',note:'Revalidate production room'},auth);assert.equal(decided.status,200,await decided.clone().text());assert.equal((await decided.json()).roomRequest.state,'approved');
  assert.equal((await go(`/api/offers/saved/${id}/booking`,'POST',{revision:1,bookingID:'fake'},h)).status,400);
 });

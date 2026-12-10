@@ -1,3 +1,4 @@
+import { staffTripDetails } from "./business-trip-details.js";
 import { tripSummaryForManual } from "../../package-engine/src/trip-summary-pricing.mjs";
 import { requestEnv, NextResponse } from '../runtime.js';
 import { getBookingDb, hashBookingToken, makeBookingId, cents } from './booking-store.js';
@@ -65,7 +66,7 @@ export async function createOffer(request){
   if(raw.mode==='booking')return convert(db,row,raw.booking?.pilgrimProfile,raw.email,raw.sendEmail===true,row.revision,'staff',staff.sub);
   return json(staffRow(row),201);
 }
-export async function offerDetail(request,{params}){if(!await authorize(request))return json({error:'FORBIDDEN'},403);const db=await dbReady();if(!db)return json({error:'UNAVAILABLE'},503);const row=await find(db,(await params).id);if(!row)return json({error:'NOT_FOUND'},404);const result=await db.prepare('SELECT kind,created_at AS createdAt FROM business_offer_events WHERE offer_id=? ORDER BY id DESC LIMIT 100').bind(row.id).all();return json({...staffRow(row),editorDraft:row.draft_json,events:result.results||[],tripSummaryReport:offerReport(row)});}
+export async function offerDetail(request,{params}){if(!await authorize(request))return json({error:'FORBIDDEN'},403);const db=await dbReady();if(!db)return json({error:'UNAVAILABLE'},503);const row=await find(db,(await params).id);if(!row)return json({error:'NOT_FOUND'},404);const result=await db.prepare('SELECT kind,created_at AS createdAt FROM business_offer_events WHERE offer_id=? ORDER BY id DESC LIMIT 100').bind(row.id).all();const report=offerReport(row);const saved=JSON.parse(row.snapshot_json);const display=row.source==='client'?JSON.parse(row.cost_json).displayDetails:undefined;return json({...staffRow(row),editorDraft:row.draft_json,events:result.results||[],tripSummaryReport:report,tripDetails:staffTripDetails(saved,report,display)});}
 export async function updateOffer(request,{params}){
   if(!await authorize(request))return json({error:'FORBIDDEN'},403);const db=await dbReady();if(!db)return json({error:'UNAVAILABLE'},503);const id=(await params).id,raw=await body(request),row=await find(db,id);if(!row)return json({error:'NOT_FOUND'},404);if(row.source==='client')return json({error:'CLIENT_PACKAGE_READ_ONLY'},409);const editHash=raw?.action==='edit'&&secret(raw.requestSecret)?await hashBookingToken('edit:'+raw.requestSecret):null;
   if(editHash&&row.last_edit_hash===editHash&&row.revision===raw.revision+1)return json(staffRow(row));
