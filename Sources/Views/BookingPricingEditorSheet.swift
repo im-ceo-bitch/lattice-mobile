@@ -57,9 +57,7 @@ struct BookingPricingEditorSheet: View {
                                         .frame(width: 105)
                                 }
                                 .font(.title3.bold().monospacedDigit())
-                                .padding(.horizontal, 12)
-                                .frame(height: 46)
-                                .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .businessInputSurface()
                             }
                             Text("Себестоимость компонента · USD")
                                 .font(.caption2)
@@ -122,10 +120,7 @@ struct BookingPricingEditorSheet: View {
                     Task { await save() }
                 } label: {
                     HStack {
-                        if saving { ProgressView().tint(BusinessDesign.onPrimaryControl) }
                         Text(saving ? "Сохраняю…" : "Сохранить и пересчитать бронирование")
-                        Spacer()
-                        Image(systemName: "checkmark")
                     }
                     .font(.headline)
                     .foregroundStyle(BusinessDesign.onPrimaryControl)

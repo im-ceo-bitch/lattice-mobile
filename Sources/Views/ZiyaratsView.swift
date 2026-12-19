@@ -345,7 +345,7 @@ private struct ZiyaratEditorView: View {
                                     Image(systemName: "xmark")
                                         .font(.caption.bold())
                                         .frame(width: 28, height: 28)
-                                        .businessGlass(in: Circle(), interactive: true)
+                                        .background(BusinessDesign.secondarySurface, in: Circle())
                                 }
                                 .padding(7)
                             }
@@ -441,7 +441,7 @@ private struct ZiyaratEditorView: View {
 
     private func cardTitle(_ title: String, _ icon: String) -> some View { Label(title, systemImage: icon).font(.title3.bold()) }
     private func field(_ label: String, text: Binding<String>, prompt: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) { Text(label).font(.caption.weight(.semibold)).foregroundStyle(.secondary); TextField(prompt, text: text).textFieldStyle(.plain).padding(.horizontal, 13).frame(height: 48).background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 15, style: .continuous)) }
+        VStack(alignment: .leading, spacing: 6) { Text(label).font(.caption.weight(.semibold)).foregroundStyle(.secondary); TextField(prompt, text: text).businessInputSurface() }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     private func textArea(_ label: String, text: Binding<String>, minHeight: CGFloat) -> some View {

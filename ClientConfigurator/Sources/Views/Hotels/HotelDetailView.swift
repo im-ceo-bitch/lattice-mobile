@@ -148,14 +148,13 @@ struct HotelDetailView: View {
                     isGalleryPresented = true
                 } label: {
                     HStack(spacing: 7) {
-                        Image(systemName: "photo.on.rectangle.angled")
                         Text("\(min(selectedImageIndex + 1, sortedImages.count))/\(sortedImages.count)")
                     }
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .frame(height: 36)
-                    .iumrahGlass(in: Capsule(), interactive: true, tint: .black.opacity(0.22), chrome: true)
+                    .background(Color.black.opacity(0.65), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .padding(.top, 14)
@@ -416,8 +415,6 @@ struct HotelDetailView: View {
                 Button { select(option) } label: {
                     HStack {
                         Text(selected ? FlowCopy.text(.roomChosen, settings.language) : FlowCopy.text(.chooseRoom, settings.language))
-                        Spacer()
-                        Image(systemName: selected ? "checkmark" : "arrow.right")
                     }
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
@@ -572,9 +569,6 @@ struct HotelDetailView: View {
                                 Text(selected ? FlowCopy.text(.roomChosen, settings.language) : FlowCopy.text(.chooseRoom, settings.language))
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.78)
-                                Spacer(minLength: 4)
-                                Image(systemName: selected ? "checkmark" : "arrow.right")
-                                    .font(.system(size: 13, weight: .bold))
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -1060,16 +1054,12 @@ private struct RoomSelectButtonStyle: ButtonStyle {
     let selected: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(.titleOnly)
             .font(.headline)
             .foregroundStyle(selected ? Color.iumrahCareDark : Color.primary)
             .padding(.horizontal, 18)
-            .frame(maxWidth: .infinity)
-            .frame(height: 52)
-            .iumrahGlass(
-                in: RoundedRectangle(cornerRadius: 17, style: .continuous),
-                interactive: true,
-                tint: selected ? Color.iumrahCareLight.opacity(0.22) : nil
-            )
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(selected ? Color.iumrahCareLight.opacity(0.22) : Color.iumrahRaisedBackground, in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
             .opacity(configuration.isPressed ? 0.90 : 1)
     }

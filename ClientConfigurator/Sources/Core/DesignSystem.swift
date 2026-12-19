@@ -355,6 +355,7 @@ struct IumrahPrimaryButtonStyle: ButtonStyle {
 struct IumrahSecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(.titleOnly)
             .font(.system(size: 16, weight: .semibold, design: .rounded))
             .padding(.horizontal, 18)
             .frame(maxWidth: .infinity)

@@ -257,7 +257,7 @@ struct ChatsView: View {
         VStack(spacing: 12) {
             BusinessHeaderPills(labels: ChatFilter.allCases.map(\.rawValue), selected: ChatFilter.allCases.firstIndex(of: filter) ?? 0) { filter = ChatFilter.allCases[$0] }
             HStack { Image(systemName: "magnifyingglass"); TextField("Имя, iumrah ID или номер брони", text: $search) }
-                .padding(.horizontal, 16).frame(minHeight: 48).foregroundStyle(.white).businessGlass(in: Capsule()).padding(.horizontal, 18)
+                .businessInputSurface().padding(.horizontal, 18)
         }
     }
     private var threadListHeader: some View {
@@ -265,7 +265,7 @@ struct ChatsView: View {
             if layout.supportsTwoPaneWorkspace {
                 BusinessRootMasthead(section: .chats, pills: AnyView(chatRootPills), onRefresh: { Task { await load(); await loadTelegram() } })
             }
-            NavigationLink { NewChatBookingPicker(bookings: bookings) } label: { Label("Новый чат", systemImage: "square.and.pencil") }
+            NavigationLink { NewChatBookingPicker(bookings: bookings) } label: { Text("Новый чат") }
                 .buttonStyle(BusinessActionStyle(primary: false)).disabled(bookings.isEmpty)
             if let telegramError { Label("Telegram: " + telegramError, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(.secondary) }
 
@@ -327,7 +327,6 @@ struct ChatsView: View {
                         .padding(.horizontal, 12)
                         .frame(minHeight: 44)
                         .background(item == filter ? BusinessDesign.secondarySurface : Color.clear, in: Capsule())
-                        .businessGlass(in: Capsule(), interactive: true)
                         .accessibilityAddTraits(item == filter ? .isSelected : [])
                     }
                     .buttonStyle(.plain)
@@ -478,7 +477,7 @@ private struct ThreadCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if showsChevron {
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.forward").font(.caption.bold()).foregroundStyle(.tertiary)
             }
         }
         .padding(.vertical, 10)
@@ -575,8 +574,8 @@ struct ChatConversationView: View {
                     HStack(spacing: 8) {
                         pilgrimAvatar(size: 32)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(displayName).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                            Text(pilgrimID.map { "iumrah ID \($0)" } ?? "Паломник").font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                            Text(displayName).font(.subheadline.weight(.semibold)).foregroundStyle(BusinessDesign.ink).lineLimit(1)
+                            Text(pilgrimID.map { "iumrah ID \($0)" } ?? "Паломник").font(.caption2.weight(.medium)).foregroundStyle(BusinessDesign.muted).lineLimit(1)
                         }
                     }
                 }
@@ -589,7 +588,7 @@ struct ChatConversationView: View {
                                 }
                             }
                         } label: {
-                            Image(systemName: "info.circle").font(.system(size: 18, weight: .medium)).foregroundStyle(.white)
+                            Image(systemName: "info.circle").font(.system(size: 18, weight: .medium)).foregroundStyle(BusinessDesign.ink)
                         }
                     }
                 }
@@ -712,13 +711,14 @@ struct ChatConversationView: View {
                     .foregroundStyle(.secondary)
                 Text("\(booking.originCode) → \(booking.outboundDestination)")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.system(size: 8, weight: .bold))
             }
             .foregroundStyle(.secondary)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .businessChatGlassSurface(in: Capsule(), interactive: true, tint: contextGlassTint)
+            .frame(minHeight: BusinessDesign.Size.tap)
+            .background(BusinessDesign.secondarySurface, in: Capsule())
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
@@ -772,7 +772,8 @@ struct ChatConversationView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())
                 }
-                .businessChatGlassButton()
+                .buttonStyle(.plain)
+                .businessGlass(in: Circle(), interactive: true)
                 .accessibilityLabel("Прикрепить фотографию")
                 .disabled(sending)
 
@@ -820,20 +821,10 @@ struct ChatConversationView: View {
                         .transition(.scale(scale: 0.82).combined(with: .opacity))
                     }
                 }
-                .frame(minHeight: 48, alignment: .center)
-                .contentShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
+                .frame(minHeight: BusinessDesign.Size.primary, alignment: .center)
+                .background(BusinessDesign.secondarySurface, in: Capsule())
+                .contentShape(Capsule())
                 .onTapGesture { composerFocused = true }
-                .businessChatGlassSurface(
-                    in: RoundedRectangle(cornerRadius: 21, style: .continuous),
-                    interactive: true,
-                    tint: composerGlassTint
-                )
-                .shadow(
-                    color: Color.black.opacity(colorScheme == .dark ? (composerFocused ? 0.20 : 0.10) : (composerFocused ? 0.07 : 0.025)),
-                    radius: composerFocused ? 8 : 4,
-                    y: composerFocused ? 3 : 1
-                )
-                .animation(.spring(response: 0.28, dampingFraction: 0.86), value: composerFocused)
                 .animation(.spring(response: 0.28, dampingFraction: 0.84), value: canSend)
             }
         }
@@ -846,17 +837,6 @@ struct ChatConversationView: View {
 
     private var outgoingAccent: Color {
         BusinessDesign.primaryControl
-    }
-
-    private var composerGlassTint: Color? {
-        if colorScheme == .dark {
-            return composerFocused ? outgoingAccent.opacity(0.16) : Color.white.opacity(0.045)
-        }
-        return composerFocused ? outgoingAccent.opacity(0.065) : Color.primary.opacity(0.018)
-    }
-
-    private var contextGlassTint: Color? {
-        colorScheme == .dark ? Color.white.opacity(0.035) : Color.primary.opacity(0.012)
     }
 
     private func errorBar(_ message: String) -> some View {

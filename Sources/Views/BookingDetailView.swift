@@ -25,7 +25,12 @@ struct BookingDetailView: View {
     @State private var showGuidePicker = false
     @State private var restartingPriceLock = false
     @State private var loadGeneration = UUID()
-    @State private var workspace = 0
+    @State private var workspace: Int
+    init(bookingID: String, initialSummary: BookingSummary? = nil, openingSection: Int = 0) {
+        self.bookingID = bookingID
+        self.initialSummary = initialSummary
+        _workspace = State(initialValue: (0...3).contains(openingSection) ? openingSection : 0)
+    }
     @State private var showAdvanced = false
     @State private var manualInfo: BusinessManualBookingInfo?
     @State private var shareURL: URL?
@@ -90,7 +95,7 @@ struct BookingDetailView: View {
                     workspacePicker
                     if hasUnsavedOperations && workspace != 0 {
                         Button { workspace = 0; showAdvanced = true } label: {
-                            Label("Есть несохранённые изменения · Вернуться к управлению", systemImage: "exclamationmark.circle")
+                            Text("Есть несохранённые изменения · Вернуться к управлению")
                         }.buttonStyle(BusinessActionStyle(primary: false))
                     }
                     switch workspace {
@@ -138,7 +143,7 @@ struct BookingDetailView: View {
                            operation.paymentReceivedAt == nil, operation.confirmationNumber.isEmpty,
                            ["", "unpaid", "pending", "not_paid"].contains(operation.paymentStatus.lowercased()) {
                             Button { deleteConfirmation = true } label: {
-                                Label(deletingBooking ? "Удаляем…" : "Удалить бронирование", systemImage: "trash")
+                                Text(deletingBooking ? "Удаляем…" : "Удалить бронирование")
                                     .font(.headline).frame(maxWidth: .infinity).padding(14)
                                     .foregroundStyle(.red).background(.red.opacity(0.07), in: Capsule())
                             }.buttonStyle(.plain).disabled(deletingBooking)
@@ -286,32 +291,9 @@ struct BookingDetailView: View {
     }
 
     private var workspacePicker: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: BusinessDesign.Space.xs) {
-                ForEach(0..<4, id: \.self) { workspaceButton($0) }
-            }.fixedSize(horizontal: true, vertical: false).frame(maxWidth: .infinity)
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: BusinessDesign.Space.xs) {
-                ForEach(0..<4, id: \.self) { workspaceButton($0) }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Разделы бронирования")
-    }
-
-    private func workspaceButton(_ index: Int) -> some View {
-        let titles = ["Обзор", "Поездка", "Документы", "Финансы"]
-        let symbols = ["list.bullet.rectangle", "airplane", "doc.text", "creditcard"]
-        return Button { workspace = index } label: {
-            VStack(spacing: 6) {
-                Image(systemName: symbols[index]).font(.body.weight(.semibold))
-                Text(titles[index]).font(.caption.weight(.semibold)).fixedSize(horizontal: true, vertical: false)
-            }
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .padding(.horizontal, 8)
-            .foregroundStyle(workspace == index ? BusinessDesign.ink : BusinessDesign.muted)
-            .businessGlass(in: Capsule(), interactive: true)
-            .overlay { Capsule().strokeBorder(workspace == index ? BusinessDesign.ink : Color.clear, lineWidth: 1.5) }
-        }.buttonStyle(.plain).accessibilityAddTraits(workspace == index ? .isSelected : [])
+        BusinessHeaderPills(labels: ["Обзор", "Поездка", "Документы", "Финансы"],
+                            selected: workspace) { workspace = $0 }
+            .accessibilityLabel("Разделы бронирования")
     }
 
     private func sectionTitle(_ title: String, subtitle: String) -> some View {
@@ -334,6 +316,9 @@ struct BookingDetailView: View {
                                 .contextMenu {
                                     Button { UIPasteboard.general.string = pilgrimID } label: { Label("Копировать Iumrah ID", systemImage: "doc.on.doc") }
                                 }
+                        }
+                        if let pilgrimID = detail.pilgrim?.id ?? detail.booking.pilgrimID, !pilgrimID.isEmpty {
+                            NavigationLink { PilgrimDetailView(pilgrimID: pilgrimID) } label: { Label("Карточка клиента", systemImage: "person.crop.circle") }
                         }
                         if let bookingNumber = detail.operation?.bookingDisplayNumber ?? detail.booking.bookingDisplayNumber {
                             Label("Бронь \(bookingNumber)", systemImage: "number")
@@ -462,7 +447,7 @@ struct BookingDetailView: View {
         let confirmed = center.services.filter { $0.availability == "confirmed" }.count
         let missing = center.services.count - confirmed
         let documents = detail.checkout?.documentRequirements ?? []
-        let docsReady = detail.checkout != nil && documents.allSatisfy { $0.ready }
+        let docsReady = detail.checkout?.documentRequirements != nil && documents.allSatisfy { $0.ready }
         let paid = detail.checkout?.paymentReview?.satisfied == true
         let travelers = detail.checkout?.allTravelersComplete == true
         let instructions = detail.checkout.map { !$0.payment.visaCardNumber.isEmpty || !$0.payment.humoCardNumber.isEmpty || $0.payment.hasPaymeQR } ?? false
@@ -515,7 +500,7 @@ struct BookingDetailView: View {
                     if (actual == .bookingConfirmed || actual == .readyToTravel) && guideRequired && !guideAssigned { showGuidePicker = true; return }
                     if ((actual == .bookingConfirmed || actual == .readyToTravel) && missing > 0) || (actual == .inTrip && !executable) { return }
                     transitionDialog = true
-                } label: { Label(title, systemImage: "arrow.right.circle.fill") }.buttonStyle(BusinessActionStyle(primary: true))
+                } label: { Text(title) }.buttonStyle(BusinessActionStyle(primary: true))
                     .disabled(saving || hasUnsavedOperations || (actual == .availabilityCheck && missing > 0) || ((actual == .bookingConfirmed || actual == .readyToTravel) && docsReady && missing > 0 && (!guideRequired || guideAssigned)) || (actual == .inTrip && !executable))
             }
             if let cancellation = center.cancellation { cancellationCard(cancellation) }
@@ -628,11 +613,6 @@ struct BookingDetailView: View {
                 Task { await save() }
             } label: {
                 HStack(spacing: 10) {
-                    if saving {
-                        ProgressView().tint(BusinessDesign.onPrimaryControl)
-                    } else {
-                        Image(systemName: "checkmark.circle.fill")
-                    }
                     Text(saving ? "Сохраняем изменения…" : "Сохранить статус и данные")
                 }
                 .font(.headline)
@@ -694,7 +674,7 @@ struct BookingDetailView: View {
                         .font(.caption).foregroundStyle(.secondary)
                     if elapsed >= 1800 {
                         Button { Task { await sendAvailabilityDelay() } } label: {
-                            Label(sendingAvailabilityDelay ? "Отправляем…" : "Сообщить о задержке (push)", systemImage: "bell.badge")
+                            Text(sendingAvailabilityDelay ? "Отправляем…" : "Сообщить о задержке (push)")
                         }.buttonStyle(BusinessActionStyle(primary: false)).disabled(sendingAvailabilityDelay)
                     }
                     if let availabilityDelayResult { Text(availabilityDelayResult).font(.caption).foregroundStyle(.secondary) }
@@ -1292,8 +1272,7 @@ struct BookingDetailView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             TextField(placeholder, text: text)
-                .padding(.horizontal, 12).frame(height: 46)
-                .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .businessInputSurface()
         }
     }
 
@@ -1451,8 +1430,7 @@ private struct FlightEditorSheet: View {
                         Text("НОМЕР РЕЙСА").font(.caption2.bold()).tracking(1.4).foregroundStyle(.secondary)
                         TextField("Например HY 721", text: $flightNumber)
                             .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                            .font(.title3.bold()).padding(.horizontal, 14).frame(height: 54)
-                            .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                            .font(.title3.bold()).businessInputSurface()
 
                         DatePicker("Дата вылета", selection: $date, displayedComponents: .date)
                             .datePickerStyle(.compact).fontWeight(.semibold)
@@ -1462,7 +1440,7 @@ private struct FlightEditorSheet: View {
                     Button {
                         Task { await verify() }
                     } label: {
-                        HStack { if verifying { ProgressView().tint(.white) }; Text(verifying ? "Проверяем…" : "Проверить рейс") }
+                        HStack { Text(verifying ? "Проверяем…" : "Проверить рейс") }
                             .font(.headline).frame(maxWidth: .infinity).frame(height: 56).background(BusinessDesign.primaryControl, in: Capsule()).foregroundStyle(BusinessDesign.onPrimaryControl)
                     }
                     .buttonStyle(.plain).disabled(verifying || flightNumber.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -1491,7 +1469,7 @@ private struct FlightEditorSheet: View {
                         Button {
                             Task { await save(verification) }
                         } label: {
-                            HStack { if saving { ProgressView().tint(.white) }; Text(saving ? "Сохраняю…" : "Подтвердить изменение") }
+                            HStack { Text(saving ? "Сохраняю…" : "Подтвердить изменение") }
                                 .font(.headline).frame(maxWidth: .infinity).frame(height: 58).background(Color.green, in: Capsule()).foregroundStyle(.white)
                         }
                         .buttonStyle(.plain).disabled(saving)
@@ -1716,7 +1694,7 @@ private struct ServiceOperationEditor: View {
         Form {
             Section("Наличие") { Picker("Состояние", selection: $availability) { Text("Ожидается").tag("pending"); Text("Подтверждено").tag("confirmed"); Text("Недоступно").tag("unavailable") } }
             if inTrip { Section("Исполнение") { Picker("Состояние", selection: $execution) { ForEach(["planned","in_progress","completed","delayed","rescheduled"], id: \.self) { Text(BookingServiceOperation.executionTitle($0)).tag($0) } } } }
-            Section("Подтверждение поставщика") { TextField("PNR / номер ваучера / контакт", text: $reference); TextField("Причина / внутренняя заметка", text: $note, axis: .vertical) }
+            Section("Подтверждение поставщика") { TextField("PNR / номер ваучера / контакт", text: $reference).businessInputSurface(); TextField("Причина / внутренняя заметка", text: $note, axis: .vertical) }
             if let error { Text(error).foregroundStyle(.red) }
             Button(busy ? "Сохраняем…" : "Сохранить") { Task { await save() } }.disabled(busy)
         }.navigationTitle(service.label).navigationBarTitleDisplayMode(.inline).businessNavigationSurface().onAppear { availability = service.availability; execution = service.execution; reference = service.reference; note = service.note }
@@ -1762,8 +1740,8 @@ private struct OperationsRefundEditor: View {
     var body: some View {
         Form {
             Text("Доступно к учёту: \((Double(availableCents)/100).formatted(.currency(code: "USD")))")
-            TextField("Сумма USD", text: $amount).keyboardType(.decimalPad)
-            TextField("Номер операции банка", text: $reference)
+            TextField("Сумма USD", text: $amount).keyboardType(.decimalPad).businessInputSurface()
+            TextField("Номер операции банка", text: $reference).businessInputSurface()
             Toggle("Подтверждаю фактическое перечисление средств", isOn: $confirmed)
             if let error { Text(error).foregroundStyle(.red) }
             Button("Зафиксировать возврат") { Task { await save() } }.disabled(busy || !confirmed || reference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (value ?? 0) <= 0 || (value ?? 0) > Double(availableCents)/100)
@@ -1792,7 +1770,7 @@ private struct TravelFinanceCloseEditor: View {
                 LabeledContent("Поступления", value: (Double(paidCents)/100).formatted(.currency(code: "USD")))
                 LabeledContent("Возвраты", value: (Double(refundedCents)/100).formatted(.currency(code: "USD")))
                 LabeledContent("Остаток у компании", value: (Double(retained)/100).formatted(.currency(code: "USD")))
-                TextField("Фактические расходы, USD", text: $expense).keyboardType(.decimalPad)
+                TextField("Фактические расходы, USD", text: $expense).keyboardType(.decimalPad).businessInputSurface()
                 TextField("Основание закрытия / удержания", text: $reason, axis: .vertical)
                 Toggle("Поступления, расходы и возвраты сверены", isOn: $confirmed)
                 Text("Убедитесь, что удержание соответствует договору и возвраты выполнены. Запись нельзя изменить обычным способом.").font(.caption).foregroundStyle(.secondary)
@@ -1821,8 +1799,8 @@ private struct HistoricalPaymentEditor: View {
             Section("Финансовая сверка · USD") {
                 LabeledContent("Уже подтверждено", value: (Double(paidCents)/100).formatted(.currency(code: "USD")))
                 LabeledContent("Не учтено по стоимости", value: maximum.formatted(.currency(code: "USD")))
-                TextField("Фактически получено дополнительно, USD", text: $amount).keyboardType(.decimalPad)
-                TextField("Номер выписки / операции", text: $reference)
+                TextField("Фактически получено дополнительно, USD", text: $amount).keyboardType(.decimalPad).businessInputSurface()
+                TextField("Номер выписки / операции", text: $reference).businessInputSurface()
                 TextField("Основание сверки", text: $reason, axis: .vertical)
                 Toggle("Проверил фактические поступления; двойного учёта нет", isOn: $confirmed)
                 Text("Это одноразовая запись сверки, а не новый платёж. Для завершённой поездки поступления должны соответствовать стоимости. Для отменённой поездки укажите фактически полученную сумму. Не вводите предположительные данные.").font(.caption).foregroundStyle(.secondary)
@@ -1846,7 +1824,7 @@ private struct CertificateCorrectionEditor: View {
             Section("Действующий сертификат") { Text(certificate.name); Text(certificate.id).font(.caption.monospaced()).textSelection(.enabled) }
             Section {
                 Picker("Действие", selection: $action) { Text("Исправить имя").tag("correct"); Text("Отозвать").tag("revoke") }.pickerStyle(.segmented)
-                if action == "correct" { TextField("Исправленные имя и фамилия", text: $name) }
+                if action == "correct" { TextField("Исправленные имя и фамилия", text: $name).businessInputSurface() }
                 TextField("Причина", text: $reason, axis: .vertical)
                 Toggle("Проверил данные и подтверждаю действие", isOn: $confirmed)
                 Text("Старая версия исчезнет из приложения. Уже сохранённые или отправленные PDF удалённо отозвать невозможно. История сохранится.").font(.caption).foregroundStyle(.secondary)

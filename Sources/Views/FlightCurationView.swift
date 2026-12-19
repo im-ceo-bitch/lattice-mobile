@@ -321,7 +321,7 @@ struct FlightCurationView: View {
         .businessNavigationSurface()
         .toolbar {
             if tabMode {
-                ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
+                ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: BusinessDesign.ink).frame(height: 36) }
             }
             ToolbarItem(placement: .topBarLeading) {
                 if tabMode && !catalogMode {
@@ -580,24 +580,8 @@ struct FlightCurationView: View {
             Button {
                 Task { await startBatchSearch() }
             } label: {
-                HStack {
-                    Image(systemName: "square.stack.3d.up.fill")
-                    Text(isBatchSearching ? "Выполняем поиски…" : "Начать массовый поиск")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    if !batchSearches.isEmpty {
-                        Text("\(batchSearches.count)")
-                            .font(.caption.bold())
-                            .padding(7)
-                            .background(BusinessDesign.onPrimaryControl.opacity(0.18), in: Circle())
-                    }
-                }
-                .foregroundStyle(BusinessDesign.onPrimaryControl)
-                .padding(.horizontal, 18)
-                .frame(height: 56)
-                .background(BusinessDesign.primaryControl, in: Capsule())
-            }
-            .buttonStyle(.plain)
+                Text((isBatchSearching ? "Выполняем поиски…" : "Начать массовый поиск") + (batchSearches.isEmpty ? "" : " · " + String(batchSearches.count)))
+            }.buttonStyle(BusinessActionStyle())
             .disabled(
                 bulkJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 || isBatchSearching
@@ -679,24 +663,8 @@ struct FlightCurationView: View {
             Button {
                 parseCharterImport()
             } label: {
-                HStack {
-                    Image(systemName: "doc.badge.plus")
-                    Text("Сформировать чартерные карточки")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    if !charterResults.isEmpty {
-                        Text("\(charterResults.count)")
-                            .font(.caption.bold())
-                            .padding(7)
-                            .background(BusinessDesign.onPrimaryControl.opacity(0.18), in: Circle())
-                    }
-                }
-                .foregroundStyle(BusinessDesign.onPrimaryControl)
-                .padding(.horizontal, 18)
-                .frame(height: 56)
-                .background(BusinessDesign.primaryControl, in: Capsule())
-            }
-            .buttonStyle(.plain)
+                Text(("Сформировать чартерные карточки") + (charterResults.isEmpty ? "" : " · " + String(charterResults.count)))
+            }.buttonStyle(BusinessActionStyle())
             .disabled(charterJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isCharterPublishing)
             .opacity(charterJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1)
         }
@@ -747,22 +715,8 @@ struct FlightCurationView: View {
             Button {
                 Task { await publishSelectedCharters() }
             } label: {
-                HStack {
-                    Image(systemName: "paperplane.fill")
-                    Text(isCharterPublishing ? "Публикуем…" : "Опубликовать выбранные чартеры")
-                        .fontWeight(.semibold)
-                    Spacer()
-                    Text("\(selectedCharterIDs.count)")
-                        .font(.caption.bold())
-                        .padding(7)
-                        .background(BusinessDesign.onPrimaryControl.opacity(0.18), in: Circle())
-                }
-                .foregroundStyle(BusinessDesign.onPrimaryControl)
-                .padding(.horizontal, 16)
-                .frame(height: 50)
-                .background(BusinessDesign.primaryControl, in: Capsule())
-            }
-            .buttonStyle(.plain)
+                Text((isCharterPublishing ? "Публикуем…" : "Опубликовать выбранные чартеры") + (selectedCharterIDs.isEmpty ? "" : " · " + String(selectedCharterIDs.count)))
+            }.buttonStyle(BusinessActionStyle())
             .disabled(selectedCharterIDs.isEmpty || isCharterPublishing)
             .opacity(selectedCharterIDs.isEmpty ? 0.45 : 1)
 
@@ -977,9 +931,7 @@ struct FlightCurationView: View {
                     if clean != value { text.wrappedValue = clean }
                 }
         }
-        .padding(.horizontal, 13)
-        .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
-        .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+        .businessInputSurface()
     }
 
     private var airlineFilters: some View {
@@ -1027,24 +979,8 @@ struct FlightCurationView: View {
         Button {
             Task { await search() }
         } label: {
-            HStack {
-                Image(systemName: "magnifyingglass")
-                Text(searchButtonTitle)
-                    .fontWeight(.semibold)
-                Spacer()
-                if !selectedAirlines.isEmpty {
-                    Text("\(selectedAirlines.count)")
-                        .font(.caption.bold())
-                        .padding(7)
-                        .background(BusinessDesign.onPrimaryControl.opacity(0.18), in: Circle())
-                }
-            }
-            .foregroundStyle(BusinessDesign.onPrimaryControl)
-            .padding(.horizontal, 18)
-            .frame(height: 56)
-            .background(BusinessDesign.primaryControl, in: Capsule())
-        }
-        .buttonStyle(.plain)
+            Text((searchButtonTitle) + (selectedAirlines.isEmpty ? "" : " · " + String(selectedAirlines.count)))
+        }.buttonStyle(BusinessActionStyle())
         .disabled(!canSearch || isSearching)
         .opacity(canSearch ? 1 : 0.45)
     }
@@ -1320,16 +1256,13 @@ struct FlightCurationView: View {
                 Task { await refreshPublishedFlightBackup(exportFile: true) }
             } label: {
                 HStack {
-                    if isFetchingFlightBackup { ProgressView().controlSize(.small).tint(.white) }
-                    else { Image(systemName: "arrow.down.document") }
-                    Text("Скачать JSON")
-                    Spacer()
+                    Text(isFetchingFlightBackup ? "Подготовка…" : "Скачать JSON").frame(maxWidth: .infinity)
                 }
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
                 .padding(.horizontal, 14)
                 .frame(height: 46)
-                .background(Color.black, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .background(Color.black, in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(isFetchingFlightBackup || showFlightBackupExporter)
@@ -1337,11 +1270,11 @@ struct FlightCurationView: View {
                 Button {
                     presentPublishedFlightBackup(backup, local: true)
                 } label: {
-                    Label("Скачать сохранённую копию", systemImage: "clock.arrow.circlepath")
+                    Text("Скачать сохранённую копию")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(BusinessDesign.secondarySurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(showFlightBackupExporter)
@@ -1457,18 +1390,12 @@ struct FlightCurationView: View {
                         Task { await syncFlightSnapshot(silent: false) }
                     } label: {
                         HStack(spacing: 7) {
-                            if isFlightSyncing {
-                                ProgressView()
-                                    .controlSize(.small)
-                            } else {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                            }
-                            Text("Синхронизировать")
+                            Text(isFlightSyncing ? "Синхронизация…" : "Синхронизировать")
                         }
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(BusinessDesign.secondarySurface, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(isFlightSyncing)
@@ -1564,11 +1491,11 @@ struct FlightCurationView: View {
                 Button {
                     Task { await retryFailedBatchSearches() }
                 } label: {
-                    Label("Повторить только ошибки (\(failed))", systemImage: "arrow.clockwise")
+                    Text("Повторить только ошибки (\(failed))")
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 44)
-                        .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(BusinessDesign.secondarySurface, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(isBatchPublishing)
@@ -1633,22 +1560,8 @@ struct FlightCurationView: View {
                     Button {
                         Task { await publishSelectedBatchResults() }
                     } label: {
-                        HStack {
-                            Image(systemName: "paperplane.fill")
-                            Text(isBatchPublishing ? "Публикуем…" : "Опубликовать выбранные")
-                                .fontWeight(.semibold)
-                            Spacer()
-                            Text("\(selectedBatchResultKeys.count)")
-                                .font(.caption.bold())
-                                .padding(7)
-                                .background(BusinessDesign.onPrimaryControl.opacity(0.18), in: Circle())
-                        }
-                        .foregroundStyle(BusinessDesign.onPrimaryControl)
-                        .padding(.horizontal, 16)
-                        .frame(height: 50)
-                        .background(BusinessDesign.primaryControl, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
+                        Text((isBatchPublishing ? "Публикуем…" : "Опубликовать выбранные") + (selectedBatchResultKeys.isEmpty ? "" : " · " + String(selectedBatchResultKeys.count)))
+                    }.buttonStyle(BusinessActionStyle())
                     .disabled(selectedBatchResultKeys.isEmpty || isBatchPublishing || isBatchSearching)
                     .opacity(selectedBatchResultKeys.isEmpty ? 0.45 : 1)
                 }

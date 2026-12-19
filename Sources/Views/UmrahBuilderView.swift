@@ -6,6 +6,8 @@ struct UmrahBuilderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var store: UmrahDraftStore
 
+    private let suggestedContact: PilgrimSummary?
+    @State private var replaceContact = false
     private let editingOffer: BusinessOffer?
     private let embedded: Bool
     private let pushed: Bool
@@ -22,7 +24,8 @@ struct UmrahBuilderView: View {
     @State private var deletingDraft: BusinessSavedUmrahDraft?
     @State private var confirmDeleteDraft = false
     @State private var finishAsOffer: Bool
-    init(owner: String, editingOffer: BusinessOffer? = nil, initial: UmrahPackageDraft? = nil, preferOffer: Bool = false, embedded: Bool = false, pushed: Bool = false, startAtCheckout: Bool = false) {
+    init(owner: String, editingOffer: BusinessOffer? = nil, initial: UmrahPackageDraft? = nil, preferOffer: Bool = false, embedded: Bool = false, pushed: Bool = false, startAtCheckout: Bool = false, suggestedContact: PilgrimSummary? = nil) {
+        self.suggestedContact = suggestedContact
         self.embedded = embedded; self.pushed = pushed
         if startAtCheckout { _studioHome = State(initialValue: false); _presentation = State(initialValue: false) }
         self.editingOffer = editingOffer
@@ -51,6 +54,7 @@ struct UmrahBuilderView: View {
     @State private var submitting = false
     @State private var showConfirmation = false
     @State private var showOfferConfirmation = false
+    @State private var selectCRMCustomer = false
 
     var body: some View {
         lifecycleContent
@@ -60,6 +64,9 @@ struct UmrahBuilderView: View {
         .confirmationDialog(editingOffer == nil ? "Создать предложение?" : "Обновить предложение?", isPresented: $showOfferConfirmation, titleVisibility: .visible) {
             Button(editingOffer == nil ? "Создать предложение" : "Обновить предложение") { Task { await submitOffer() } }
         } message: { Text("Наличие не резервируется. Клиент сможет принять актуальную версию по той же ссылке.") }
+        .sheet(isPresented: $selectCRMCustomer) {
+            BusinessCustomerPicker { customer in store.draft.applyCRMContact(customer) }
+        }
         .confirmationDialog("Удалить сохранённый черновик?", isPresented: $confirmDeleteDraft) { Button("Удалить", role: .destructive) { if let deletingDraft { store.deleteSaved(deletingDraft) }; deletingDraft = nil }; Button("Отмена", role: .cancel) { deletingDraft = nil } }
         .alert("Черновик сохранён", isPresented: $saved) {
             Button("Хорошо", role: .cancel) { }
@@ -97,11 +104,11 @@ struct UmrahBuilderView: View {
         .toolbar(.hidden, for: .tabBar)
         .businessNavigationSurface()
         .toolbar {
-            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
-            ToolbarItem(placement: .topBarLeading) { if !embedded && !pushed { Button("Закрыть") { store.save(); if store.storageError == nil { dismiss() } }.foregroundStyle(.white) } }
+            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: BusinessDesign.ink).frame(height: 36) }
+            ToolbarItem(placement: .topBarLeading) { if !embedded && !pushed { Button("Закрыть") { store.save(); if store.storageError == nil { dismiss() } }.foregroundStyle(BusinessDesign.headerInk) } }
             ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Готово") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } }
             ToolbarItem(placement: .topBarTrailing) {
-                Menu { Button("Сохранить черновик") { store.save(); saved = store.storageError == nil }; if editingOffer == nil { Button("Начать заново", role: .destructive) { restart = true }.disabled(store.draft.requestSecret != nil && store.draft.receipt == nil && store.draft.offerReceipt == nil) } } label: { Image(systemName: "ellipsis.circle").foregroundStyle(.white) }
+                Menu { Button("Сохранить черновик") { store.save(); saved = store.storageError == nil }; if editingOffer == nil { Button("Начать заново", role: .destructive) { restart = true }.disabled(store.draft.requestSecret != nil && store.draft.receipt == nil && store.draft.offerReceipt == nil) } } label: { Image(systemName: "ellipsis.circle").foregroundStyle(BusinessDesign.headerInk) }
             }
         }
         .confirmationDialog("Удалить текущий черновик?", isPresented: $restart, titleVisibility: .visible) {
@@ -236,16 +243,16 @@ struct UmrahBuilderView: View {
     private var studioHero: some View {
         let copy = StudioEditorial.stage(home: studioHome, step: step, flight: flightPhase, medina: hotelPhase == 1)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack { Text(copy.kicker).font(.caption.bold()).tracking(2); Spacer(); Image(systemName: copy.symbol).font(.title2) }.foregroundStyle(.white.opacity(0.72))
-            Text(copy.title).font(.system(size: studioHome ? 34 : 29, weight: .bold, design: .rounded)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
-            Text(copy.detail).font(.subheadline).foregroundStyle(.white.opacity(0.78)).fixedSize(horizontal: false, vertical: true)
-            if studioHome { Text("Индивидуальная умра. Прозрачная стоимость. Персональная забота.").font(.caption.weight(.semibold)).foregroundStyle(.white) }
+            HStack { Text(copy.kicker).font(.caption.bold()).tracking(2); Spacer(); Image(systemName: copy.symbol).font(.title2) }.foregroundStyle(BusinessDesign.muted)
+            Text(copy.title).font(.system(size: studioHome ? 34 : 29, weight: .bold, design: .default)).foregroundStyle(BusinessDesign.ink).fixedSize(horizontal: false, vertical: true)
+            Text(copy.detail).font(.subheadline).foregroundStyle(BusinessDesign.muted).fixedSize(horizontal: false, vertical: true)
+            if studioHome { Text("Индивидуальная умра. Прозрачная стоимость. Персональная забота.").font(.caption.weight(.semibold)).foregroundStyle(BusinessDesign.ink) }
         }.padding(24).frame(maxWidth: .infinity, alignment: .leading).background(alignment: .bottomTrailing) {
             ZStack(alignment: .bottomTrailing) {
-                Color.black
-                StudioOrbitArtwork().stroke(Color.white.opacity(0.10), lineWidth: 1).frame(width: 230, height: 180).accessibilityHidden(true)
+                BusinessDesign.secondarySurface
+                StudioOrbitArtwork().stroke(BusinessDesign.line, lineWidth: 1).frame(width: 230, height: 180).accessibilityHidden(true)
             }
-        }.clipShape(RoundedRectangle(cornerRadius: 28))
+        }.clipShape(RoundedRectangle(cornerRadius: BusinessDesign.Radius.card, style: .continuous))
     }
     private var railItems: [(String, String, Int, Int?)] {
         var result: [(String, String, Int, Int?)] = [("Параметры", "person.2", 0, nil), ("Рейс туда", "airplane.departure", 1, 0), ("Рейс обратно", "airplane.arrival", 1, 1), ("Цена перелёта", "creditcard", 1, 2), ("Мекка", "bed.double", 2, 0)]
@@ -286,7 +293,7 @@ struct UmrahBuilderView: View {
                         }
                     }
                 } label: {
-                    Label("Этапы", systemImage: "list.bullet").font(.subheadline.weight(.medium)).padding(10).businessGlass(in: Capsule(), interactive: true)
+                    Text("Этапы").font(.subheadline.weight(.medium)).padding(10).background(Color.secondary.opacity(0.10), in: Capsule())
                 }
             }
             ProgressView(value: Double(index + 1), total: Double(railItems.count)).tint(BusinessDesign.ink)
@@ -295,13 +302,13 @@ struct UmrahBuilderView: View {
     }
     private var quoteTotal: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(footerPrice.isComplete ? "Индивидуальная умра" : footerPrice.title).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75))
+            Text(footerPrice.isComplete ? "Индивидуальная умра" : footerPrice.title).font(.caption.weight(.semibold)).foregroundStyle(BusinessDesign.muted)
             if let amount = footerPrice.amount {
-                Text(amount, format: .currency(code: "USD")).font(.system(size: 32, weight: .bold, design: .rounded)).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
+                Text(amount, format: .currency(code: "USD")).font(.system(size: 32, weight: .bold, design: .default)).monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
                 if footerPrice.isComplete { Text(amount / Double(max(1, store.draft.travelers)), format: .currency(code: "USD")) + Text(" / чел.") }
             } else { Text("Ещё не рассчитано").font(.title2.bold()) }
-            Text("\(store.draft.travelers) паломников · Наличие не зарезервировано").font(.caption2).foregroundStyle(.white.opacity(0.65))
-        }.foregroundStyle(.white).padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Color.black, in: RoundedRectangle(cornerRadius: 28))
+            Text("\(store.draft.travelers) паломников · Наличие не зарезервировано").font(.caption2).foregroundStyle(BusinessDesign.muted)
+        }.foregroundStyle(BusinessDesign.ink).padding(18).frame(maxWidth: .infinity, alignment: .leading).businessCard()
     }
     private var liveSummary: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -352,7 +359,7 @@ struct UmrahBuilderView: View {
             }
             if embedded && presentation { Button("Открыть черновики в рабочем режиме") { presentation = false }.buttonStyle(BusinessActionStyle(primary: false)) }
             if embedded && !presentation {
-                Button { if store.archiveAndStartNew() { comparison = nil; studioHome = true; finishAsOffer = false } } label: { Label("Сохранить и начать новый", systemImage: "plus.square.on.square") }.buttonStyle(BusinessActionStyle(primary: false))
+                Button { if store.archiveAndStartNew() { comparison = nil; studioHome = true; finishAsOffer = false } } label: { Text("Сохранить и начать новый") }.buttonStyle(BusinessActionStyle(primary: false))
                 if !store.savedDrafts.isEmpty {
                     DisclosureGroup("Сохранённые черновики · \(store.savedDrafts.count)") {
                         ForEach(store.savedDrafts) { entry in
@@ -486,7 +493,7 @@ struct UmrahBuilderView: View {
         go(step + 1)
     }
     private var footerPrice: BusinessConfiguratorPricePreview {
-        BusinessConfiguratorPricePreview(draft: store.draft, stage: max(3, step))
+        BusinessConfiguratorPricePreview(draft: store.draft, stage: step)
     }
     private var footer: some View {
         VStack(spacing: 8) {
@@ -540,7 +547,7 @@ struct UmrahBuilderView: View {
             if store.draft.includeMedina { reviewRow("Отель в Медине", detail: store.draft.medina.id.isEmpty ? "Выбрать отель" : stayReview(store.draft.medina), symbol: "bed.double", stage: 2, phase: 1) }
             reviewRow("Транспорт и услуги", detail: store.draft.vehicle + " · " + pickupText, symbol: "car", stage: 3)
             Button { showFinancialBreakdown = true } label: {
-                Label(presentation ? "Расчёт стоимости" : "Внутренний расчёт", systemImage: "calculator")
+                Text(presentation ? "Расчёт стоимости" : "Внутренний расчёт")
             }.buttonStyle(BusinessActionStyle(primary: false))
         }
         .sheet(isPresented: $showFinancialBreakdown) {
@@ -611,19 +618,30 @@ struct UmrahBuilderView: View {
                 }
             } else {
                 UmrahPanel(title: "Контакт паломника") {
-                    TextField("Имя как в паспорте", text: $store.draft.clientName).textContentType(.givenName)
-                    Divider()
-                    TextField("Фамилия как в паспорте", text: optional(\.lastName, default: "")).textContentType(.familyName)
-                    Divider()
-                    TextField("Телефон +998…", text: $store.draft.phone).keyboardType(.phonePad).textContentType(.telephoneNumber)
-                    Divider()
-                    TextField("Email", text: optional(\.email, default: "")).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    if let person = suggestedContact, store.draft.requestSecret == nil,
+                       store.draft.receipt == nil, store.draft.offerReceipt == nil {
+                        Button("Подставить · " + person.displayName) {
+                            let hasContact = [store.draft.clientName, store.draft.lastName ?? "", store.draft.phone,
+                                              store.draft.email ?? "", store.draft.telegram].contains { !$0.isEmpty }
+                            if hasContact { replaceContact = true }
+                            else { store.draft.applyCRMContact(person) }
+                        }.buttonStyle(BusinessActionStyle(primary: false))
+                            .confirmationDialog("Заменить контакты черновика?", isPresented: $replaceContact, titleVisibility: .visible) {
+                                Button("Заменить") { store.draft.applyCRMContact(person) }
+                                Button("Отмена", role: .cancel) {}
+                            }
+                    }
+                    Button { selectCRMCustomer = true } label: { Text("Выбрать из клиентов") }.buttonStyle(BusinessActionStyle(primary: false))
+                    TextField("Имя как в паспорте", text: $store.draft.clientName).textContentType(.givenName).businessInputSurface()
+                    TextField("Фамилия как в паспорте", text: optional(\.lastName, default: "")).textContentType(.familyName).businessInputSurface()
+                    TextField("Телефон +998…", text: $store.draft.phone).keyboardType(.phonePad).textContentType(.telephoneNumber).businessInputSurface()
+                    TextField("Email", text: optional(\.email, default: "")).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().businessInputSurface()
                     languagePicker
                     Toggle("Отправить подтверждение на email", isOn: Binding(get: { store.draft.sendEmail ?? false }, set: { store.draft.sendEmail = $0 }))
                     Text("После создания можно поделиться защищённой ссылкой. Регистрация не нужна.").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Button { store.save(); saved = store.storageError == nil } label: { Label("Сохранить черновик", systemImage: "tray.and.arrow.down") }.buttonStyle(BusinessActionStyle(primary: false))
+            Button { store.save(); saved = store.storageError == nil } label: { Text("Сохранить черновик") }.buttonStyle(BusinessActionStyle(primary: false))
         }
     }
     private var languagePicker: some View {
@@ -644,7 +662,8 @@ struct UmrahBuilderView: View {
             Text(receipt.totalUsd, format: .currency(code: "USD")).font(.title2.bold())
             Text("Проверка наличия · оплата пока не требуется").font(.caption).foregroundStyle(.secondary)
             Text("Email: \(receipt.emailDescription)").font(.subheadline)
-            if !receipt.shareURL.isEmpty, let url = URL(string: receipt.shareURL) { ShareLink(item: url) { Label("Отправить ссылку", systemImage: "square.and.arrow.up") }.buttonStyle(BusinessActionStyle()); Link("Предпросмотр поездки", destination: url).buttonStyle(BusinessActionStyle(primary: false)) }
+            if !receipt.shareURL.isEmpty, let url = URL(string: receipt.shareURL) { ShareLink(item: url) { Text("Отправить ссылку") }.buttonStyle(BusinessActionStyle()); Link("Предпросмотр поездки", destination: url).buttonStyle(BusinessActionStyle(primary: false)) }
+            NavigationLink { BookingDetailView(bookingID: receipt.bookingID) } label: { Text("Открыть бронирование") }.buttonStyle(BusinessActionStyle(primary: false))
             Button("Проверить отправку и ID") { Task { await submit() } }.disabled(submitting)
             NavigationLink("Открыть бронирование") { BookingDetailView(bookingID: receipt.bookingID) }
             Button("Создать новую умру") { comparison = nil; store.draft = UmrahPackageDraft(); go(0); studioHome = true; store.save() }.disabled(submitting)
@@ -679,7 +698,7 @@ struct UmrahBuilderView: View {
             Text(offer.totalUsd, format: .currency(code: "USD")).font(.title2.bold())
             Text("Наличие не зарезервировано · " + offer.statusTitle).font(.caption).foregroundStyle(.secondary)
             if let url = URL(string: offer.shareURL) {
-                ShareLink(item: url) { Label("Поделиться предложением", systemImage: "square.and.arrow.up") }.buttonStyle(BusinessActionStyle())
+                ShareLink(item: url) { Text("Поделиться предложением") }.buttonStyle(BusinessActionStyle())
                 if let preview = offerPreviewURL(url) { Link("Предпросмотр без учёта просмотра", destination: preview) }
             }
             if let requestID = store.draft.conciergeID {
@@ -792,7 +811,7 @@ private struct UmrahFlightStep: View {
                         Text(UmrahAirportLabel.city(direction == 0 ? airport == "Все" ? "Саудия" : airport : effectiveOrigin)).font(.headline)
                     }
                     Spacer(minLength: 4)
-                    Button { showFilters.toggle() } label: { Image(systemName: "slider.horizontal.3").font(.title3).frame(width: 44, height: 44).businessGlass(in: Capsule(), interactive: true) }.buttonStyle(.plain).foregroundStyle(BusinessDesign.ink).accessibilityLabel("Фильтры рейсов")
+                    Button { showFilters.toggle() } label: { Image(systemName: "slider.horizontal.3").font(.title3).frame(width: 44, height: 44).businessGlass(in: Circle(), interactive: true) }.buttonStyle(.plain).foregroundStyle(BusinessDesign.ink).accessibilityLabel("Фильтры рейсов")
                 }.padding(12).businessCard(radius: 18)
                 Toggle("Только прямые рейсы", isOn: $directOnly).tint(BusinessDesign.ink)
                 if directOnly { Text("Меньше пересадок — больше времени для себя. Выдача ограничена рейсами без остановок.").font(.caption).foregroundStyle(.secondary) }
@@ -814,10 +833,10 @@ private struct UmrahFlightStep: View {
                 catalog
                 DisclosureGroup("Добавить рейс вручную") {
                     UmrahPanel(title: "Без внешнего API") {
-                        TextField("Авиакомпания", text: $manualAirline)
-                        TextField("Номер рейса", text: $number).textInputAutocapitalization(.characters)
-                        TextField("Аэропорт вылета · IATA", text: $manualOrigin).textInputAutocapitalization(.characters)
-                        TextField("Аэропорт прилёта · IATA", text: $manualDestination).textInputAutocapitalization(.characters)
+                        TextField("Авиакомпания", text: $manualAirline).businessInputSurface()
+                        TextField("Номер рейса", text: $number).textInputAutocapitalization(.characters).businessInputSurface()
+                        TextField("Аэропорт вылета · IATA", text: $manualOrigin).textInputAutocapitalization(.characters).businessInputSurface()
+                        TextField("Аэропорт прилёта · IATA", text: $manualDestination).textInputAutocapitalization(.characters).businessInputSurface()
                         DatePicker("Вылет", selection: $manualDeparture)
                         DatePicker("Прилёт", selection: $manualArrival)
                         Text("Время устройства: \(TimeZone.current.identifier). Пересчитайте местное время аэропорта перед вводом.").font(.caption).foregroundStyle(.secondary)
@@ -909,7 +928,7 @@ private struct UmrahFlightStep: View {
     }
     private var manual: some View {
         UmrahPanel(title: "Найти рейс по номеру") {
-            TextField("Номер рейса · например HY335", text: $number).textInputAutocapitalization(.characters).autocorrectionDisabled()
+            TextField("Номер рейса · например HY335", text: $number).textInputAutocapitalization(.characters).autocorrectionDisabled().businessInputSurface()
             DatePicker("Дата вылета", selection: $date, in: Date()..., displayedComponents: .date)
             Button { Task { await verify() } } label: {
                 HStack { if loading { ProgressView() }; Text("Проверить расписание") }
@@ -1090,9 +1109,7 @@ struct UmrahMoneyField: View {
             Text(title).font(.caption).foregroundStyle(.secondary)
             TextField("Сумма в USD", text: $text)
                 .keyboardType(.decimalPad).textFieldStyle(.plain)
-                .padding(.horizontal, BusinessDesign.Space.sm).frame(minHeight: BusinessDesign.Size.tap)
-                .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.control))
-                .overlay { RoundedRectangle(cornerRadius: BusinessDesign.Radius.control).strokeBorder(BusinessDesign.line) }
+                .businessInputSurface()
                 .accessibilityLabel(title)
         }
     }
@@ -1152,7 +1169,7 @@ private struct UmrahStayEditor: View {
             Text("\(stay.nights) ночей").font(.caption).foregroundStyle(datesValid ? Color.secondary : Color.red)
             Stepper("Номера: \(stay.rooms)", value: $stay.rooms, in: 1...6)
             }
-            Button { picker = true } label: { Label(stay.id.isEmpty ? "Выбрать отель" : "Изменить отель", systemImage: "building.2") }.buttonStyle(BusinessActionStyle(primary: false))
+            Button { picker = true } label: { Text(stay.id.isEmpty ? "Выбрать отель" : "Изменить отель") }.buttonStyle(BusinessActionStyle(primary: false))
             if stay.id.hasPrefix("lp") && stay.rooms == 1 && datesValid {
                 BusinessNuiteeRatePanel(id: stay.id, checkIn: stay.checkIn, checkOut: stay.checkOut, guests: travelers, select: { rate in
                     stay.room = rate.roomName; stay.meals = rate.mealPlan.isEmpty ? "Уточнить питание" : rate.mealPlan
@@ -1160,8 +1177,8 @@ private struct UmrahStayEditor: View {
                 })
             } else if stay.rooms > 1 { Text("API тарифов поддерживает один номер. Для нескольких номеров введите подтверждённую общую цену вручную.").font(.caption).foregroundStyle(.secondary) }
             UmrahPanel(title: "Размещение и стоимость") {
-            TextField("Категория номера / размещение", text: Binding(get: { stay.room }, set: { if stay.room != $0 { stay.room = $0; stay.price = "" } }))
-            TextField("Питание", text: Binding(get: { stay.meals }, set: { if stay.meals != $0 { stay.meals = $0; stay.price = "" } }))
+            TextField("Категория номера / размещение", text: Binding(get: { stay.room }, set: { if stay.room != $0 { stay.room = $0; stay.price = "" } })).businessInputSurface()
+            TextField("Питание", text: Binding(get: { stay.meals }, set: { if stay.meals != $0 { stay.meals = $0; stay.price = "" } })).businessInputSurface()
             UmrahMoneyField(title: "Все номера · весь срок · USD", text: $stay.price)
             Text("Цена для индивидуального предложения, не подтверждение бронирования.").font(.caption).foregroundStyle(.secondary)
             if let amount = UmrahPackageDraft.amount(stay.price), amount > 0, datesValid { Text("\(amount / Double(stay.nights) / Double(stay.rooms), format: .currency(code: "USD")) / номер / ночь").font(.caption).foregroundStyle(.secondary) }

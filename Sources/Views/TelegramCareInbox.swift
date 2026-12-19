@@ -80,6 +80,7 @@ struct TelegramCareInbox: View {
             }
         }
         .navigationTitle("Telegram Care")
+        .businessNavigationSurface()
         .overlay { if loading { ProgressView() } }
         .refreshable { await load() }
         .task { await load(); while !Task.isCancelled { try? await Task.sleep(for: .seconds(12)); if !Task.isCancelled { await load() } } }
@@ -131,6 +132,7 @@ struct TelegramCareConversation: View {
         .navigationTitle(thread.name)
         .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Готово") { focused = false } } }
         .scrollDismissesKeyboard(.interactively)
+        .businessNavigationSurface()
         .navigationBarTitleDisplayMode(.inline)
         .task { await load(); while !Task.isCancelled { try? await Task.sleep(for: .seconds(5)); if !Task.isCancelled && !busy { await load() } } }
     }

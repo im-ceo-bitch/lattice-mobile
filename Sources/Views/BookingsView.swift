@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 
-private let bookingOperationsChangedNotification = Notification.Name("iumrah.business.bookingOperationsChanged")
 
 private enum BookingListFilter: String, CaseIterable, Identifiable {
     case all, availability, payment, confirmed, ready, inTrip, active, completed, cancelled
@@ -34,14 +33,18 @@ private enum BookingListFilter: String, CaseIterable, Identifiable {
     }
 }
 
+/// Groups/products are local planning drafts. Existing individual sales retain their authoritative API.
 struct BookingsView: View {
     @Environment(\.businessAdaptiveLayout) private var layout
     @EnvironmentObject private var navigation: BusinessNavigationStore
     @EnvironmentObject private var auth: AuthStore
     @State private var create = false
+    @State private var planningSection: BusinessTourPlanningSection = .groups
+    @State private var showPlanning = true
 
     @State private var showOffers = false
     @State private var showRequests = false
+    @State private var archiveOnly = false
     @State private var bookings: [BookingSummary] = []
     @State private var loading = true
     @State private var hasLoadedBookings = false
@@ -61,7 +64,8 @@ struct BookingsView: View {
         bookings.filter { booking in
             if let taskFilter, !(booking.operationTasks ?? []).contains(where: { $0.key == taskFilter }) { return false }
             if mineOnly && (myMemberID == nil || booking.managerID != myMemberID) { return false }
-            guard filter.matches(operationalStatus(booking)) else { return false }
+            let state = operationalStatus(booking)
+            guard archiveOnly == state.isCompleted, filter.matches(state) else { return false }
             let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
             return query.isEmpty || [booking.id, booking.clientName ?? "", booking.pilgrimID ?? "", booking.bookingDisplayNumber ?? "", booking.bookingNumber.map { String($0) } ?? ""].contains { $0.localizedCaseInsensitiveContains(query) }
         }.sorted { a,b in
@@ -75,7 +79,10 @@ struct BookingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if showRequests { ConciergeRequestsView(embedded: true, externalSearch: search, rootPills: AnyView(rootPills)) }
+            if showPlanning, let owner = auth.user?.login {
+                BusinessTourPlanningView(owner: owner, section: $planningSection, openIndividual: openIndividual)
+                    .id(owner)
+            } else if showRequests { ConciergeRequestsView(embedded: true, externalSearch: search, rootPills: AnyView(rootPills)) }
             else if showOffers { BusinessOffersView(rootPills: AnyView(rootPills), search: search) }
             else if layout.supportsTwoPaneWorkspace { desktopWorkspace }
             else { compactList }
@@ -83,28 +90,29 @@ struct BookingsView: View {
         .background(BusinessDesign.background)
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $selectedBooking) { booking in
-            if !layout.supportsTwoPaneWorkspace { BookingDetailView(bookingID: booking.id, initialSummary: booking) }
+            if !layout.supportsTwoPaneWorkspace && !showPlanning { BookingDetailView(bookingID: booking.id, initialSummary: booking) }
         }
         .onAppear { applyFilterRequest(); applyRequests() }
         .onChange(of: navigation.openRequests) { _, _ in applyRequests() }
         .onChange(of: navigation.bookingFilterRequest) { _, _ in applyFilterRequest() }
-        .task { if BusinessNotificationRoute.pendingOffer != nil { showRequests = false; showOffers = true }; myMemberID = (try? await APIClient.shared.businessProfile())?.id; await load(); openPendingBooking() }
+        .task { if BusinessNotificationRoute.pendingOffer != nil { showPlanning = false; showRequests = false; showOffers = true }; myMemberID = (try? await APIClient.shared.businessProfile())?.id; await load(); openPendingBooking() }
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessBookingOpen)) { notification in
-            showRequests = false; showOffers = false
+            showPlanning = false; showRequests = false; showOffers = false
             pendingBookingID = notification.object as? String
             Task { await load(); openPendingBooking() }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessOfferOpen)) { _ in showRequests = false; showOffers = true; search = "" }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { if BusinessNotificationRoute.pendingOffer != nil { showRequests = false; showOffers = true }; openPendingBooking() } }
-        .onReceive(NotificationCenter.default.publisher(for: bookingOperationsChangedNotification)) { _ in
-            Task { await load() }
-        }
+        .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessOfferOpen)) { _ in showPlanning = false; showRequests = false; showOffers = true; search = "" }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { if BusinessNotificationRoute.pendingOffer != nil { showPlanning = false; showRequests = false; showOffers = true }; openPendingBooking() } }
+        .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessBookingChanged)) { _ in Task { await load() } }
         .refreshable { await load() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await load() } }
         }
         .onChange(of: taskFilter) { _, _ in if layout.supportsTwoPaneWorkspace { selectedBooking = filteredBookings.first } }
         .onChange(of: mineOnly) { _, _ in if layout.supportsTwoPaneWorkspace { selectedBooking = filteredBookings.first } }
+        .onChange(of: archiveOnly) { _, _ in
+            if layout.supportsTwoPaneWorkspace { selectedBooking = filteredBookings.first }
+        }
         .onChange(of: filter) { _, _ in
             guard layout.supportsTwoPaneWorkspace else { return }
             if let selectedBooking,
@@ -117,24 +125,40 @@ struct BookingsView: View {
 
     private var rootPills: some View {
         VStack(spacing: 12) {
-        BusinessHeaderPills(labels: ["Заявки", "Предложения", "Брони"], selected: showRequests ? 0 : showOffers ? 1 : 2) { value in
-            showRequests = value == 0; showOffers = value == 1; search = ""
-        }
-        HStack { Image(systemName: "magnifyingglass"); TextField("Имя, номер, iumrah ID", text: $search).textInputAutocapitalization(.never) }
-            .padding(.horizontal, 16).frame(minHeight: 48).foregroundStyle(.white)
-            .businessGlass(in: Capsule()).padding(.horizontal, 18)
+            Button { showPlanning = true; selectedBooking = nil } label: {
+                Label("Группы и продукты", systemImage: "chevron.left").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, alignment: .leading)
+            }.buttonStyle(.plain).padding(.horizontal, BusinessDesign.Space.page)
+            BusinessHeaderPills(labels: ["Поездки", "Предложения", "Заявки", "Архив"],
+                                selected: showOffers ? 1 : showRequests ? 2 : archiveOnly ? 3 : 0) { value in
+                showOffers = value == 1; showRequests = value == 2; archiveOnly = value == 3
+                filter = .all; taskFilter = nil; mineOnly = false; search = ""; selectedBooking = nil
+            }
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(BusinessDesign.muted)
+                TextField("Имя, номер, iumrah ID", text: $search).textInputAutocapitalization(.never).autocorrectionDisabled()
+                if !search.isEmpty {
+                    Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain).accessibilityLabel("Очистить поиск")
+                }
+            }
+            .businessInputSurface().padding(.horizontal, BusinessDesign.Space.page)
         }
     }
-    private func applyRequests() { if navigation.openRequests { showRequests = true; showOffers = false; search = ""; navigation.openRequests = false } }
+    private func openIndividual(_ archive: Bool) {
+        showPlanning = false; showOffers = false; showRequests = false; archiveOnly = archive
+        filter = .all; taskFilter = nil; mineOnly = false; search = ""; selectedBooking = layout.supportsTwoPaneWorkspace ? filteredBookings.first : nil
+    }
+    private func applyRequests() { if navigation.openRequests { showPlanning = false; showRequests = true; showOffers = false; archiveOnly = false; search = ""; navigation.openRequests = false } }
     private func applyFilterRequest() {
         guard let raw = navigation.bookingFilterRequest else { return }
         navigation.bookingFilterRequest = nil
-        search = ""; showRequests = false; showOffers = false; taskFilter = nil; mineOnly = false; filter = BookingListFilter(rawValue: raw) ?? .all
+        showPlanning = false; search = ""; showRequests = false; showOffers = false; taskFilter = nil; mineOnly = false; filter = BookingListFilter(rawValue: raw) ?? .all
+        archiveOnly = filter == .completed || filter == .cancelled
     }
     private func openPendingBooking() {
         guard let id = pendingBookingID ?? BusinessNotificationRoute.pendingBooking,
               let booking = bookings.first(where: { $0.id == id }) else { return }
-        showRequests = false; showOffers = false; filter = .all; taskFilter = nil; mineOnly = false; search = ""; selectedBooking = booking
+        showPlanning = false; showRequests = false; showOffers = false; archiveOnly = operationalStatus(booking).isCompleted; filter = .all; taskFilter = nil; mineOnly = false; search = ""; selectedBooking = booking
         pendingBookingID = nil; BusinessNotificationRoute.pendingBooking = nil
     }
 
@@ -183,30 +207,30 @@ struct BookingsView: View {
         List {
             BusinessRootMasthead(section: .bookings, pills: AnyView(rootPills), onRefresh: { Task { await load() } })
                 .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
-            Section {
-                Button { navigation.showConfigurator() } label: { Label("Создать поездку", systemImage: "plus") }
-                    .buttonStyle(BusinessActionStyle()).listRowSeparator(.hidden).listRowBackground(Color.clear)
-                NavigationLink { UmrahBuilderView(owner: auth.user?.login ?? "", embedded: true) } label: {
-                    Label("Черновики и ручное оформление", systemImage: "tray.full")
-                }.buttonStyle(BusinessActionStyle(primary: false))
+            if !archiveOnly {
+                Section {
+                    Button { navigation.showConfigurator() } label: { Text("Новое бронирование") }
+                        .buttonStyle(BusinessActionStyle()).listRowSeparator(.hidden).listRowBackground(Color.clear)
+                    NavigationLink { UmrahBuilderView(owner: auth.user?.login ?? "", embedded: true) } label: {
+                        BusinessOperatorRow(title: "Черновики и конструктор", subtitle: "Индивидуальные пакеты", symbol: "tray")
+                    }
+                    .buttonStyle(.plain)
                     .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 4, trailing: 18))
                     .listRowSeparator(.hidden).listRowBackground(Color.clear)
-                operationsQueue
-                    .listRowInsets(EdgeInsets(top: 4, leading: 18, bottom: 8, trailing: 18))
-                    .listRowSeparator(.hidden).listRowBackground(Color.clear)
-                filterBar
-                    .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 8, trailing: 0))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                }
             }
+            filterBar
+                .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 8, trailing: 0))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
 
             if loading && bookings.isEmpty { ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear).listRowSeparator(.hidden) }
             if let error {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(error).font(.footnote).foregroundStyle(.secondary)
+                    Button("Повторить") { Task { await load() } }
+                }
+                .listRowSeparator(.hidden).listRowBackground(Color.clear)
             }
 
             if filteredBookings.isEmpty && hasLoadedBookings && !loading {
@@ -254,7 +278,7 @@ struct BookingsView: View {
             Button {
                 expandQueue.toggle()
                 if !expandQueue, let taskFilter, !["availability", "receipt", "payment", "documents"].contains(taskFilter) { self.taskFilter = nil }
-            } label: { Label(expandQueue ? "Свернуть задачи" : "Все категории задач", systemImage: expandQueue ? "chevron.up" : "chevron.down") }.buttonStyle(BusinessActionStyle(primary: false))
+            } label: { Text(expandQueue ? "Свернуть задачи" : "Все категории задач") }.buttonStyle(BusinessActionStyle(primary: false))
             Toggle("Только мои бронирования", isOn: $mineOnly).font(.caption).disabled(myMemberID == nil)
         }
     }
@@ -262,13 +286,15 @@ struct BookingsView: View {
     private var filterBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(BookingListFilter.allCases) { item in
+                ForEach(BookingListFilter.allCases.filter { item in
+                    archiveOnly ? [.all, .completed, .cancelled].contains(item) : ![.completed, .cancelled].contains(item)
+                }) { item in
                     Button {
                         withAnimation(.snappy(duration: 0.24)) { filter = item; taskFilter = nil }
                     } label: {
                         HStack(spacing: 6) {
                             Text(item.title)
-                            let count = bookings.filter { item.matches(operationalStatus($0)) }.count
+                            let count = bookings.filter { archiveOnly == operationalStatus($0).isCompleted && item.matches(operationalStatus($0)) }.count
                             if item != .all && count > 0 {
                                 Text("\(count)")
                                     .font(.caption2.bold())
@@ -316,7 +342,7 @@ struct BookingsView: View {
             guard !Task.isCancelled, loadGeneration == generation else { return }
             bookings = incoming
             hasLoadedBookings = true
-            if layout.supportsTwoPaneWorkspace {
+            if layout.supportsTwoPaneWorkspace && !showPlanning {
                 if let selectedBooking,
                    bookings.contains(where: { $0.id == selectedBooking.id }) {
                     self.selectedBooking = bookings.first(where: { $0.id == selectedBooking.id })

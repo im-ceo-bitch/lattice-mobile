@@ -17,7 +17,7 @@ class LaunchAccountContracts(unittest.TestCase):
     def test_overview_and_configurator_not_removed(self):
         tab=read('BusinessTabView.swift'); overview=read('OverviewView.swift')
         self.assertIn('selection: BusinessWorkspaceSection = .overview',tab)
-        self.assertIn('.overview, .bookings, .chats, .flights, .account',tab)
+        self.assertIn('.overview, .bookings, .clients, .operations, .account',tab)
         self.assertIn('NavigationStack { BusinessOverviewHome().businessQuickAccessRoot(.overview) }',tab)
         self.assertIn('case .overview: BusinessOverviewHome()',tab)
         self.assertIn('BusinessNativeConfiguratorView(owner:',tab)

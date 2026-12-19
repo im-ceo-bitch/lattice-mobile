@@ -13,22 +13,22 @@ enum BusinessDesign {
     // operational use at night with clear surface separation and contrast.
     // Geometry follows the client iumrah Design Foundation. Business retains its own palette.
     enum Space { static let xs: CGFloat = 8; static let sm: CGFloat = 12; static let md: CGFloat = 16; static let page: CGFloat = 18; static let lg: CGFloat = 22 }
-    enum Radius { static let control: CGFloat = 19; static let compact: CGFloat = 22; static let card: CGFloat = 28; static let hero: CGFloat = 34 }
-    enum Size { static let tap: CGFloat = 44; static let primary: CGFloat = 54 }
+    enum Radius { static let control: CGFloat = 28; static let compact: CGFloat = 28; static let card: CGFloat = 36; static let hero: CGFloat = 42 }
+    enum Size { static let controlInset: CGFloat = 18; static let verticalInset: CGFloat = 12; static let tap: CGFloat = 44; static let primary: CGFloat = 56 }
     enum TypeStyle {
-        static let hero = Font.system(.largeTitle, design: .rounded, weight: .bold)
-        static let section = Font.system(.title2, design: .rounded, weight: .bold)
-        static let title = Font.system(.title3, design: .rounded, weight: .bold)
+        static let hero = Font.system(.largeTitle, design: .default, weight: .bold)
+        static let section = Font.system(.title2, design: .default, weight: .bold)
+        static let title = Font.system(.title3, design: .default, weight: .bold)
     }
-    static let header = Color.black
-    static let headerInk = Color.white
+    static var header: Color { background }
+    static var headerInk: Color { ink }
     // Security Blue is reserved for selection and security; not a primary CTA fill.
     private static func rgb(_ hex: UInt32) -> UIColor {
         UIColor(red: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
     }
     static let securityBlue = adaptive(light: rgb(BusinessAnimationPalette.selectionLight), dark: rgb(BusinessAnimationPalette.selectionDark))
     static let background = adaptive(
-        light: rgb(0xF5F5F7),
+        light: .white,
         dark: .black
     )
     static let ink = adaptive(
@@ -36,7 +36,7 @@ enum BusinessDesign {
         dark: UIColor(red: 0.965, green: 0.965, blue: 0.975, alpha: 1)
     )
     static let muted = adaptive(
-        light: UIColor(red: 0.480, green: 0.480, blue: 0.500, alpha: 1),
+        light: UIColor(red: 0.375, green: 0.375, blue: 0.395, alpha: 1),
         dark: UIColor(red: 0.610, green: 0.610, blue: 0.640, alpha: 1)
     )
     static let accent = adaptive(
@@ -77,10 +77,14 @@ enum BusinessDesign {
 struct BusinessCardModifier: ViewModifier {
     var radius: CGFloat = BusinessDesign.Radius.card
     func body(content: Content) -> some View {
+        // Legacy call sites supplied a wide range of literal radii. Treat
+        // those as compact or full card variants, never arbitrary geometry.
+        let resolved = radius <= 22 ? BusinessDesign.Radius.compact : BusinessDesign.Radius.card
+        let shape = RoundedRectangle(cornerRadius: resolved, style: .continuous)
         content
-            .background(BusinessDesign.card)
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-
+            .background(BusinessDesign.card, in: shape)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(BusinessDesign.line, lineWidth: 0.75) }
     }
 }
 
@@ -123,8 +127,8 @@ private struct BusinessGlassModifier<S: Shape>: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            // iOS 26: native Liquid Glass only. Interactive controls use the
+        if #available(iOS 26.0, *), shape is Circle {
+            // iOS 26: native Liquid Glass only on round navigation controls. Interactive controls use the
             // system's interaction response instead of a custom pressed blur.
             if interactive {
                 content.glassEffect(.regular.interactive(), in: shape)
@@ -134,7 +138,7 @@ private struct BusinessGlassModifier<S: Shape>: ViewModifier {
         } else {
             // Compatibility fallback for older iOS: ordinary opaque control surface.
             content
-                .background(BusinessDesign.card, in: shape)
+                .background(BusinessDesign.secondarySurface, in: shape)
                 .overlay(shape.stroke(BusinessDesign.line, lineWidth: 0.8))
         }
     }
@@ -174,9 +178,7 @@ extension View {
     func businessNavigationSurface() -> some View {
         self
             .toolbar(.visible, for: .navigationBar)
-            .toolbarBackground(BusinessDesign.header, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbarBackground(.automatic, for: .navigationBar)
             .tint(BusinessDesign.ink)
     }
 }
@@ -194,7 +196,7 @@ struct BusinessPageHeading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(title)
-                .font(.system(size: titleSize, weight: .bold, design: .rounded))
+                .font(.system(size: titleSize, weight: .bold, design: .default))
                 .foregroundStyle(BusinessDesign.ink)
                 .accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
@@ -217,13 +219,14 @@ struct BusinessActionStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(.titleOnly)
             .font(.headline)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            .padding(.horizontal, BusinessDesign.Size.controlInset).padding(.vertical, BusinessDesign.Size.verticalInset)
             .frame(maxWidth: .infinity, minHeight: BusinessDesign.Size.primary)
-            .foregroundStyle(primary ? Color.white : BusinessDesign.ink)
-            .background(primary ? Color(white: 0.125) : BusinessDesign.secondarySurface, in: Capsule())
+            .foregroundStyle(primary ? BusinessDesign.onPrimaryControl : BusinessDesign.ink)
+            .background(primary ? BusinessDesign.primaryControl : BusinessDesign.secondarySurface, in: Capsule())
             .opacity(enabled ? (configuration.isPressed ? 0.76 : 1) : 0.45)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }
@@ -285,5 +288,60 @@ struct BusinessChoiceRow: View {
             .background(BusinessDesign.card, in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.compact))
             .overlay { RoundedRectangle(cornerRadius: BusinessDesign.Radius.compact).strokeBorder(selected ? BusinessDesign.ink : BusinessDesign.line, lineWidth: selected ? 2 : 1) }
             .accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Same physical shape and minimum height as the primary CTA. Text is allowed
+/// to grow with Dynamic Type; Capsule derives its radius from actual height.
+extension View {
+    func businessInputSurface() -> some View {
+        self
+            .textFieldStyle(.plain)
+            .padding(.horizontal, BusinessDesign.Size.controlInset)
+            .padding(.vertical, BusinessDesign.Size.verticalInset)
+            .frame(minHeight: BusinessDesign.Size.primary)
+            .foregroundStyle(BusinessDesign.ink)
+            .background(BusinessDesign.secondarySurface, in: Capsule())
+    }
+}
+
+struct BusinessOperatorRow: View {
+    let title: String
+    var subtitle: String? = nil
+    let symbol: String
+    var symbolColor: Color = BusinessDesign.ink
+    var chevron = true
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: symbol)
+                .font(.system(size: 23, weight: .medium))
+                .foregroundStyle(symbolColor)
+                .frame(width: 30)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.headline).foregroundStyle(BusinessDesign.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle).font(.subheadline).foregroundStyle(BusinessDesign.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Spacer(minLength: 6)
+            if chevron {
+                Image(systemName: "chevron.forward").font(.subheadline.weight(.medium))
+                    .foregroundStyle(BusinessDesign.muted).accessibilityHidden(true)
+            }
+        }
+        .frame(minHeight: 64, alignment: .leading)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct BusinessInlineDivider: View {
+    var body: some View {
+        Rectangle().fill(BusinessDesign.line).frame(height: 1)
+            .accessibilityHidden(true)
     }
 }

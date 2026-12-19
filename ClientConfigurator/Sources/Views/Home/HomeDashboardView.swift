@@ -37,25 +37,25 @@ struct HomeDashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack {
-                        Color.clear.frame(width: 44, height: 44)
+                        Image("Logo").renderingMode(.template).resizable().scaledToFit()
+                            .foregroundStyle(.primary).frame(width: 150, height: 36).accessibilityLabel("iumrah")
                         Spacer()
-                        Image("Logo").renderingMode(.template).resizable().scaledToFit().foregroundStyle(.white).frame(width: 150, height: 36).accessibilityLabel("iumrah")
-                        Spacer()
-                        IumrahGlassIconButton(systemName: "xmark", size: 44, foreground: .white, accessibilityLabel: "Закрыть") { context.onClose() }
-                    }.padding(12).background(Color.black).environment(\.colorScheme, .dark)
-                    Text("Создать поездку").font(.system(.largeTitle, design: .rounded, weight: .bold))
-                    Text("Конфигуратор").font(.title2.bold())
-                    IumrahHomeJourneySearchHero(onSearch: { publishedSelection.clear(); showGuidedFlightSelection = true }, searchExpanded: $journeySearchExpanded, flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights)
-                        .id("journey-search")
+                        IumrahGlassIconButton(systemName: "xmark", size: 44, foreground: .primary, accessibilityLabel: "Закрыть") { context.onClose() }
+                    }.id("business-start")
+                    Text("Новое бронирование").font(.largeTitle.bold())
                     context.homeActions()
-                    publishedFlightSection
+                    if context.showsPackageSearch {
+                        IumrahHomeJourneySearchHero(onSearch: { publishedSelection.clear(); showGuidedFlightSelection = true }, searchExpanded: $journeySearchExpanded, flightsSelected: publishedSelection.canContinue(journey.trip), onContinue: continuePublishedFlights)
+                            .id("journey-search")
+                        publishedFlightSection
+                    }
                 }.padding(16).frame(maxWidth: 760).frame(maxWidth: .infinity)
             }
             .background(Color.iumrahPageBackground)
-            .refreshable { await IumrahAllPublishedFlightStore.shared.load(force: true) }
+            .refreshable { if context.showsPackageSearch { await IumrahAllPublishedFlightStore.shared.load(force: true) } }
             .onAppear { journeySearchExpanded = true; consumeHeaderBuildRequest() }
             .onChange(of: chrome.shouldOpenUmrahPlan) { _, _ in consumeHeaderBuildRequest() }
-            .onChange(of: focusJourneySearchRevision) { _, _ in proxy.scrollTo("journey-search", anchor: .top) }
+            .onChange(of: focusJourneySearchRevision) { _, _ in proxy.scrollTo("business-start", anchor: .top) }
         }
     }
 
@@ -104,7 +104,6 @@ struct HomeDashboardView: View {
                     HStack(spacing: 10) {
                         Text(dashboardCopy.t("Продолжить к отелям", "Continue to hotels", "Mehmonxonalarga o‘tish", "Меҳмонхоналарга ўтиш"))
                             .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
-                        Image(systemName: "arrow.right")
                     }
                 }.buttonStyle(IumrahPrimaryButtonStyle())
                 .accessibilityIdentifier("iumrah.home.continueToHotels")

@@ -382,8 +382,6 @@ struct TransferSelectionView: View {
                 journey.haramainTrainSelected ? IumrahHaptics.success() : IumrahHaptics.selection()
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: journey.haramainTrainSelected ? "checkmark.circle.fill" : "plus.circle.fill")
-                        .font(.system(size: 20, weight: .bold))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(journey.haramainTrainSelected
                              ? localized("Поезд подключён", "Train added", "Poyezd qo‘shildi", "Поезд қўшилди")
@@ -395,11 +393,8 @@ struct TransferSelectionView: View {
                             .font(.caption)
                             .opacity(0.72)
                     }
-                    Spacer()
-                    Image(systemName: journey.haramainTrainSelected ? "checkmark" : "arrow.right")
-                        .font(.system(size: 14, weight: .bold))
                 }
-                .foregroundStyle(journey.haramainTrainSelected ? Color.white : Color.white)
+                .multilineTextAlignment(.center).foregroundStyle(journey.haramainTrainSelected ? Color.white : Color.white)
                 .padding(.horizontal, 17)
                 .frame(maxWidth: .infinity)
                 .frame(height: 62)
@@ -451,9 +446,8 @@ struct TransferSelectionView: View {
             Task { await confirmTransfer() }
         } label: {
             HStack(spacing: 10) {
-                if isConfirming { ProgressView().tint(.white) }
                 VStack(alignment: .center, spacing: 2) {
-                    Text(selectBeforeHotels ? localized("Далее: выбрать отели", "Next: choose hotels", "Keyingi: mehmonxonalar", "Кейинги: меҳмонхоналар") : isConfirming ? confirmingTitle : (familyFlow ? localized("Собрать пакет","Build package","Paketni yig‘ish","Пакетни йиғиш") : confirmTitle))
+                    Text(isConfirming ? confirmingTitle : selectBeforeHotels ? localized("Далее: выбрать отели", "Next: choose hotels", "Keyingi: mehmonxonalar", "Кейинги: меҳмонхоналар") : (familyFlow ? localized("Собрать пакет","Build package","Paketni yig‘ish","Пакетни йиғиш") : confirmTitle))
                     if !isConfirming && !selectBeforeHotels {
                         Text(currentPackagePriceTitle)
                             .font(.caption.monospacedDigit())

@@ -58,7 +58,7 @@ struct BusinessQuickAccessMenu: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Button { select(.createTrip) } label: {
-                    Label("Создать поездку", systemImage: "plus")
+                    Text("Создать поездку")
                 }.buttonStyle(BusinessActionStyle())
                 VStack(alignment: .leading, spacing: 8) {
                     Text("В работе").font(BusinessDesign.TypeStyle.section)

@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import UIKit
+import CryptoKit
 
 @MainActor
 final class OverviewStore: ObservableObject {
@@ -8,15 +9,26 @@ final class OverviewStore: ObservableObject {
     @Published var unreadChats = 0
     @Published var newRequests: Int?
     @Published var loading = false
-    @Published var recentSecurityEvent: BusinessSecurityLoginEvent?
+    @Published private(set) var events: [BusinessSecurityLoginEvent] = []
+    @Published private(set) var eventsUnavailable = false
+    @Published private(set) var loadingEvents = false
+    private var eventGeneration = UUID()
+    var recentSecurityEvent: BusinessSecurityLoginEvent? { events.first { !$0.isCurrent } }
     @Published var refreshWarning: String?
     @Published var hasLoadedBookings = false
     @Published var hasLoadedChats = false
     private var refreshGeneration = UUID()
 
     func reloadSecurityEvents() async {
-        guard let response = try? await APIClient.shared.businessSecurityEvents(limit: 8) else { return }
-        recentSecurityEvent = response.events.first(where: { !$0.isCurrent })
+        let request = UUID()
+        eventGeneration = request
+        loadingEvents = true
+        defer { if eventGeneration == request { loadingEvents = false } }
+        let response = try? await APIClient.shared.businessSecurityEvents(limit: 8)
+        guard !Task.isCancelled, eventGeneration == request else { return }
+        guard let response, response.ok else { eventsUnavailable = true; return }
+        eventsUnavailable = false
+        events = response.events
     }
 
     func reload() async {
@@ -55,11 +67,14 @@ struct OverviewView: View {
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var navigation: BusinessNavigationStore
     @Environment(\.businessAdaptiveLayout) private var layout
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.scenePhase) private var phase
     @StateObject private var store = OverviewStore()
-    @State private var overviewFilter = 0
-    @State private var showUmrahBuilder = false
-    @State private var showPush = false
-    @State private var showConcierge = false
+
+    private func dismissalID(_ event: BusinessSecurityLoginEvent) -> String {
+        let scope = [AppConfig.apiBaseURL.absoluteString, auth.user?.login ?? "", event.id].joined(separator: "\n")
+        return SHA256.hash(data: Data(scope.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
     @AppStorage("iumrah.business.security.dismissedEvent") private var dismissedSecurityEvent = ""
 
     var checking: Int { store.bookings.filter { operationalStatus($0) == .availabilityCheck }.count }
@@ -81,50 +96,54 @@ struct OverviewView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BusinessRootMasthead(section: .overview, pills: AnyView(BusinessHeaderPills(labels: ["Обзор", "В работе"], selected: overviewFilter) { overviewFilter = $0 }), onRefresh: { Task { await store.reload(); await store.reloadSecurityEvents() } })
-            VStack(spacing: 16) {
-                if overviewFilter == 0 { businessSummary }
-                Button { navigation.showConfigurator() } label: {
-                    Label("Создать поездку", systemImage: "plus.circle.fill").frame(maxWidth: .infinity)
-                }.buttonStyle(BusinessActionStyle(primary: true))
+            BusinessRootMasthead(section: .overview, notifications: AnyView(notificationLink), onRefresh: { Task { await store.reload(); await store.reloadSecurityEvents() } })
+            VStack(alignment: .leading, spacing: 20) {
                 if let warning = store.refreshWarning {
-                    Label(warning, systemImage: "exclamationmark.circle")
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(warning).font(.footnote).foregroundStyle(.secondary)
+                    Button("Повторить") { Task { await store.reload() } }.font(.subheadline.weight(.semibold))
                 }
-                if let event = store.recentSecurityEvent, event.id != dismissedSecurityEvent {
+                businessSummary
+                Button { navigation.showConfigurator() } label: {
+                    Text("Новое бронирование")
+                }.buttonStyle(BusinessActionStyle())
+                if let event = store.recentSecurityEvent, dismissalID(event) != dismissedSecurityEvent {
                     securityBanner(event)
                 }
-                Text("Требуют внимания").font(BusinessDesign.TypeStyle.section).frame(maxWidth: .infinity, alignment: .leading)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: layout.supportsDenseDashboard ? 4 : 2), spacing: 10) {
-                    Button { navigation.showRequests() } label: { StatCard(title: "Новые заявки", value: store.newRequests ?? 0, subtitle: "на расчёт", available: store.newRequests != nil) }.buttonStyle(.plain)
-                    Button { navigation.openBookings(filter: "payment") } label: { StatCard(title: "Ожидают оплаты", value: payment, subtitle: "ожидают", available: store.hasLoadedBookings) }.buttonStyle(.plain)
-                    Button { navigation.navigate(to: .chats) } label: { StatCard(title: "Сообщения", value: store.unreadChats, subtitle: "непрочитанных", available: store.hasLoadedChats) }.buttonStyle(.plain)
-                    Button { navigation.openBookings(filter: "availability") } label: { StatCard(title: "Проверка наличия", value: checking, subtitle: "бронирования", available: store.hasLoadedBookings) }.buttonStyle(.plain)
+                if let next = nextDeparture {
+                    Text("Ближайший выезд").font(BusinessDesign.TypeStyle.section)
+                    NavigationLink {
+                        BookingDetailView(bookingID: next.id, initialSummary: next)
+                    } label: { BookingRow(booking: next, showsChevron: true) }
+                    .buttonStyle(.plain)
                 }
-
-
-                if overviewFilter == 0 { VStack(alignment: .leading, spacing: 12) {
-                    HStack { Text("Последние бронирования").font(.title2.bold()); Spacer(); if store.loading { ProgressView() } }
-                    ForEach(store.bookings.sorted { $0.createdAt > $1.createdAt }.prefix(5)) { booking in
-                        NavigationLink {
-                            BookingDetailView(bookingID: booking.id, initialSummary: booking)
-                        } label: {
-                            BookingRow(booking: booking, showsChevron: false)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    Button { navigation.openBookings() } label: { Label("Все бронирования", systemImage: "arrow.right") }.buttonStyle(BusinessActionStyle(primary: false))
-                    if store.hasLoadedBookings && store.bookings.isEmpty && !store.loading { Text("Бронирований пока нет.").foregroundStyle(.secondary).padding(.vertical, 30).frame(maxWidth: .infinity) }
-                } }
-
-            }.padding(.horizontal, 16).padding(.top, -10).padding(.bottom, 24).frame(maxWidth: 980)
+                NavigationLink { BusinessOperatorCalendarView() } label: {
+                    BusinessOperatorRow(title: "Календарь", subtitle: "Даты поездок и возвращений", symbol: "calendar", chevron: false)
+                }.buttonStyle(.plain)
+                attentionList
+                Text("Последние бронирования").font(BusinessDesign.TypeStyle.section)
+                if store.loading && !store.hasLoadedBookings {
+                    ProgressView().frame(maxWidth: .infinity).padding()
+                } else if store.hasLoadedBookings && store.bookings.isEmpty {
+                    ContentUnavailableView("Бронирований пока нет", systemImage: "suitcase.rolling")
+                }
+                ForEach(store.bookings.sorted { $0.createdAt > $1.createdAt }.prefix(4)) { booking in
+                    NavigationLink {
+                        BookingDetailView(bookingID: booking.id, initialSummary: booking)
+                    } label: { BookingRow(booking: booking, showsChevron: true) }
+                    .buttonStyle(.plain)
+                }
+                Button { navigation.openBookings(filter: "all") } label: { Text("Текущие бронирования") }
+                    .buttonStyle(BusinessActionStyle(primary: false))
+            }
+            .padding(.horizontal, BusinessDesign.Space.page)
+            .padding(.bottom, 24)
+            .frame(maxWidth: 980)
         }
         .frame(maxWidth: .infinity)
-        .sheet(isPresented: $showPush) { NavigationStack { BusinessPushDiagnosticsView() } }
         .onChange(of: store.unreadChats, initial: true) { _, count in if store.hasLoadedChats { navigation.unreadChatCount = count } }
         .onChange(of: store.hasLoadedChats) { _, loaded in if loaded { navigation.unreadChatCount = store.unreadChats } }
-        .task {
+        .task(id: phase) {
+            guard phase == .active else { return }
             await store.reload()
             await store.reloadSecurityEvents()
         }
@@ -142,30 +161,98 @@ struct OverviewView: View {
         }
     }
 
+    private var notificationLink: some View {
+        NavigationLink { OperatorLoginEvents(store: store) } label: {
+            Image(systemName: store.eventsUnavailable ? "bell.slash" : "bell")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(BusinessDesign.ink)
+                .frame(width: 44, height: 44)
+                .businessGlass(in: Circle(), interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Уведомления о входах")
+    }
+
+    private var nextDeparture: BookingSummary? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = .current
+        let today = Calendar.current.startOfDay(for: Date())
+        return store.bookings.filter {
+            let status = operationalStatus($0)
+            guard [.bookingConfirmed, .readyToTravel].contains(status),
+                  let departure = formatter.date(from: String($0.startDate.prefix(10))) else { return false }
+            return departure >= today
+        }.min { $0.startDate < $1.startDate }
+    }
+
     private var businessSummary: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Объём бронирований · без отменённых").font(.subheadline).foregroundStyle(.white.opacity(0.75))
-            if store.hasLoadedBookings {
-                Text(store.bookings.filter { operationalStatus($0) != .cancelled }.reduce(0.0) { $0 + $1.totalUsd }, format: .currency(code: "USD"))
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold)).monospacedDigit()
-            } else { Text("—").font(.largeTitle.bold()) }
-            Divider().overlay(.white.opacity(0.2))
-            HStack(spacing: 20) {
-                Button { navigation.openBookings(filter: "all") } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Бронирования").font(.caption).foregroundStyle(.white.opacity(0.75))
-                        Text(store.hasLoadedBookings ? String(store.bookings.count) : "—").font(.title2.bold())
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 1 : (layout.supportsDenseDashboard ? 4 : 2)), spacing: 12) {
+            Button { navigation.openBookings(filter: "all") } label: {
+                metric("Открытые брони", value: store.hasLoadedBookings ? String(store.bookings.filter { !operationalStatus($0).isCompleted }.count) : "—")
+            }.buttonStyle(.plain)
+            Button { navigation.openBookings(filter: "active") } label: {
+                metric("Активные поездки", value: store.hasLoadedBookings ? String(active) : "—")
+            }.buttonStyle(.plain)
+            Button { navigation.openBookings(filter: "payment") } label: {
+                metric("Ожидают оплаты", value: store.hasLoadedBookings ? String(payment) : "—")
+            }.buttonStyle(.plain)
+            Button { navigation.showRequests() } label: {
+                metric("Новые заявки", value: store.newRequests.map { String($0) } ?? "—")
+            }.buttonStyle(.plain)
+        }
+    }
+
+    private func metric(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.subheadline).foregroundStyle(BusinessDesign.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(value).font(.system(.largeTitle, weight: .semibold)).monospacedDigit()
+                .foregroundStyle(BusinessDesign.ink)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, minHeight: 108, alignment: .leading)
+        .businessCard()
+    }
+
+    private var exceptions: [OperatorTaskEntry] {
+        Array(OperatorTaskEntry.queue(store.bookings).prefix(3))
+    }
+
+    private var attentionList: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Требуют внимания").font(BusinessDesign.TypeStyle.section).padding(.bottom, 8)
+            ForEach(exceptions) { entry in
+                NavigationLink {
+                    BookingDetailView(bookingID: entry.booking.id, initialSummary: entry.booking,
+                                      openingSection: OperatorTaskRoute.section(entry.task.key))
+                } label: {
+                    BusinessOperatorRow(title: entry.task.title,
+                                        subtitle: entry.booking.bookingDisplayNumber ?? String(entry.booking.id.suffix(8)),
+                                        symbol: "exclamationmark.circle", symbolColor: .orange)
                 }.buttonStyle(.plain)
-                Button { navigation.openBookings(filter: "active") } label: {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Активные поездки").font(.caption).foregroundStyle(.white.opacity(0.75))
-                        Text(store.hasLoadedBookings ? String(active) : "—").font(.title2.bold())
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.buttonStyle(.plain)
+                BusinessInlineDivider()
             }
-        }.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-            .foregroundStyle(.white).background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            if store.bookings.contains(where: { !operationalStatus($0).isCompleted && $0.operationTasks == nil }) {
+                Text("По части бронирований задачи недоступны.").font(.footnote).foregroundStyle(.secondary)
+            }
+            Button { navigation.openBookings(filter: "availability") } label: {
+                BusinessOperatorRow(title: "Проверить наличие",
+                                    subtitle: store.hasLoadedBookings ? "\(checking) бронирований" : "Данные недоступны",
+                                    symbol: "checkmark.magnifyingglass", symbolColor: .orange)
+            }.buttonStyle(.plain)
+            BusinessInlineDivider()
+            Button { navigation.navigate(to: .chats) } label: {
+                BusinessOperatorRow(title: "Сообщения",
+                                    subtitle: store.hasLoadedChats ? "\(store.unreadChats) непрочитанных" : "Данные недоступны",
+                                    symbol: "bubble.left.and.bubble.right")
+            }.buttonStyle(.plain)
+            BusinessInlineDivider()
+            Button { navigation.navigate(to: .operations) } label: {
+                BusinessOperatorRow(title: "Все операции", subtitle: "Задачи по бронированиям", symbol: "checklist")
+            }.buttonStyle(.plain)
+        }
     }
 
     private func securityBanner(_ event: BusinessSecurityLoginEvent) -> some View {
@@ -186,7 +273,7 @@ struct OverviewView: View {
             }
             Spacer(minLength: 0)
             Button {
-                dismissedSecurityEvent = event.id
+                dismissedSecurityEvent = dismissalID(event)
             } label: {
                 Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
             }
@@ -195,6 +282,38 @@ struct OverviewView: View {
         }
         .padding(16)
         .businessCard(radius: 22)
+    }
+}
+
+private struct OperatorLoginEvents: View {
+    @ObservedObject var store: OverviewStore
+    var body: some View {
+        List {
+            if store.eventsUnavailable {
+                Text("Не удалось обновить входы. Сохранённые сведения могут устареть.")
+                Button("Повторить") { Task { await store.reloadSecurityEvents() } }
+            } else if store.loadingEvents {
+                ProgressView()
+            } else if store.events.isEmpty {
+                Text("Входов пока нет")
+            }
+            ForEach(store.events) { event in
+                NavigationLink { BusinessSessionsView() } label: {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(event.deviceName.isEmpty ? event.deviceModel : event.deviceName).font(.headline)
+                        if event.isCurrent { Text("Это устройство").font(.subheadline) }
+                        if let date = UmrahPackageDraft.date(event.createdAt) {
+                            Text(date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
+                        } else { Text(event.createdAt).foregroundStyle(.secondary) }
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle("Входы в аккаунт")
+        .businessNavigationSurface()
+        .task { await store.reloadSecurityEvents() }
+        .refreshable { await store.reloadSecurityEvents() }
     }
 }
 

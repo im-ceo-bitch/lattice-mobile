@@ -16,7 +16,7 @@ class DesignConsistency(unittest.TestCase):
                     self.assertIn('businessNavigationSurface()', '\n'.join(lines[max(0, i-1):i+4]), f'{p}:{i+1}')
     def test_native_header_and_notifications(self):
         design = read('Core/Design.swift')
-        for fragment in ['static let header = Color.black', 'toolbarColorScheme(.dark', 'toolbarBackground(.visible']:
+        for fragment in ['static var header: Color { background }', 'toolbarBackground(.automatic', 'shape is Circle']:
             self.assertIn(fragment, design)
         composer = read('Views/NotificationsComposerView.swift')
         self.assertNotIn('.toolbar(.hidden, for: .navigationBar)', composer)

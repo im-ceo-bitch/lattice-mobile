@@ -43,7 +43,7 @@ private struct BrandSurface: ViewModifier {
 }
 private struct BrandCTA: View {
     let title: String; let action: () -> Void
-    var body: some View { Button(action: action) { HStack { Spacer(minLength:0); Text(title).font(.system(.subheadline,design:.rounded,weight:.semibold)).multilineTextAlignment(.center); Spacer(minLength:0); Image(systemName:"arrow.right") }.foregroundStyle(.black).padding(12).frame(minHeight:44).background(.white,in:Capsule()) }.buttonStyle(.plain) }
+    var body: some View { Button(action: action) { HStack { Spacer(minLength:0); Text(title).font(.system(.subheadline,design:.rounded,weight:.semibold)).multilineTextAlignment(.center); Spacer(minLength:0) }.foregroundStyle(.black).padding(12).frame(minHeight:44).background(.white,in:Capsule()) }.buttonStyle(.plain) }
 }
 struct IumrahSloganCard: View {
     @EnvironmentObject private var settings: AppSettingsStore

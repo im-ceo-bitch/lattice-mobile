@@ -8,9 +8,9 @@ class QuickAccessContracts(unittest.TestCase):
         tab=src('Views/BusinessTabView.swift')
         self.assertEqual(tab.count('NavigationOverlay(isPresented:'),1)
         self.assertEqual(tab.count('.tabItem {'),5)
-        for section in ['overview','bookings','chats','flights','account']:
+        for section in ['overview','bookings','clients','operations','account']:
             self.assertIn(f'.businessQuickAccessRoot(.{section})', tab)
-        self.assertIn('openingAnywhere: true',tab)
+        self.assertIn('openingAnywhere: false',tab)
         self.assertIn('BusinessWorkspaceView()',tab)
     def test_root_only_and_security(self):
         tab=src('Views/BusinessTabView.swift')
@@ -34,5 +34,5 @@ class QuickAccessContracts(unittest.TestCase):
         menu=src('Views/BusinessQuickAccessMenu.swift')
         self.assertIn('BusinessBrandLogo(width: 154)',menu)
         self.assertIn('.buttonStyle(BusinessActionStyle())',menu)
-        self.assertIn('.businessGlass(in: Capsule(), interactive: true)',src('Views/BusinessTabView.swift'))
+        self.assertIn('.background(BusinessDesign.secondarySurface, in: Capsule())',src('Views/BusinessTabView.swift'))
 if __name__=='__main__': unittest.main()

@@ -181,16 +181,13 @@ struct BookingSecurityAdminCard: View {
                         Task { await review(action: "approve") }
                     } label: {
                         HStack {
-                            if workingAction == "approve" { ProgressView().controlSize(.small) }
-                            else { Image(systemName: "checkmark.shield.fill") }
-                            Text("Подтвердить KYC")
-                            Spacer()
-                            Image(systemName: "checkmark")
+                            Text(workingAction == "approve" ? "Подтверждаем…" : "Подтвердить KYC")
+                                .frame(maxWidth: .infinity)
                         }
                         .font(.subheadline.weight(.bold))
                         .padding(.horizontal, 16)
-                        .frame(height: 52)
-                        .businessGlass(in: RoundedRectangle(cornerRadius: 19, style: .continuous), interactive: true)
+                        .frame(minHeight: BusinessDesign.Size.primary)
+                        .background(BusinessDesign.secondarySurface, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(workingAction != nil || !value.hasPassportPhoto)
@@ -199,11 +196,11 @@ struct BookingSecurityAdminCard: View {
                         Button {
                             Task { await review(action: "needs_resubmission") }
                         } label: {
-                            Label("Исправить", systemImage: "arrow.triangle.2.circlepath")
+                            Text("Исправить")
                                 .font(.caption.weight(.bold))
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 46)
-                                .businessGlass(in: RoundedRectangle(cornerRadius: 17, style: .continuous), interactive: true)
+                                .frame(minHeight: BusinessDesign.Size.primary)
+                                .background(BusinessDesign.secondarySurface, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .disabled(workingAction != nil)
@@ -211,12 +208,12 @@ struct BookingSecurityAdminCard: View {
                         Button {
                             Task { await review(action: "reject") }
                         } label: {
-                            Label("Отклонить", systemImage: "xmark.shield.fill")
+                            Text("Отклонить")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(.red)
                                 .frame(maxWidth: .infinity)
-                                .frame(height: 46)
-                                .businessGlass(in: RoundedRectangle(cornerRadius: 17, style: .continuous), interactive: true)
+                                .frame(minHeight: BusinessDesign.Size.primary)
+                                .background(BusinessDesign.secondarySurface, in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .disabled(workingAction != nil)

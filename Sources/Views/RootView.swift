@@ -16,10 +16,8 @@ struct RootView: View {
             case .checking: Color(uiColor: .systemBackground)
             case .signedOut: LoginView()
             case .signedIn:
-                BusinessTabView()
-                    .allowsHitTesting(!appLock.isLocked && scenePhase == .active)
-                if appLock.isLocked {
-                    BusinessAppUnlockView()
+                if let user = auth.user {
+                    OperatorSessionRoot().id(user.login)
                 }
             }
         }
@@ -51,15 +49,27 @@ struct RootView: View {
                 appLock.didSignOut()
                 navigation.unreadChatCount = 0
                 navigation.bookingFilterRequest = nil
+                navigation.groupWork.removeAll()
+                navigation.selections = DepartureSelections()
+                navigation.configuratorContact = nil
                 navigation.configuratorRequest = 0
                 navigation.consumedConfiguratorRequest = 0
                 navigation.openFlightCatalog = false
                 navigation.openRequests = false
+                navigation.secondarySection = nil
                 navigation.selection = .overview
                 BusinessNotificationRoute.pendingOffer = nil
                 BusinessNotificationRoute.pendingBooking = nil
                 BusinessNotificationRoute.pendingChat = nil
             }
+        }
+        .onChange(of: appLock.isLocked) { _, locked in
+            guard locked else { return }
+            navigation.secondarySection = nil
+            navigation.groupWork.removeAll()
+            navigation.selections = DepartureSelections()
+            navigation.configuratorContact = nil
+            navigation.consumedConfiguratorRequest = navigation.configuratorRequest
         }
         .onChange(of: auth.passwordLoginSerial) { _, _ in
             if let login = auth.user?.login { appLock.didPasswordLogin(account: login) }
@@ -84,3 +94,36 @@ struct RootView: View {
     }
 }
 
+
+@MainActor
+private struct OperatorWorkspaceRoot: View {
+    @StateObject private var setup: OperatorSetupStore
+
+    init(owner: String) {
+        _setup = StateObject(wrappedValue: OperatorSetupStore(owner: owner))
+    }
+
+    var body: some View {
+        BusinessTabView().environmentObject(setup)
+    }
+}
+
+// Scene-local editor outlives the locked workspace but is discarded on sign-out.
+@MainActor
+private struct OperatorSessionRoot: View {
+    @EnvironmentObject private var auth: AuthStore
+    @EnvironmentObject private var appLock: BusinessAppLockStore
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var editor = OperatorSetupEditor()
+
+    @ViewBuilder var body: some View {
+        if appLock.isLocked {
+            BusinessAppUnlockView()
+        } else if let user = auth.user {
+            OperatorWorkspaceRoot(owner: user.login)
+                .modifier(OperatorAccent(owner: user.login))
+                .environmentObject(editor)
+                .allowsHitTesting(scenePhase == .active)
+        }
+    }
+}

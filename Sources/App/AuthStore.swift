@@ -10,11 +10,16 @@ final class AuthStore: ObservableObject {
     @Published var errorMessage: String?
     @Published private(set) var passwordLoginSerial = 0
 
+    private var authenticating = false
+
     init() {
         Task { await restore() }
     }
 
     func restore() async {
+        guard state != .signedIn, !authenticating else { return }
+        authenticating = true
+        defer { authenticating = false }
         errorMessage = nil
         guard BusinessStaffAuthPersistence.restoreIfAllowed() else {
             BusinessSessionVault.clearSessionToken()
@@ -47,6 +52,9 @@ final class AuthStore: ObservableObject {
     }
 
     func login(login: String, password: String) async {
+        guard state != .signedIn, !authenticating else { return }
+        authenticating = true
+        defer { authenticating = false }
         errorMessage = nil
         do {
             user = try await APIClient.shared.login(login: login, password: password)

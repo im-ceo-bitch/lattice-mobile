@@ -34,11 +34,11 @@ struct AirportPickerView: View {
                             isGlobePresented = true
                             IumrahHaptics.soft()
                         } label: {
-                            Label(L10n.text("airport_map_title", settings.language), systemImage: "globe.europe.africa.fill")
+                            Text(L10n.text("airport_map_title", settings.language))
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 16)
                                 .frame(height: 44)
-                                .iumrahGlass(in: Capsule(), interactive: true)
+                                .background(Color.secondary.opacity(0.10), in: Capsule())
                         }
                         .buttonStyle(.plain)
                         .padding(.top, 4)

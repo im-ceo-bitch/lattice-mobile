@@ -1,0 +1,638 @@
+{
+  "base": "lattice-mobile-main(20261219-062725).zip",
+  "base_sha256": "f2e62d711f679c68c5a0a070f47f47263ee228aed731853f9c1620e37fecd7a3",
+  "previous": "iumrah-business-operator03-operations-cumulative.zip",
+  "previous_sha256": "dd8932c2d579fc89292e98b935eabb388be2527f1d5a228d6c3cd2357b890de3",
+  "files": {
+    "ClientConfigurator/Sources/BusinessConfiguratorBridge.swift": {
+      "sha256": "44cb605ac7b2f6f83cfe44b3cf3129a78a4be8e03439391b567bbf6d7bc50e26",
+      "previous_sha256": "44cb605ac7b2f6f83cfe44b3cf3129a78a4be8e03439391b567bbf6d7bc50e26",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Core/DesignSystem.swift": {
+      "sha256": "bbf8336084a05accd3ad163ee18e70a87e3dc4120856f61b09d62c3abfb66428",
+      "previous_sha256": "bbf8336084a05accd3ad163ee18e70a87e3dc4120856f61b09d62c3abfb66428",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Airports/AirportPickerView.swift": {
+      "sha256": "ad1d09f810e45e34c737552981fb9db619dfbf607bd37c494676bcdfa298df0f",
+      "previous_sha256": "ad1d09f810e45e34c737552981fb9db619dfbf607bd37c494676bcdfa298df0f",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Home/HomeDashboardView.swift": {
+      "sha256": "04f6f58385ea54c57a010afd591a352d500aa7c75a606e98163a11ae19f29cb8",
+      "previous_sha256": "04f6f58385ea54c57a010afd591a352d500aa7c75a606e98163a11ae19f29cb8",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Home/IumrahBrandExperience.swift": {
+      "sha256": "9754a67b480855920297d4ef1e820331bf32178a42f34abb11f3a2bf5a3d861e",
+      "previous_sha256": "9754a67b480855920297d4ef1e820331bf32178a42f34abb11f3a2bf5a3d861e",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Hotels/ConfiguratorHotelSharedCards.swift": {
+      "sha256": "253dbfe9c66a1ea5e79977c80311148635bae00c077e522f18fd810903dc601b",
+      "previous_sha256": "253dbfe9c66a1ea5e79977c80311148635bae00c077e522f18fd810903dc601b",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Hotels/HotelDetailView.swift": {
+      "sha256": "137b0d951949f0e12c3ddc716233ef2b1f83243aaef4e020c1973aaa6fb004d8",
+      "previous_sha256": "137b0d951949f0e12c3ddc716233ef2b1f83243aaef4e020c1973aaa6fb004d8",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Hotels/NuiteeHotelsCatalogView.swift": {
+      "sha256": "6be9b8415a22fbb2d3b800ad648f6435a070a1698d61b27000fe934476d4d768",
+      "previous_sha256": "6be9b8415a22fbb2d3b800ad648f6435a070a1698d61b27000fe934476d4d768",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Package/FinalPackageView.swift": {
+      "sha256": "18c4a2a624cb43da17a536474073f4fc439bea9c4d6cbaf26e9720b3c06befd1",
+      "previous_sha256": "18c4a2a624cb43da17a536474073f4fc439bea9c4d6cbaf26e9720b3c06befd1",
+      "changed_in_04": false
+    },
+    "ClientConfigurator/Sources/Views/Package/TransferSelectionView.swift": {
+      "sha256": "4c61da2791ff2f43a814a58b331b082c0154e03688c2f1d7421944c22163891a",
+      "previous_sha256": "4c61da2791ff2f43a814a58b331b082c0154e03688c2f1d7421944c22163891a",
+      "changed_in_04": false
+    },
+    "FOUNDATION01_MANIFEST.json": {
+      "sha256": "c801b72ac030f8c5fc28f84bb3ff2d22c6b918f617e6fe3910849c149d2a5a7e",
+      "previous_sha256": "c801b72ac030f8c5fc28f84bb3ff2d22c6b918f617e6fe3910849c149d2a5a7e",
+      "changed_in_04": false
+    },
+    "OPERATOR_02_UI_MANIFEST.json": {
+      "sha256": "9ed0092ae5fe3e84a2b0c39a9b2a26f81234ce010897613e68a9360567957689",
+      "previous_sha256": "9ed0092ae5fe3e84a2b0c39a9b2a26f81234ce010897613e68a9360567957689",
+      "changed_in_04": false
+    },
+    "OPERATOR_02_UI_RU.md": {
+      "sha256": "a80ede2cfd8e3188320b0e62580a54dfe5e540a8edb2ab1eb2d898998ada0e89",
+      "previous_sha256": "a80ede2cfd8e3188320b0e62580a54dfe5e540a8edb2ab1eb2d898998ada0e89",
+      "changed_in_04": false
+    },
+    "OPERATOR_02_WORKSPACE_MANIFEST.json": {
+      "sha256": "9834f316b1dc4255dd9fc6c9f54188f391c385710ad8ca84e97897ad1796013c",
+      "previous_sha256": "9834f316b1dc4255dd9fc6c9f54188f391c385710ad8ca84e97897ad1796013c",
+      "changed_in_04": false
+    },
+    "OPERATOR_02_WORKSPACE_RU.md": {
+      "sha256": "234ad91c3ce9e1690fb4a2ce2d826e368f76c0210bfe6947499cb674b550582e",
+      "previous_sha256": "234ad91c3ce9e1690fb4a2ce2d826e368f76c0210bfe6947499cb674b550582e",
+      "changed_in_04": false
+    },
+    "OPERATOR_03_WORKSPACE_MANIFEST.json": {
+      "sha256": "d07a88f942bc4eafee4612236ef23ade394b31c795662bdbbd4c8f7189701966",
+      "previous_sha256": "d07a88f942bc4eafee4612236ef23ade394b31c795662bdbbd4c8f7189701966",
+      "changed_in_04": false
+    },
+    "OPERATOR_03_WORKSPACE_RU.md": {
+      "sha256": "e5813b410f9cdd643ddf554a05d2955c48620cd8359d1fcf85b17ff6283d3dcb",
+      "previous_sha256": "e5813b410f9cdd643ddf554a05d2955c48620cd8359d1fcf85b17ff6283d3dcb",
+      "changed_in_04": false
+    },
+    "OPERATOR_04_WORKSPACE_RU.md": {
+      "sha256": "c1e18b25b9acd78a5c3fba6161d208da4c8f82dd477229d9ad0647ad383ba5bf",
+      "previous_sha256": null,
+      "changed_in_04": true
+    },
+    "OPERATOR_BLOCK03_MANIFEST.json": {
+      "sha256": "702e29e15232449bd5eca4f94bafb8ef53442399da7c4cc285449c283e734119",
+      "previous_sha256": "702e29e15232449bd5eca4f94bafb8ef53442399da7c4cc285449c283e734119",
+      "changed_in_04": false
+    },
+    "OPERATOR_BLOCK03_RU.md": {
+      "sha256": "917dd08463fdcbe4cf31a08756882fd1acd1ac1e71e928ecb50b74536f7086e0",
+      "previous_sha256": "917dd08463fdcbe4cf31a08756882fd1acd1ac1e71e928ecb50b74536f7086e0",
+      "changed_in_04": false
+    },
+    "OPERATOR_BLOCK04_MANIFEST.json": {
+      "sha256": "019f6ad70c008f9a1054054289aa4eaf21a46318b7504e43d95030b688558db2",
+      "previous_sha256": "019f6ad70c008f9a1054054289aa4eaf21a46318b7504e43d95030b688558db2",
+      "changed_in_04": false
+    },
+    "OPERATOR_BLOCK04_RU.md": {
+      "sha256": "aba92b88b740100bcf7ae5affef94761bb4886b413a29e036636c0785ab1c7e1",
+      "previous_sha256": "aba92b88b740100bcf7ae5affef94761bb4886b413a29e036636c0785ab1c7e1",
+      "changed_in_04": false
+    },
+    "OPERATOR_EXPERIENCE_BLOCK01_02_UI_MANIFEST.json": {
+      "sha256": "4afd7065b094a268b7e26dccffcbdb14d92ff690bd8d60bc38a9756ad4a7057a",
+      "previous_sha256": "4afd7065b094a268b7e26dccffcbdb14d92ff690bd8d60bc38a9756ad4a7057a",
+      "changed_in_04": false
+    },
+    "OPERATOR_EXPERIENCE_BLOCK01_UI_20261219.md": {
+      "sha256": "8c409b1acc9b0f9c9b5cf24c861e44382fbd79e207a4460b16cd305f822b2f6e",
+      "previous_sha256": "8c409b1acc9b0f9c9b5cf24c861e44382fbd79e207a4460b16cd305f822b2f6e",
+      "changed_in_04": false
+    },
+    "OPERATOR_EXPERIENCE_BLOCK01_UI_MANIFEST.json": {
+      "sha256": "f51fef8f9fd814c177280ef74fe25c6378ed0ea2f24c7d2e06c1bfadafdedb71",
+      "previous_sha256": "f51fef8f9fd814c177280ef74fe25c6378ed0ea2f24c7d2e06c1bfadafdedb71",
+      "changed_in_04": false
+    },
+    "OPERATOR_EXPERIENCE_BLOCK02_UI_20261219.md": {
+      "sha256": "041ce1070d80751c0991e85af48c40def6c6ba73162eab0b79d457ab38850247",
+      "previous_sha256": "041ce1070d80751c0991e85af48c40def6c6ba73162eab0b79d457ab38850247",
+      "changed_in_04": false
+    },
+    "Sources/App/AuthStore.swift": {
+      "sha256": "e54d6c4e13d3f78fa14904535976f8feec87aedfebe68cb039cac50b4d64478d",
+      "previous_sha256": "e54d6c4e13d3f78fa14904535976f8feec87aedfebe68cb039cac50b4d64478d",
+      "changed_in_04": false
+    },
+    "Sources/Core/BusinessRootMasthead.swift": {
+      "sha256": "98e8d9ced017555b9b2a810274b5415e242efdd6a284acb48dea0492abbae6e5",
+      "previous_sha256": "98e8d9ced017555b9b2a810274b5415e242efdd6a284acb48dea0492abbae6e5",
+      "changed_in_04": false
+    },
+    "Sources/Core/Design.swift": {
+      "sha256": "5a255ee078db6ec9ec36eb606bcc96f005c7997abe7389caa6ff9795b15f9789",
+      "previous_sha256": "5a255ee078db6ec9ec36eb606bcc96f005c7997abe7389caa6ff9795b15f9789",
+      "changed_in_04": false
+    },
+    "Sources/Hotels/HotelReviewView.swift": {
+      "sha256": "ab0e1e58989f075605501bee78a37a765e9a6ced0618719efa88bfcbe5ab519a",
+      "previous_sha256": "ab0e1e58989f075605501bee78a37a765e9a6ced0618719efa88bfcbe5ab519a",
+      "changed_in_04": false
+    },
+    "Sources/Models/BusinessCapacityPlan.swift": {
+      "sha256": "a09eace109107f3048dbef67041e6b237ba50e7c96f5a23848a49b2acb68acd7",
+      "previous_sha256": "a09eace109107f3048dbef67041e6b237ba50e7c96f5a23848a49b2acb68acd7",
+      "changed_in_04": false
+    },
+    "Sources/Models/BusinessTourPlanning.swift": {
+      "sha256": "d6fbc29945ecf08e8d563ff84293e4c7153672deb29b42c8cb8cbecbf1ef165d",
+      "previous_sha256": "d6fbc29945ecf08e8d563ff84293e4c7153672deb29b42c8cb8cbecbf1ef165d",
+      "changed_in_04": false
+    },
+    "Sources/Models/DepartureParty.swift": {
+      "sha256": "ff36c14b2b3ea170d680bd976db071f350353d8723c3891e678558b8fe4e15a1",
+      "previous_sha256": "ff36c14b2b3ea170d680bd976db071f350353d8723c3891e678558b8fe4e15a1",
+      "changed_in_04": false
+    },
+    "Sources/Models/GroupDocumentBatch.swift": {
+      "sha256": "a964b36e0af4874e4825e8bdc8df8b2add72a127c806de08e2016457fc0768eb",
+      "previous_sha256": "a964b36e0af4874e4825e8bdc8df8b2add72a127c806de08e2016457fc0768eb",
+      "changed_in_04": false
+    },
+    "Sources/Models/GroupOperationsDraft.swift": {
+      "sha256": "65e7f7e6d76a90b9e110bb2f696493415d031b0e9ecee852a0c02d2af576b885",
+      "previous_sha256": "65e7f7e6d76a90b9e110bb2f696493415d031b0e9ecee852a0c02d2af576b885",
+      "changed_in_04": false
+    },
+    "Sources/Models/OperatorSetup.swift": {
+      "sha256": "7a15f59e6ff09615e00e3b757b4f18f0ff7066a361b47ca1335e7a2f4415597f",
+      "previous_sha256": "7a15f59e6ff09615e00e3b757b4f18f0ff7066a361b47ca1335e7a2f4415597f",
+      "changed_in_04": false
+    },
+    "Sources/Models/PassportNameReader.swift": {
+      "sha256": "cd94a596cca5ca65feb69af18bd733445d7f368b00b81562662f486ea90e191d",
+      "previous_sha256": "cd94a596cca5ca65feb69af18bd733445d7f368b00b81562662f486ea90e191d",
+      "changed_in_04": false
+    },
+    "Sources/Networking/APIClient.swift": {
+      "sha256": "4a43cfffa832193f98e30028fc9d625f8104175b1e5b2640e723d17a719a157a",
+      "previous_sha256": "4a43cfffa832193f98e30028fc9d625f8104175b1e5b2640e723d17a719a157a",
+      "changed_in_04": false
+    },
+    "Sources/Networking/KeplerOrganizations.swift": {
+      "sha256": "b8db86af1c442ddd9436b782c993d8038c5eaa693c2bb27fb7b6239c26a90b7d",
+      "previous_sha256": null,
+      "changed_in_04": true
+    },
+    "Sources/Views/BookingCheckoutAdminCard.swift": {
+      "sha256": "85f40d84e0532e4ae55f3210d390602f05838bf6f7609babbe21bf8296b60e4a",
+      "previous_sha256": "85f40d84e0532e4ae55f3210d390602f05838bf6f7609babbe21bf8296b60e4a",
+      "changed_in_04": false
+    },
+    "Sources/Views/BookingDetailView.swift": {
+      "sha256": "59d80b65a4359b294872f7b0b75ae2358f493129748df71b7eeb8f603ba82a18",
+      "previous_sha256": "59d80b65a4359b294872f7b0b75ae2358f493129748df71b7eeb8f603ba82a18",
+      "changed_in_04": false
+    },
+    "Sources/Views/BookingESIMAdminCard.swift": {
+      "sha256": "d6f5c87949a20e37628c0d28e1843f6b9726ebb5a1736f8c8c41ec974060c8b8",
+      "previous_sha256": "d6f5c87949a20e37628c0d28e1843f6b9726ebb5a1736f8c8c41ec974060c8b8",
+      "changed_in_04": false
+    },
+    "Sources/Views/BookingPricingEditorSheet.swift": {
+      "sha256": "19ed79f03c00a2390f9e0635659ca8c7719ae18fb66a1f4d8a280d285f69c5fe",
+      "previous_sha256": "19ed79f03c00a2390f9e0635659ca8c7719ae18fb66a1f4d8a280d285f69c5fe",
+      "changed_in_04": false
+    },
+    "Sources/Views/BookingSecurityAdminCard.swift": {
+      "sha256": "f830b504c8b470b92d8438550f3c7a9e622719f2457788dfe7b46370c931ec8b",
+      "previous_sha256": "f830b504c8b470b92d8438550f3c7a9e622719f2457788dfe7b46370c931ec8b",
+      "changed_in_04": false
+    },
+    "Sources/Views/BookingsView.swift": {
+      "sha256": "df2b0f34ba08051feded51bcbdac54d3acd7998894ed6daddc85e60e9a23ea80",
+      "previous_sha256": "df2b0f34ba08051feded51bcbdac54d3acd7998894ed6daddc85e60e9a23ea80",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessAccountHome.swift": {
+      "sha256": "b4386dab8d1f6e2ad39fecdbce13ccfde89ed20612e037d91c34bac90819bb83",
+      "previous_sha256": "dfdcdce73e10c29df37e3bcd6f4c542f05798b53b344555d963c392d8239eb04",
+      "changed_in_04": true
+    },
+    "Sources/Views/BusinessAppUnlockView.swift": {
+      "sha256": "b7d394a82d399fd64602163dfa822fba8284950310f69e7133042267df947b15",
+      "previous_sha256": "b7d394a82d399fd64602163dfa822fba8284950310f69e7133042267df947b15",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessCapacityEditor.swift": {
+      "sha256": "747e873eda90b8c8c5263edb797671536c8d91016f53385b4d46fcfc7fa547d1",
+      "previous_sha256": "747e873eda90b8c8c5263edb797671536c8d91016f53385b4d46fcfc7fa547d1",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessCatalogsView.swift": {
+      "sha256": "f5301909230971f81e477a357e5f9188fa49cbfdd8e9f89256b0d69fb86b468b",
+      "previous_sha256": "f5301909230971f81e477a357e5f9188fa49cbfdd8e9f89256b0d69fb86b468b",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessChatConversationStyle.swift": {
+      "sha256": "ef9e3c9bd78407a7a811f54ac2ea8f9ff03535fdaf42cdf6ae68e207589efdc8",
+      "previous_sha256": "ef9e3c9bd78407a7a811f54ac2ea8f9ff03535fdaf42cdf6ae68e207589efdc8",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessCustomerPicker.swift": {
+      "sha256": "ed34ac83d067dfec8409827623452d0cb9b14b6c33f9275f03bb0a19177bdd2c",
+      "previous_sha256": "ed34ac83d067dfec8409827623452d0cb9b14b6c33f9275f03bb0a19177bdd2c",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessNativeConfiguratorView.swift": {
+      "sha256": "54df6b6dece5f4dbd7ac83b19629f3417394a97ed48e882ff0d020b64aaf6726",
+      "previous_sha256": "54df6b6dece5f4dbd7ac83b19629f3417394a97ed48e882ff0d020b64aaf6726",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessNuiteeHotelsView.swift": {
+      "sha256": "316eb8cc2e528c408ac2fe20eb2b835d3d43661a26b970624b4ab17a1b0e0ba2",
+      "previous_sha256": "316eb8cc2e528c408ac2fe20eb2b835d3d43661a26b970624b4ab17a1b0e0ba2",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessOffersView.swift": {
+      "sha256": "afe26e9da1779a1ffba30bd4a251d1b7528627ce0c7ad61740729b78c94e3919",
+      "previous_sha256": "afe26e9da1779a1ffba30bd4a251d1b7528627ce0c7ad61740729b78c94e3919",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessOperationsReview.swift": {
+      "sha256": "ba48ee21665fa8a6dc186fd53f7c6e34896338b49141d227dfa58d21aa97c1ff",
+      "previous_sha256": "ba48ee21665fa8a6dc186fd53f7c6e34896338b49141d227dfa58d21aa97c1ff",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessOperatorCalendarView.swift": {
+      "sha256": "ec06d86db0bdd3722f266a8f3d0f218d0824a0545415ba8da06590575a01492d",
+      "previous_sha256": "ec06d86db0bdd3722f266a8f3d0f218d0824a0545415ba8da06590575a01492d",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessOperatorOperationsView.swift": {
+      "sha256": "7f6b568c29f341cc655ece0af3363a3a775ff95bf8463e7aecd22fb22067332a",
+      "previous_sha256": "7f6b568c29f341cc655ece0af3363a3a775ff95bf8463e7aecd22fb22067332a",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessQuickAccessMenu.swift": {
+      "sha256": "42c42be3e4b43bc9975a3c277594a1a3c49308846da98c98e13e5a13927b9f6d",
+      "previous_sha256": "42c42be3e4b43bc9975a3c277594a1a3c49308846da98c98e13e5a13927b9f6d",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessSecuritySettingsView.swift": {
+      "sha256": "12f9f6243dd48cf69647d7789cd3baa63bf59b617e4b36fd75c1fa7e738ec6b4",
+      "previous_sha256": "12f9f6243dd48cf69647d7789cd3baa63bf59b617e4b36fd75c1fa7e738ec6b4",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessSessionsView.swift": {
+      "sha256": "ec0b3e78c2d0cd515b515db4330a4d4490913fd26920071b8b9caee058d70515",
+      "previous_sha256": "d11e5b34449a18084de431e9794dc643d89845643545909d559069471bdfe341",
+      "changed_in_04": true
+    },
+    "Sources/Views/BusinessSidebar.swift": {
+      "sha256": "c03e397dde1d3112a4103f9510d62444f65d25520d66bce0234d8fa7a98c3d2d",
+      "previous_sha256": "c03e397dde1d3112a4103f9510d62444f65d25520d66bce0234d8fa7a98c3d2d",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessTabView.swift": {
+      "sha256": "04d41f4a030888343983131f558a14d39b46589f7eb78fdf2f808003b68a115c",
+      "previous_sha256": "04d41f4a030888343983131f558a14d39b46589f7eb78fdf2f808003b68a115c",
+      "changed_in_04": false
+    },
+    "Sources/Views/BusinessTourPlanningView.swift": {
+      "sha256": "3f5d973adac102ade76c90d68af47cce98add51fafc2fe95e39654c6d56d9485",
+      "previous_sha256": "3f5d973adac102ade76c90d68af47cce98add51fafc2fe95e39654c6d56d9485",
+      "changed_in_04": false
+    },
+    "Sources/Views/ChatsView.swift": {
+      "sha256": "89c03ef0ed10a0f5111a62655da2bf18a433cc041387c7f67b4c93da5cef71ab",
+      "previous_sha256": "89c03ef0ed10a0f5111a62655da2bf18a433cc041387c7f67b4c93da5cef71ab",
+      "changed_in_04": false
+    },
+    "Sources/Views/ClientArchiveView.swift": {
+      "sha256": "3a66cabf85f88c804c50b93948e3fe9a00ec7334188c15500bfb71fb19659a29",
+      "previous_sha256": "3a66cabf85f88c804c50b93948e3fe9a00ec7334188c15500bfb71fb19659a29",
+      "changed_in_04": false
+    },
+    "Sources/Views/DepartureChooser.swift": {
+      "sha256": "6482de5aaad70bdd274a7abd83f9a6b9073b457244e9b70cb089614efc8185ca",
+      "previous_sha256": "6482de5aaad70bdd274a7abd83f9a6b9073b457244e9b70cb089614efc8185ca",
+      "changed_in_04": false
+    },
+    "Sources/Views/DeparturePartyView.swift": {
+      "sha256": "9ef88e9e134ed26df94c03808ea741bb6e0fbdd0a754efdbf2bbc465463b2f6f",
+      "previous_sha256": "9ef88e9e134ed26df94c03808ea741bb6e0fbdd0a754efdbf2bbc465463b2f6f",
+      "changed_in_04": false
+    },
+    "Sources/Views/ESIMCenterView.swift": {
+      "sha256": "9cc39cf6efa9ed135fbf659a2afa9d81fd982af2e4fcf0cbe3e3fefbd9a96443",
+      "previous_sha256": "9cc39cf6efa9ed135fbf659a2afa9d81fd982af2e4fcf0cbe3e3fefbd9a96443",
+      "changed_in_04": false
+    },
+    "Sources/Views/EmployeesView.swift": {
+      "sha256": "115719977960c01076a0d1ae6c4135debe0bed8c83aa15c632808d809142dd43",
+      "previous_sha256": "ba6307bf240c36f56ce8053ecf18a8f6d64d05d75e4144ecf8f1878721ffcde3",
+      "changed_in_04": true
+    },
+    "Sources/Views/FlightCurationView.swift": {
+      "sha256": "9d286c37493b24be8c1950bcb6ed19088b9e630f7d89f8b9de22f0c3e0046226",
+      "previous_sha256": "9d286c37493b24be8c1950bcb6ed19088b9e630f7d89f8b9de22f0c3e0046226",
+      "changed_in_04": false
+    },
+    "Sources/Views/FlightHubMonitorView.swift": {
+      "sha256": "d8d2f26b71069773a52b863948d20d92fc0190b21a461487722f985a2c010bf5",
+      "previous_sha256": "d8d2f26b71069773a52b863948d20d92fc0190b21a461487722f985a2c010bf5",
+      "changed_in_04": false
+    },
+    "Sources/Views/GroupArchive.swift": {
+      "sha256": "a0ddf462dd146c65d8af87a54774bdf57dca6524997a63122172f1744b62b3f9",
+      "previous_sha256": "a0ddf462dd146c65d8af87a54774bdf57dca6524997a63122172f1744b62b3f9",
+      "changed_in_04": false
+    },
+    "Sources/Views/GroupDocumentReader.swift": {
+      "sha256": "6a505eed5ad4d22af0cee3048ad92d342bd4dd60ef0aa75f118a2f94c3ed70be",
+      "previous_sha256": "6a505eed5ad4d22af0cee3048ad92d342bd4dd60ef0aa75f118a2f94c3ed70be",
+      "changed_in_04": false
+    },
+    "Sources/Views/GroupDocumentReview.swift": {
+      "sha256": "7f0f14e10c44c32a496c40567913a089374790edb4740662d3de941f0dba8766",
+      "previous_sha256": "7f0f14e10c44c32a496c40567913a089374790edb4740662d3de941f0dba8766",
+      "changed_in_04": false
+    },
+    "Sources/Views/GroupOperationsExample.swift": {
+      "sha256": "b1850c11c7029f37ab0f17715cc8200cfc8367e90c902df9d472b21a3ac7a13b",
+      "previous_sha256": "b1850c11c7029f37ab0f17715cc8200cfc8367e90c902df9d472b21a3ac7a13b",
+      "changed_in_04": false
+    },
+    "Sources/Views/GroupOperationsWorkspace.swift": {
+      "sha256": "59f2456084e03f75a723ba6c5bb2fa6011a79c04f297cbf9988a5508a8e6d2f6",
+      "previous_sha256": "59f2456084e03f75a723ba6c5bb2fa6011a79c04f297cbf9988a5508a8e6d2f6",
+      "changed_in_04": false
+    },
+    "Sources/Views/HotelAdminDetailView.swift": {
+      "sha256": "a38a99ca7a5393d822fb53fd5232c3d4aa9c1fe578d9dbcf587d1d31961164c5",
+      "previous_sha256": "a38a99ca7a5393d822fb53fd5232c3d4aa9c1fe578d9dbcf587d1d31961164c5",
+      "changed_in_04": false
+    },
+    "Sources/Views/HotelPriceMonitoringView.swift": {
+      "sha256": "7b4e6c891dea1fd04cacaf5ffc7d7d2125a4afed877ce123d0081cc9909178f7",
+      "previous_sha256": "7b4e6c891dea1fd04cacaf5ffc7d7d2125a4afed877ce123d0081cc9909178f7",
+      "changed_in_04": false
+    },
+    "Sources/Views/HotelsView.swift": {
+      "sha256": "7d01652fea1b465cb4afeabf5fd282ed1ad9ad86c5e02d7d65b62c34de4151c7",
+      "previous_sha256": "7d01652fea1b465cb4afeabf5fd282ed1ad9ad86c5e02d7d65b62c34de4151c7",
+      "changed_in_04": false
+    },
+    "Sources/Views/IntelligenceView.swift": {
+      "sha256": "23a6f3f845e0d17e8dc6abdd9ce6cd5011dc24a94f6f0f6eab76c511b9a0f87a",
+      "previous_sha256": "23a6f3f845e0d17e8dc6abdd9ce6cd5011dc24a94f6f0f6eab76c511b9a0f87a",
+      "changed_in_04": false
+    },
+    "Sources/Views/LoginView.swift": {
+      "sha256": "5431906d1dc3fb13c1c26e95f23e7e5615520879e5c97d4c50da7194f4e4649f",
+      "previous_sha256": "5431906d1dc3fb13c1c26e95f23e7e5615520879e5c97d4c50da7194f4e4649f",
+      "changed_in_04": false
+    },
+    "Sources/Views/NotificationsComposerView.swift": {
+      "sha256": "fa6ef857be548ea23140b913549b86f268df6e457db1a733421da83200af82c0",
+      "previous_sha256": "fa6ef857be548ea23140b913549b86f268df6e457db1a733421da83200af82c0",
+      "changed_in_04": false
+    },
+    "Sources/Views/NuiteeCatalogCoverageView.swift": {
+      "sha256": "4d4546954a0f5ed59d468dc4f61416030f6bc6bcd8046d3589d7728d63800cb7",
+      "previous_sha256": "4d4546954a0f5ed59d468dc4f61416030f6bc6bcd8046d3589d7728d63800cb7",
+      "changed_in_04": false
+    },
+    "Sources/Views/OperatorCompany.swift": {
+      "sha256": "fa33cdec5e9961ce17bb2d58b75d63137c8562770c4bcbbc128191a508a54629",
+      "previous_sha256": null,
+      "changed_in_04": true
+    },
+    "Sources/Views/OperatorDiagnostics.swift": {
+      "sha256": "5b3f8623d4307b2fba39529b491232a2e276a028ad6cecb3f31cd84e8318f5d9",
+      "previous_sha256": "306559e0022891a0a420232a174083bca323db670af0b05185864d2f00e79c53",
+      "changed_in_04": true
+    },
+    "Sources/Views/OperatorFinanceView.swift": {
+      "sha256": "f98568887a2ac6998f45f0bba82e1b9541994d951c9012fe9ea26e2df567a022",
+      "previous_sha256": "3b1ce8fcb36fb9e0dcad13f0a9aadc784f036687216603c696d811021aafe4bc",
+      "changed_in_04": true
+    },
+    "Sources/Views/OperatorPresentation.swift": {
+      "sha256": "3382eb7f2783b8719aee98b4f25ca51d17cb9d5b2abb02cac53db3db6b487210",
+      "previous_sha256": "0fe4d8d53f11b98db7738d5bb5b21088eb52657c0f2df12635af427d75364b58",
+      "changed_in_04": true
+    },
+    "Sources/Views/OperatorSetupView.swift": {
+      "sha256": "7e68a091e15ac96f7597eb94ebcdea7ddeeed1c008fe8ddeb71179d5dfa66f32",
+      "previous_sha256": "7e68a091e15ac96f7597eb94ebcdea7ddeeed1c008fe8ddeb71179d5dfa66f32",
+      "changed_in_04": false
+    },
+    "Sources/Views/OverviewView.swift": {
+      "sha256": "39a2c1a1ef5d0bb5e4e8c99fdafb2f4b5204a506e7a6c8ed3f032d0a331ab030",
+      "previous_sha256": "39a2c1a1ef5d0bb5e4e8c99fdafb2f4b5204a506e7a6c8ed3f032d0a331ab030",
+      "changed_in_04": false
+    },
+    "Sources/Views/PassportNameImport.swift": {
+      "sha256": "c7c96a6471d38821518341950e3c4d8ee10d5dffe3095cd90d5462ba550d7472",
+      "previous_sha256": "c7c96a6471d38821518341950e3c4d8ee10d5dffe3095cd90d5462ba550d7472",
+      "changed_in_04": false
+    },
+    "Sources/Views/PaymentsView.swift": {
+      "sha256": "32db82cb2d8646d1ae030f0a26c87cee14b3ca03eb1813665dafcc0416bb282c",
+      "previous_sha256": "32db82cb2d8646d1ae030f0a26c87cee14b3ca03eb1813665dafcc0416bb282c",
+      "changed_in_04": false
+    },
+    "Sources/Views/PersonalOrganizationsView.swift": {
+      "sha256": "cf8ded40d9b8ff2ca1e39803975ebb64b690e2979b04c8a388813e602c7ba865",
+      "previous_sha256": null,
+      "changed_in_04": true
+    },
+    "Sources/Views/PrimaryHotelsView.swift": {
+      "sha256": "4945f1442600835a1667ebbdba0336654f104ebe6e92ece265a66043c6b7eecd",
+      "previous_sha256": "4945f1442600835a1667ebbdba0336654f104ebe6e92ece265a66043c6b7eecd",
+      "changed_in_04": false
+    },
+    "Sources/Views/ProfileView.swift": {
+      "sha256": "02fbc076c55d70f0b3b75f620001d424dc906de22e1a21f41d8fbb7531dbba94",
+      "previous_sha256": "02fbc076c55d70f0b3b75f620001d424dc906de22e1a21f41d8fbb7531dbba94",
+      "changed_in_04": false
+    },
+    "Sources/Views/RootView.swift": {
+      "sha256": "b78e21bfb853ec8892b67179385456ab24514cac5e2f19db71ae55126ba2892e",
+      "previous_sha256": "b78e21bfb853ec8892b67179385456ab24514cac5e2f19db71ae55126ba2892e",
+      "changed_in_04": false
+    },
+    "Sources/Views/TelegramCareInbox.swift": {
+      "sha256": "a818aad86ceedf9a8d763087455a377be61f5b82d57c5b1d93b95d047acd1b6b",
+      "previous_sha256": "a818aad86ceedf9a8d763087455a377be61f5b82d57c5b1d93b95d047acd1b6b",
+      "changed_in_04": false
+    },
+    "Sources/Views/UmrahBuilderView.swift": {
+      "sha256": "8b6cff018c91ce0bf43d889ba4f3326285b1247e3208533e1d0dbfb2793fa454",
+      "previous_sha256": "8b6cff018c91ce0bf43d889ba4f3326285b1247e3208533e1d0dbfb2793fa454",
+      "changed_in_04": false
+    },
+    "Sources/Views/ZiyaratsView.swift": {
+      "sha256": "9ee73ba058e55cd57daf41686caaeedbaeccace53f398fa7dbee4f9bbcefec2f",
+      "previous_sha256": "9ee73ba058e55cd57daf41686caaeedbaeccace53f398fa7dbee4f9bbcefec2f",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_design_v35.py": {
+      "sha256": "ded7dd96933e48435ab126d7dbf7af655d5661c38e9e9a01e0e3b4a743733412",
+      "previous_sha256": "ded7dd96933e48435ab126d7dbf7af655d5661c38e9e9a01e0e3b4a743733412",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_kelvin_launch_account.py": {
+      "sha256": "57ec8a7840a8d35357d3d7265bdefd956cea251a80228065cea0f638346e0e52",
+      "previous_sha256": "57ec8a7840a8d35357d3d7265bdefd956cea251a80228065cea0f638346e0e52",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_navigation.py": {
+      "sha256": "87707ba2f47d539ddb7dc3b6ffe1848136fd4220588525a84bfe96930c31c43b",
+      "previous_sha256": "87707ba2f47d539ddb7dc3b6ffe1848136fd4220588525a84bfe96930c31c43b",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_quick_access.py": {
+      "sha256": "d5d793b571d08391b35cb9efe3afa2bde748f27986cb5d43741495e098ba9ef4",
+      "previous_sha256": "d5d793b571d08391b35cb9efe3afa2bde748f27986cb5d43741495e098ba9ef4",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_redesign_block01.py": {
+      "sha256": "9f64782498448b96844f1e6e85437d803dbba3e05316d767ef01e77db2a02034",
+      "previous_sha256": "9f64782498448b96844f1e6e85437d803dbba3e05316d767ef01e77db2a02034",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_redesign_block02.py": {
+      "sha256": "9a532d3bebe4fec81d91941b2e013ad6d44701be0440056750d0ef006266c5cd",
+      "previous_sha256": "9a532d3bebe4fec81d91941b2e013ad6d44701be0440056750d0ef006266c5cd",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_scrolling_masthead_stability.py": {
+      "sha256": "86d80932ec14ecbdef7ddc37a3f7329817f05e3f10a438e36a910eee238827a7",
+      "previous_sha256": "86d80932ec14ecbdef7ddc37a3f7329817f05e3f10a438e36a910eee238827a7",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_business_ui_final.py": {
+      "sha256": "f4aea40250c4bbbfc24fa46a355d0ca30190a2cb7f33f5bf0ade6e56e15f0e56",
+      "previous_sha256": "f4aea40250c4bbbfc24fa46a355d0ca30190a2cb7f33f5bf0ade6e56e15f0e56",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_departure_ui_02.py": {
+      "sha256": "1d00ed4f3f0f8914899ae811b32298d37609e718600337ba6e9e2f5fa5ac9161",
+      "previous_sha256": "1d00ed4f3f0f8914899ae811b32298d37609e718600337ba6e9e2f5fa5ac9161",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_design_consistency_block1.py": {
+      "sha256": "76c3f55d92802c6300703d778e26851a6bcd65f3ce80f75c194a40418d1c0146",
+      "previous_sha256": "76c3f55d92802c6300703d778e26851a6bcd65f3ce80f75c194a40418d1c0146",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_design_consistency_block2.py": {
+      "sha256": "6f51f5e5a0a8bd2b3bd5deb8f061c8bc1648d7f2dc8f144306657ffd19619273",
+      "previous_sha256": "6f51f5e5a0a8bd2b3bd5deb8f061c8bc1648d7f2dc8f144306657ffd19619273",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_foundation_audit_01.py": {
+      "sha256": "5d6e522466f1d72bf4e1a8aa53bb1eb85e7a1fcda2b8cadd8c98af51bf4546d5",
+      "previous_sha256": "5d6e522466f1d72bf4e1a8aa53bb1eb85e7a1fcda2b8cadd8c98af51bf4546d5",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_group_workspace_03.py": {
+      "sha256": "3dab355dbb30de0d6b4eeeb064acfe01ffd928530e4ef693cedb0e06a8ff7a9f",
+      "previous_sha256": "3dab355dbb30de0d6b4eeeb064acfe01ffd928530e4ef693cedb0e06a8ff7a9f",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_operations_03.py": {
+      "sha256": "25cf5a6e72501d86323b63b9761325b36a28b7728a57c1b8dddd89773bedcccb",
+      "previous_sha256": "25cf5a6e72501d86323b63b9761325b36a28b7728a57c1b8dddd89773bedcccb",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_operator02_release.py": {
+      "sha256": "759cc06d00e126b65a3522fd247a90fc996326e44aabdbd995ecc07741908290",
+      "previous_sha256": "759cc06d00e126b65a3522fd247a90fc996326e44aabdbd995ecc07741908290",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_operator_04.py": {
+      "sha256": "148c313210a4d49e38055c02a6206344fadbf7588e09622978aa8ac52bdd74ad",
+      "previous_sha256": "148c313210a4d49e38055c02a6206344fadbf7588e09622978aa8ac52bdd74ad",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_operator_company.py": {
+      "sha256": "918eec000f9c3b0c7bf7da35d33cc9cdd43587dba16412e9e02af22aeb6dca8c",
+      "previous_sha256": null,
+      "changed_in_04": true
+    },
+    "Tests/Architecture/test_operator_experience_2.py": {
+      "sha256": "ef07bc40a9239611aa911856099c357479c54828939d0349152beba58f24a2d9",
+      "previous_sha256": "ef07bc40a9239611aa911856099c357479c54828939d0349152beba58f24a2d9",
+      "changed_in_04": false
+    },
+    "Tests/Architecture/test_operator_tour_planning.py": {
+      "sha256": "282c801e85da6271ae80f1d3c06943257cdc8d2fc0c178ebe1104dc216a8d218",
+      "previous_sha256": "282c801e85da6271ae80f1d3c06943257cdc8d2fc0c178ebe1104dc216a8d218",
+      "changed_in_04": false
+    },
+    "Tests/BusinessTourPlanningTests.swift": {
+      "sha256": "97efea1a94a37738e69a10789c8ae7828b87a33d802727fe43545db209e03c1c",
+      "previous_sha256": "97efea1a94a37738e69a10789c8ae7828b87a33d802727fe43545db209e03c1c",
+      "changed_in_04": false
+    },
+    "Tests/GroupOperationsTests.swift": {
+      "sha256": "10e481fe5e2d653520d8ae5fb52eaa3bead84fbd5e6e49b526f90522aee85357",
+      "previous_sha256": "10e481fe5e2d653520d8ae5fb52eaa3bead84fbd5e6e49b526f90522aee85357",
+      "changed_in_04": false
+    },
+    "Tests/run_business_tour_planning_tests.py": {
+      "sha256": "750a932e7dbbcf25614c0a43397e10dc21553db517e5f860279887be3fcee01d",
+      "previous_sha256": "750a932e7dbbcf25614c0a43397e10dc21553db517e5f860279887be3fcee01d",
+      "changed_in_04": false
+    },
+    "Tests/run_group_operations_tests.py": {
+      "sha256": "0669f5b53fd01f2903389280ef4289f911976cbbfb654b6338d163ebc0341dbf",
+      "previous_sha256": "0669f5b53fd01f2903389280ef4289f911976cbbfb654b6338d163ebc0341dbf",
+      "changed_in_04": false
+    },
+    "Tests/verify_foundation_01.sh": {
+      "sha256": "f75e3d9bff1db3e8ddfe24c02137fbe585a574122235505f12df19dd5e9caf74",
+      "previous_sha256": "f75e3d9bff1db3e8ddfe24c02137fbe585a574122235505f12df19dd5e9caf74",
+      "changed_in_04": false
+    },
+    "Tests/verify_operator_02.sh": {
+      "sha256": "193497631dad3e7861f7d57472e97fb5c3c1baec16399ab877abddf0a90de33b",
+      "previous_sha256": "193497631dad3e7861f7d57472e97fb5c3c1baec16399ab877abddf0a90de33b",
+      "changed_in_04": false
+    },
+    "Tests/verify_operator_03.sh": {
+      "sha256": "9ba2d46226d27434137fd89ebf9f3e5ab2700cfeba60934e6f53722c182b7e8e",
+      "previous_sha256": "9ba2d46226d27434137fd89ebf9f3e5ab2700cfeba60934e6f53722c182b7e8e",
+      "changed_in_04": false
+    },
+    "Tests/verify_operator_04.sh": {
+      "sha256": "46ffac2768bfaa064c434a36a3f238749dfe4cc5582604519da75f3454694e51",
+      "previous_sha256": null,
+      "changed_in_04": true
+    },
+    "iumrah-business-audit-01.md": {
+      "sha256": "a5e23d6b2a573c7ded9c3de349701952e91acb229ab63a797c03796dae027577",
+      "previous_sha256": "a5e23d6b2a573c7ded9c3de349701952e91acb229ab63a797c03796dae027577",
+      "changed_in_04": false
+    }
+  }
+}

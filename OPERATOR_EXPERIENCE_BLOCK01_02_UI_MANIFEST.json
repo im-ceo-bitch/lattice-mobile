@@ -1,0 +1,197 @@
+{
+  "base_snapshot": "9fe2cd1eacf0bbb026bc4567d806e9f1ccbf4caf",
+  "scope": "cumulative client UI blocks 01–02; pending backend and native build",
+  "files": [
+    {
+      "path": "OPERATOR_EXPERIENCE_BLOCK01_UI_20261219.md",
+      "sha256": "8c409b1acc9b0f9c9b5cf24c861e44382fbd79e207a4460b16cd305f822b2f6e"
+    },
+    {
+      "path": "OPERATOR_EXPERIENCE_BLOCK01_UI_MANIFEST.json",
+      "sha256": "f51fef8f9fd814c177280ef74fe25c6378ed0ea2f24c7d2e06c1bfadafdedb71"
+    },
+    {
+      "path": "OPERATOR_EXPERIENCE_BLOCK02_UI_20261219.md",
+      "sha256": "041ce1070d80751c0991e85af48c40def6c6ba73162eab0b79d457ab38850247"
+    },
+    {
+      "path": "Sources/Core/BusinessRootMasthead.swift",
+      "sha256": "bd777ca950466a4a9f0f30bbf00d40fb5e2cfd9ab5653b59766064c4dd011f89"
+    },
+    {
+      "path": "Sources/Core/Design.swift",
+      "sha256": "722c4dbd12c447fed28ab7610e1f13f105d337b698023b006e959388a28833e3"
+    },
+    {
+      "path": "Sources/Models/BusinessTourPlanning.swift",
+      "sha256": "e2acc794a79ddb8cdd4b839663ff78861beed3feabe897f83d454b37626c991c"
+    },
+    {
+      "path": "Sources/Views/BookingDetailView.swift",
+      "sha256": "380a3d096f9b1d54f6ae83149720ffa4b490a6a7a6c56344bf5181a1bb3950c2"
+    },
+    {
+      "path": "Sources/Views/BookingESIMAdminCard.swift",
+      "sha256": "f402647b9cd80f8f58fff4d09fea0e1cf6f6117368b7747ff0f1df07fe95e561"
+    },
+    {
+      "path": "Sources/Views/BookingSecurityAdminCard.swift",
+      "sha256": "8c831fcc9f89b6ae2412a39a1e135e8f7b8cda91b667f7afd21e7608ed95528b"
+    },
+    {
+      "path": "Sources/Views/BookingsView.swift",
+      "sha256": "b042c385cc36bceadc12e94e311f758856240eaa6401c0dc5c91373f8867b8db"
+    },
+    {
+      "path": "Sources/Views/BusinessAccountHome.swift",
+      "sha256": "a1382eab0fc3e11b2c303f5c41478db62676220c8bc267e7ef4c293a9e191cc0"
+    },
+    {
+      "path": "Sources/Views/BusinessAppUnlockView.swift",
+      "sha256": "b7d394a82d399fd64602163dfa822fba8284950310f69e7133042267df947b15"
+    },
+    {
+      "path": "Sources/Views/BusinessCatalogsView.swift",
+      "sha256": "8ca75284a8da30424d1b63f329a3914a5fd1e2aa4c0d620606f5cbed494bf2c2"
+    },
+    {
+      "path": "Sources/Views/BusinessCustomerPicker.swift",
+      "sha256": "e9e173d6d7c882ae2459b67d867ff4797bfe056a21053a0e6f308e5f6641d432"
+    },
+    {
+      "path": "Sources/Views/BusinessNativeConfiguratorView.swift",
+      "sha256": "852d013b8850fe5d03110b8ccceef5671ebf85ee97c657fdee2ddc90cc8abd13"
+    },
+    {
+      "path": "Sources/Views/BusinessNuiteeHotelsView.swift",
+      "sha256": "8d99bf6fe4047d4851c7d3a3fb92b6e834cff8e9fb15a78fd1d6c6fa67fae4ba"
+    },
+    {
+      "path": "Sources/Views/BusinessOffersView.swift",
+      "sha256": "2d975bc897032f7da8d63559a9b9253c75b2cc495ca2eaa7e65957eb2955c556"
+    },
+    {
+      "path": "Sources/Views/BusinessOperatorCalendarView.swift",
+      "sha256": "1bb1bac09c01ed027380274bdeddf95ff57989895095f98fb5cddfcaebd2c840"
+    },
+    {
+      "path": "Sources/Views/BusinessOperatorOperationsView.swift",
+      "sha256": "6bd234d5170eba9542a65caee4bd406aec328b4c64880781ea1ff65475d764ac"
+    },
+    {
+      "path": "Sources/Views/BusinessSessionsView.swift",
+      "sha256": "b104313cc2a8462d666f18a031f1a40a58b3a34beb6305fe74bc056f48330dca"
+    },
+    {
+      "path": "Sources/Views/BusinessSidebar.swift",
+      "sha256": "c03e397dde1d3112a4103f9510d62444f65d25520d66bce0234d8fa7a98c3d2d"
+    },
+    {
+      "path": "Sources/Views/BusinessTabView.swift",
+      "sha256": "cddcd90a9fabfc98c3b6e0757c20037647cd9b72ae53b8ad52a178d9ac95366b"
+    },
+    {
+      "path": "Sources/Views/BusinessTourPlanningView.swift",
+      "sha256": "5322674b430c5f5b6c58a1407b92aca236797a73086c929926f92dfd67a4d0d0"
+    },
+    {
+      "path": "Sources/Views/ChatsView.swift",
+      "sha256": "1137c0f754af74f5108d5330d10b9366b7c78cf81d2386612ae43fceb05a4d72"
+    },
+    {
+      "path": "Sources/Views/ClientArchiveView.swift",
+      "sha256": "32b6fac8ab736bf0ae5847edc7494a3f9d617efd2b4929889be0abd7d4fe0b1e"
+    },
+    {
+      "path": "Sources/Views/ESIMCenterView.swift",
+      "sha256": "e9f14dc814b36f78070eaf57c216299d868873b71939f107cfa20de88ae12add"
+    },
+    {
+      "path": "Sources/Views/FlightCurationView.swift",
+      "sha256": "d43fc11aba940e8bdf19387284ba837287442ae958c997ee6c0705b9c667ecd1"
+    },
+    {
+      "path": "Sources/Views/HotelsView.swift",
+      "sha256": "a86d010ed49544ac33efbbf83fadfd68c4f811f0a424ce789315ea0381b4538e"
+    },
+    {
+      "path": "Sources/Views/LoginView.swift",
+      "sha256": "91376f595f530008eb88fcef2c27ec462089273df39798b127e85311937d9191"
+    },
+    {
+      "path": "Sources/Views/OverviewView.swift",
+      "sha256": "3171b6c1c3de6276db8dc2be23f53b9a7664d146dc80b8997bbc4c493d407c6c"
+    },
+    {
+      "path": "Sources/Views/RootView.swift",
+      "sha256": "0c96493514e45729ba53578a0aa7fd68a60a50d40b239dcb6e3df4d6b829a2f3"
+    },
+    {
+      "path": "Sources/Views/UmrahBuilderView.swift",
+      "sha256": "438854e972f98463e9b59f134d195a3db7a3603e58d613d50290c0dd81e449aa"
+    },
+    {
+      "path": "Sources/Views/ZiyaratsView.swift",
+      "sha256": "6f791d07df893d4b2d7c8709d2200f2cb81e26393a64593f4b04fda74e52dda5"
+    },
+    {
+      "path": "Tests/Architecture/test_business_design_v35.py",
+      "sha256": "4b82b59a39190d30c78ec18f66508bfe43e719f3ff8f18b94e6da5b1d2388235"
+    },
+    {
+      "path": "Tests/Architecture/test_business_kelvin_launch_account.py",
+      "sha256": "57ec8a7840a8d35357d3d7265bdefd956cea251a80228065cea0f638346e0e52"
+    },
+    {
+      "path": "Tests/Architecture/test_business_navigation.py",
+      "sha256": "87707ba2f47d539ddb7dc3b6ffe1848136fd4220588525a84bfe96930c31c43b"
+    },
+    {
+      "path": "Tests/Architecture/test_business_quick_access.py",
+      "sha256": "d5d793b571d08391b35cb9efe3afa2bde748f27986cb5d43741495e098ba9ef4"
+    },
+    {
+      "path": "Tests/Architecture/test_business_redesign_block01.py",
+      "sha256": "9f64782498448b96844f1e6e85437d803dbba3e05316d767ef01e77db2a02034"
+    },
+    {
+      "path": "Tests/Architecture/test_business_redesign_block02.py",
+      "sha256": "9a532d3bebe4fec81d91941b2e013ad6d44701be0440056750d0ef006266c5cd"
+    },
+    {
+      "path": "Tests/Architecture/test_business_scrolling_masthead_stability.py",
+      "sha256": "86d80932ec14ecbdef7ddc37a3f7329817f05e3f10a438e36a910eee238827a7"
+    },
+    {
+      "path": "Tests/Architecture/test_business_ui_final.py",
+      "sha256": "f4aea40250c4bbbfc24fa46a355d0ca30190a2cb7f33f5bf0ade6e56e15f0e56"
+    },
+    {
+      "path": "Tests/Architecture/test_design_consistency_block1.py",
+      "sha256": "76c3f55d92802c6300703d778e26851a6bcd65f3ce80f75c194a40418d1c0146"
+    },
+    {
+      "path": "Tests/Architecture/test_operator_experience_2.py",
+      "sha256": "ef07bc40a9239611aa911856099c357479c54828939d0349152beba58f24a2d9"
+    },
+    {
+      "path": "Tests/Architecture/test_operator_tour_planning.py",
+      "sha256": "282c801e85da6271ae80f1d3c06943257cdc8d2fc0c178ebe1104dc216a8d218"
+    },
+    {
+      "path": "Tests/BusinessTourPlanningTests.swift",
+      "sha256": "0226922935eacf3d06394dbd84a47aca862a26e9766ea6297fdf2347000c4372"
+    },
+    {
+      "path": "Tests/run_business_tour_planning_tests.py",
+      "sha256": "b62dc3a152166590340486275a71a5430a257e5bb13d74b059c2b54cddc3e3a7"
+    }
+  ],
+  "tests": {
+    "run": 79,
+    "passed": 56,
+    "preexisting_failures": 4,
+    "skipped": 19,
+    "swift_behavioral": "not run: no compiler"
+  }
+}

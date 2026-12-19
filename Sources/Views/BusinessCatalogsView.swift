@@ -9,7 +9,6 @@ struct BusinessCatalogsView: View {
     @State private var refreshMessage: String?
     @State private var refreshing = false
     private var owner: Bool { auth.user?.role.lowercased() == "superadmin" }
-    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         ScrollView {
@@ -17,14 +16,29 @@ struct BusinessCatalogsView: View {
                 BusinessRootMasthead(section: .flights, pills: AnyView(BusinessHeaderPills(labels: ["Все", "Авиабилеты", "Отели", "Услуги"], selected: catalogFilter) { catalogFilter = $0 }), onRefresh: { Task { await refreshCatalog() } })
                 VStack(alignment: .leading, spacing: 16) {
                 if let refreshMessage { Text(refreshMessage).font(.caption).foregroundStyle(.secondary) }
-                LazyVGrid(columns: columns, spacing: 12) {
-                    if catalogFilter == 0 || catalogFilter == 1 { NavigationLink { FlightCurationView(tabMode: true, catalogMode: true) } label: { tile("Авиабилеты", "Рейсы и тарифы", "airplane") } }
-                    if catalogFilter == 0 || catalogFilter == 2 { NavigationLink { BusinessNuiteeHotelsView() } label: { tile("Отели", "Мекка и Медина", "building.2") } }
+                VStack(spacing: 0) {
+                    if catalogFilter == 0 || catalogFilter == 1 {
+                        NavigationLink { FlightCurationView(tabMode: true, catalogMode: true) } label: {
+                            tile("Авиабилеты", "Рейсы и тарифы", "airplane")
+                        }
+                        BusinessInlineDivider()
+                    }
+                    if catalogFilter == 0 || catalogFilter == 2 {
+                        NavigationLink { BusinessNuiteeHotelsView() } label: {
+                            tile("Отели", "Мекка и Медина", "building.2")
+                        }
+                        BusinessInlineDivider()
+                    }
                     if catalogFilter == 0 || catalogFilter == 3 {
-                    NavigationLink { BusinessTransferCatalogView() } label: { tile("Трансферы", "Транспорт", "car.side") }
-                    NavigationLink { ZiyaratsView() } label: { tile("Зияраты", "Экскурсии", "map") }
-                    NavigationLink { EmployeesView(guidesOnly: true) } label: { tile("Гиды", "Сопровождение", "person.2") }
-                    if owner { NavigationLink { ESIMCenterView() } label: { tile("eSIM Center", "Мобильная связь", "simcard.2") } }
+                        NavigationLink { BusinessTransferCatalogView() } label: { tile("Трансферы", "Транспорт", "car.side") }
+                        BusinessInlineDivider()
+                        NavigationLink { ZiyaratsView() } label: { tile("Зияраты", "Экскурсии", "map") }
+                        BusinessInlineDivider()
+                        NavigationLink { EmployeesView(guidesOnly: true) } label: { tile("Гиды", "Сопровождение", "person.2") }
+                        BusinessInlineDivider()
+                        if owner {
+                            NavigationLink { ESIMCenterView() } label: { tile("eSIM Center", "Мобильная связь", "simcard.2") }
+                        }
                     }
                 }.buttonStyle(.plain)
                 Text("Инфраструктура").font(BusinessDesign.TypeStyle.section)
@@ -35,7 +49,7 @@ struct BusinessCatalogsView: View {
                         Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary)
                     }.padding(20).businessCard()
                 }.buttonStyle(.plain).foregroundStyle(BusinessDesign.ink)
-                }.padding(.horizontal, 16).padding(.top, -10).padding(.bottom, 24).businessAdaptiveReadableWidth()
+                }.padding(.horizontal, 16).padding(.top, 0).padding(.bottom, 24).businessAdaptiveReadableWidth()
             }
         }
         .background(BusinessDesign.background)
@@ -58,12 +72,7 @@ struct BusinessCatalogsView: View {
         }
     }
     private func tile(_ title: String, _ subtitle: String, _ symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack { Image(systemName: symbol).font(.title); Spacer(minLength: 0); Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.secondary) }
-            Spacer(minLength: 4)
-            Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
-            Text(subtitle).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }.foregroundStyle(BusinessDesign.ink).padding(18).frame(maxWidth: .infinity, minHeight: 144, alignment: .leading).businessCard()
+        BusinessOperatorRow(title: title, subtitle: subtitle, symbol: symbol, chevron: false)
     }
 }
 
@@ -82,7 +91,7 @@ private struct BusinessAPIStatusView: View {
                 }.padding(20).businessCard()
                 IgnavUsageCard(usage: usage, loading: loading)
                 if let error { Text(error).font(.footnote).foregroundStyle(.secondary) }
-                Button { Task { await reload() } } label: { Label("Обновить", systemImage: "arrow.clockwise") }.buttonStyle(BusinessActionStyle()).disabled(loading)
+                Button { Task { await reload() } } label: { Text("Обновить") }.buttonStyle(BusinessActionStyle()).disabled(loading)
             }.padding(16).businessAdaptiveReadableWidth()
         }.background(BusinessDesign.background).navigationTitle("API").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
             .task { await reload() }.refreshable { await reload() }

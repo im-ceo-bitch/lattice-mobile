@@ -3,7 +3,7 @@ import SwiftUI
 
 // Production operator catalog: flight identity is stable; prices remain source observations.
 // No provider or Cloudflare secrets are ever shipped to an iOS client.
-private struct FlightHubStatus: Decodable {
+struct FlightHubStatus: Decodable {
     struct Counts: Decodable {
         let flights: Int
         let offers: Int
@@ -170,9 +170,7 @@ struct FlightHubMonitorView: View {
                             .textInputAutocapitalization(.characters)
                             .autocorrectionDisabled()
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 11)
-                    .businessGlass(in: Capsule())
+                    .businessInputSurface()
 
                     Picker("Авиакомпания", selection: $airline) {
                         Text("Все").tag("ALL")
@@ -310,7 +308,7 @@ struct FlightHubMonitorView: View {
                 Button {
                     historyTarget = HistoryTarget(id: flight.flight_key)
                 } label: {
-                    Label("История цен", systemImage: "chart.xyaxis.line")
+                    Text("История цен")
                         .font(.caption.weight(.semibold))
                 }
                 .buttonStyle(.bordered)

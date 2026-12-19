@@ -464,7 +464,6 @@ struct IntelligenceView: View {
                     Task { await store.generate() }
                 } label: {
                     HStack(spacing: 8) {
-                        if store.generating { ProgressView().tint(.white) }
                         Text(store.generating ? "Формируем отчёт…" : "Сформировать отчёт сейчас")
                     }
                     .font(.subheadline.weight(.semibold))
@@ -787,6 +786,7 @@ private struct IntelligenceDeviceDetail: View {
             }.padding(16)
         }
         .navigationTitle("Устройство")
+        .businessNavigationSurface()
         .confirmationDialog("Изменить классификацию установки?", isPresented: $confirm, titleVisibility: .visible) {
             Button(device.internal ? "Вернуть в аналитику" : "Исключить тестовую установку") {
                 Task { await store.classify(device); if store.audienceError == nil { dismiss() } }

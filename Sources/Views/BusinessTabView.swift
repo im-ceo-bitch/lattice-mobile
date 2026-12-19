@@ -2,20 +2,41 @@ import SwiftUI
 
 @MainActor
 final class BusinessNavigationStore: ObservableObject {
+    @Published var groupWork = [UUID:GroupWorkSnapshot]()
+    @Published var selections = DepartureSelections() {
+        didSet {
+            for id in Array(groupWork.keys) {
+                guard let snapshot = groupWork[id] else { continue }
+                let current = selections.party(for: id, login: snapshot.owner).members
+                let previous = oldValue.party(for: id, login: snapshot.owner).members
+                if current.isEmpty { groupWork.removeValue(forKey: id) }
+                else if previous != current { groupWork[id]?.reconcile(current) }
+            }
+        }
+    }
     @Published var selection: BusinessWorkspaceSection = .overview
+    @Published var secondarySection: BusinessWorkspaceSection?
     @Published var bookingFilterRequest: String?
     @Published var unreadChatCount = 0
     @Published var openFlightCatalog = false
     @Published var openRequests = false
     @Published var configuratorRequest = 0
     var consumedConfiguratorRequest = 0
-    func showConfigurator() { configuratorRequest += 1 }
-    func showRequests() { openRequests = true; selection = .bookings }
-    func openBookings(filter: String = "all") { bookingFilterRequest = filter; selection = .bookings }
+    // Ephemeral contact only; reset on close, session change and lock.
+    var configuratorContact: PilgrimSummary?
+    func showConfigurator() { showConfigurator(contact: nil) }
+    func showConfigurator(contact: PilgrimSummary?) { secondarySection = nil; configuratorContact = contact; configuratorRequest += 1 }
+    func showRequests() { openRequests = true; navigate(to: .bookings) }
+    func openBookings(filter: String = "all") { bookingFilterRequest = filter; navigate(to: .bookings) }
 
 
     func navigate(to section: BusinessWorkspaceSection) {
-        selection = section
+        if BusinessWorkspaceSection.primary.contains(section) {
+            secondarySection = nil
+            selection = section
+        } else {
+            secondarySection = section
+        }
     }
 }
 
@@ -23,6 +44,8 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     case overview
     case account
     case bookings
+    case clients
+    case operations
     case chats
     case flights
     case intelligence
@@ -41,8 +64,10 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     var title: String {
         switch self {
         case .overview: return "Обзор"
-        case .account: return "Аккаунт"
-        case .bookings: return "Поездки"
+        case .account: return "Компания"
+        case .bookings: return "Туры"
+        case .clients: return "Клиенты"
+        case .operations: return "Операции"
         case .chats: return "Сообщения"
         case .flights: return "Каталоги"
         case .intelligence: return "Аналитика"
@@ -60,9 +85,11 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
 
     var systemImage: String {
         switch self {
-        case .overview: return "square.grid.2x2.fill"
-        case .account: return "person.crop.circle"
-        case .bookings: return "suitcase.rolling.fill"
+        case .overview: return "house"
+        case .account: return "building.2"
+        case .bookings: return "suitcase.rolling"
+        case .clients: return "person.2"
+        case .operations: return "checklist"
         case .chats: return "message.fill"
         case .flights: return "square.stack"
         case .intelligence: return "chart.xyaxis.line"
@@ -79,7 +106,7 @@ enum BusinessWorkspaceSection: String, Identifiable, CaseIterable, Hashable {
     }
 
     static let primary: [BusinessWorkspaceSection] = [
-        .overview, .bookings, .chats, .flights, .account
+        .overview, .bookings, .clients, .operations, .account
     ]
 
     static let administration: [BusinessWorkspaceSection] = [
@@ -97,6 +124,7 @@ struct BusinessTabView: View {
     @Environment(\.businessAdaptiveLayout) private var layout
     @EnvironmentObject private var appLock: BusinessAppLockStore
     @State private var configuratorOpen = false
+    @State private var activeContact: PilgrimSummary?
 
     var body: some View {
         ZStack {
@@ -111,7 +139,8 @@ struct BusinessTabView: View {
             .allowsHitTesting(!configuratorOpen)
             .accessibilityHidden(configuratorOpen)
             if configuratorOpen, let owner = auth.user?.login {
-                BusinessNativeConfiguratorView(owner: owner, onClose: { configuratorOpen = false })
+                BusinessNativeConfiguratorView(owner: owner, contact: activeContact, onClose: closeConfigurator)
+                    .id(navigation.consumedConfiguratorRequest)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(BusinessDesign.background.ignoresSafeArea())
                     .zIndex(1)
@@ -120,11 +149,22 @@ struct BusinessTabView: View {
         .onChange(of: navigation.configuratorRequest, initial: true) { _, request in
             guard request > navigation.consumedConfiguratorRequest, !appLock.isLocked, auth.user != nil else { return }
             navigation.consumedConfiguratorRequest = request
+            activeContact = navigation.configuratorContact
+            navigation.configuratorContact = nil
             configuratorOpen = true
         }
-        .onChange(of: appLock.isLocked) { _, locked in if locked { configuratorOpen = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
-        .onChange(of: auth.user?.login) { _, _ in configuratorOpen = false; navigation.consumedConfiguratorRequest = navigation.configuratorRequest }
-        .onChange(of: navigation.selection) { _, section in if configuratorOpen { configuratorOpen = false } }
+        .onChange(of: appLock.isLocked) { _, locked in if locked { closeConfigurator(); navigation.secondarySection = nil; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
+        .onChange(of: auth.user?.login) { _, _ in navigation.selections = DepartureSelections(); closeConfigurator(); navigation.secondarySection = nil; navigation.consumedConfiguratorRequest = navigation.configuratorRequest }
+        .onChange(of: navigation.secondarySection) { _, section in
+            if section != nil { closeConfigurator() }
+        }
+        .sheet(item: Binding(
+            get: { !appLock.isLocked && auth.state == .signedIn ? navigation.secondarySection : nil },
+            set: { navigation.secondarySection = $0 }
+        )) { section in
+            BusinessSecondaryWorkspace(section: section)
+        }
+        .onChange(of: navigation.selection) { _, section in if configuratorOpen { closeConfigurator() } }
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessFlightPriceOpen)) { _ in
             navigation.openFlightCatalog = true; navigation.navigate(to: .flights)
         }
@@ -146,6 +186,7 @@ struct BusinessTabView: View {
             }
         }
     }
+    private func closeConfigurator() { configuratorOpen = false; activeContact = nil; navigation.configuratorContact = nil }
     private func updateUnreadChats() async {
         let login = auth.user?.login
         guard login != nil, let threads = try? await APIClient.shared.businessChatThreads(), !Task.isCancelled, login == auth.user?.login else { return }
@@ -168,7 +209,7 @@ private struct BusinessCompactTabView: View {
     var body: some View {
         NavigationOverlay(isPresented: $sidebar.isOpen,
                           configuration: OverlayConfiguration(edgeSwipeEnabled: canOpen,
-                                                              openingAnywhere: true, openingAxisRatio: 1.65),
+                                                              openingAnywhere: false, openingAxisRatio: 1.65),
                           onClosed: finishAction) {
             tabs
         } menu: {
@@ -182,17 +223,16 @@ private struct BusinessCompactTabView: View {
             EmptyView()
         } openControls: {
             Button { sidebar.isOpen = false } label: {
-                Label("Закрыть", systemImage: "xmark")
+                Text("Закрыть")
                     .font(.headline)
                     .padding(.horizontal, 22).frame(minHeight: 48)
-                    .businessGlass(in: Capsule(), interactive: true)
+                    .background(BusinessDesign.secondarySurface, in: Capsule())
             }
             .buttonStyle(.plain)
             .padding(.bottom, 12)
             .accessibilityLabel("Закрыть быстрое меню")
         }
         .environmentObject(sidebar)
-        .tint(BusinessDesign.ink)
         .background(BusinessDesign.background.ignoresSafeArea())
         .onAppear {
             if !BusinessWorkspaceSection.primary.contains(navigation.selection) { navigation.selection = .account }
@@ -211,20 +251,20 @@ private struct BusinessCompactTabView: View {
         TabView(selection: $navigation.selection) {
             NavigationStack { BusinessOverviewHome().businessQuickAccessRoot(.overview) }
                 .tag(BusinessWorkspaceSection.overview)
-                .tabItem { Label("Обзор", systemImage: "square.grid.2x2.fill") }
+                .tabItem { Label("Обзор", systemImage: "house") }
             NavigationStack { BookingsView().businessQuickAccessRoot(.bookings) }
                 .tag(BusinessWorkspaceSection.bookings)
-                .tabItem { Label("Поездки", systemImage: "suitcase.rolling.fill") }
-            NavigationStack { ChatsView().businessQuickAccessRoot(.chats) }
-                .tag(BusinessWorkspaceSection.chats)
-                .tabItem { Label("Сообщения", systemImage: "message.fill") }
+                .tabItem { Label("Туры", systemImage: "suitcase.rolling") }
+            NavigationStack { ClientArchiveView(archiveOnly: false, rootWorkspace: true).businessQuickAccessRoot(.clients) }
+                .tag(BusinessWorkspaceSection.clients)
+                .tabItem { Label("Клиенты", systemImage: "person.2") }
                 .badge(navigation.unreadChatCount)
-            NavigationStack { BusinessCatalogsView().businessQuickAccessRoot(.flights) }
-                .tag(BusinessWorkspaceSection.flights)
-                .tabItem { Label("Каталоги", systemImage: "square.stack") }
+            NavigationStack { BusinessOperatorOperationsView().businessQuickAccessRoot(.operations) }
+                .tag(BusinessWorkspaceSection.operations)
+                .tabItem { Label("Операции", systemImage: "checklist") }
             NavigationStack { BusinessAccountHome().businessQuickAccessRoot(.account) }
                 .tag(BusinessWorkspaceSection.account)
-                .tabItem { Label("Аккаунт", systemImage: "person.crop.circle") }
+                .tabItem { Label("Компания", systemImage: "building.2") }
         }
         // Keep the existing account/detail navigation behaviour. The new
         // toolbar menu control is gated separately by root visibility.
@@ -260,12 +300,6 @@ private struct BusinessWorkspaceView: View {
                     }
                 }
 
-                Section("Управление") {
-                    ForEach(BusinessWorkspaceSection.administration.filter { $0 != .intelligence || auth.user?.role.lowercased() == "superadmin" }) { section in
-                        workspaceRow(section)
-                    }
-                }
-
                 Section {
                     Button(role: .destructive) {
                         Task { await auth.logout() }
@@ -276,7 +310,7 @@ private struct BusinessWorkspaceView: View {
             }
             .listStyle(.sidebar)
             .navigationTitle("").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-            .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
+            .toolbar { ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: BusinessDesign.ink).frame(height: 36) } }
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 300)
         } detail: {
             BusinessAdaptivePaneHost {
@@ -287,7 +321,6 @@ private struct BusinessWorkspaceView: View {
         .navigationSplitViewStyle(.balanced)
         .environmentObject(compatibilitySidebarStore)
         .environment(\.businessUsesPersistentSidebar, true)
-        .tint(BusinessDesign.ink)
         .background(BusinessDesign.background.ignoresSafeArea())
     }
 
@@ -317,6 +350,8 @@ private struct BusinessWorkspaceView: View {
         case .overview: BusinessOverviewHome()
         case .account: BusinessAccountHome()
         case .bookings: BookingsView()
+        case .clients: ClientArchiveView(archiveOnly: false, rootWorkspace: true)
+        case .operations: BusinessOperatorOperationsView()
         case .chats: ChatsView()
         case .flights: BusinessCatalogsView()
         case .intelligence: IntelligenceView()
@@ -340,11 +375,11 @@ struct BusinessNavigationCommands: Commands {
         CommandMenu("Navigate") {
             Button("Обзор") { navigation.navigate(to: .overview) }
                 .keyboardShortcut("1", modifiers: .command)
-            Button("Бронирования") { navigation.navigate(to: .bookings) }
+            Button("Туры") { navigation.navigate(to: .bookings) }
                 .keyboardShortcut("2", modifiers: .command)
-            Button("Сообщения") { navigation.navigate(to: .chats) }.keyboardShortcut("3", modifiers: .command)
-            Button("Каталоги") { navigation.navigate(to: .flights) }.keyboardShortcut("4", modifiers: .command)
-            Button("Аккаунт") { navigation.navigate(to: .account) }.keyboardShortcut("5", modifiers: .command)
+            Button("Клиенты") { navigation.navigate(to: .clients) }.keyboardShortcut("3", modifiers: .command)
+            Button("Операции") { navigation.navigate(to: .operations) }.keyboardShortcut("4", modifiers: .command)
+            Button("Компания") { navigation.navigate(to: .account) }.keyboardShortcut("5", modifiers: .command)
 
             Divider()
 
@@ -352,6 +387,73 @@ struct BusinessNavigationCommands: Commands {
                 .keyboardShortcut("f", modifiers: .command)
             Button("Новое уведомление") { navigation.navigate(to: .notifications) }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+        }
+    }
+}
+
+/// Working legacy modules are secondary pages, not extra permanent tabs.
+private struct BusinessSecondaryWorkspace: View {
+    let section: BusinessWorkspaceSection
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var navigation: BusinessNavigationStore
+    @EnvironmentObject private var appLock: BusinessAppLockStore
+    @EnvironmentObject private var auth: AuthStore
+    @StateObject private var sidebar = BusinessSidebarStore()
+
+    var body: some View {
+        BusinessAdaptivePaneHost {
+            NavigationStack {
+                if !appLock.isLocked && auth.state == .signedIn { destination }
+                else { BusinessDesign.background.ignoresSafeArea() }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if section != .chats && section != .flights {
+                    HStack {
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
+                                .frame(width: 44, height: 44)
+                                .businessGlass(in: Circle(), interactive: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Закрыть")
+                        Spacer()
+                        Text(section.title).font(.headline).lineLimit(1)
+                        Spacer()
+                        Color.clear.frame(width: 44, height: 44)
+                    }
+                    .padding(.horizontal, BusinessDesign.Space.page)
+                    .padding(.vertical, 6)
+                    .background(BusinessDesign.background)
+                }
+            }
+        }
+        .environmentObject(sidebar)
+        .environment(\.businessSecondaryPage, section == .chats || section == .flights)
+        .environment(\.businessUsesPersistentSidebar, true)
+        .environment(\.businessQuickAccessAvailable, false)
+        .foregroundStyle(BusinessDesign.ink)
+        .background(BusinessDesign.background.ignoresSafeArea())
+    }
+
+    @ViewBuilder private var destination: some View {
+        switch section {
+        case .chats: ChatsView()
+        case .flights: BusinessCatalogsView()
+        case .intelligence: IntelligenceView()
+        case .profile: ProfileView()
+        case .security: BusinessSecuritySettingsView()
+        case .sessions: BusinessSessionsView()
+        case .employees: EmployeesView()
+        case .archive: ClientArchiveView()
+        case .payments: PaymentsView()
+        case .ziyarats: ZiyaratsView()
+        case .notifications: NotificationsComposerView()
+        case .esimCenter: ESIMCenterView()
+        case .overview: BusinessOverviewHome()
+        case .bookings: BookingsView()
+        case .clients: ClientArchiveView(archiveOnly: false, rootWorkspace: true)
+        case .operations: BusinessOperatorOperationsView()
+        case .account: BusinessAccountHome()
         }
     }
 }

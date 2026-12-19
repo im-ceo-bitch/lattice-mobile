@@ -54,7 +54,7 @@ struct HotelsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .businessNavigationSurface()
         .toolbar { ToolbarItem(placement: .topBarLeading) { if !catalogMode { BusinessSidebarButton() } }
-            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) } }
+            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: BusinessDesign.ink).frame(height: 36) } }
         .sheet(isPresented: $showAdd, onDismiss: { Task { await load() } }) {
             AddHotelView()
         }
@@ -518,7 +518,7 @@ struct HotelsView: View {
                     .disabled(jobActionID == job.id)
                 } else if job.status == "failed" {
                     Button { Task { await retryJob(job) } } label: {
-                        Label("Повторить", systemImage: "arrow.clockwise")
+                        Text("Повторить")
                     }
                     .buttonStyle(BusinessActionStyle(primary: true))
                     .tint(BusinessDesign.primaryControl)
@@ -773,7 +773,7 @@ private struct AddHotelView: View {
                         guard !validURLs.isEmpty else { return }
                         importRequest = ImportRequest(urls: validURLs)
                     } label: {
-                        Label("Подготовить \(validURLs.count) \(validURLs.count == 1 ? "отель" : "отеля")", systemImage: "arrow.down.doc.fill")
+                        Text("Подготовить \(validURLs.count) \(validURLs.count == 1 ? "отель" : "отеля")")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .frame(height: 56)

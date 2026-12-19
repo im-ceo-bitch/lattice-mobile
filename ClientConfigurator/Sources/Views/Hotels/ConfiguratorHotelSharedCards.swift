@@ -241,7 +241,7 @@ struct StorefrontPackageInformationSheet: View {
 
             Link(destination: URL(string: "https://visa.visitsaudi.com/")!) {
                 HStack {
-                    Label(officialVisaSourceTitle, systemImage: "safari.fill")
+                    Text(officialVisaSourceTitle)
                     
                     
                 }
@@ -321,7 +321,7 @@ struct StorefrontPackageInformationSheet: View {
 
             Link(destination: URL(string: "https://t.me/saudiclub966")!) {
                 HStack {
-                    Label(tr("Написать Абдулазизу", "Message Abdulaziz", "Abdulazizga yozish", "Абдулазизга ёзиш"), systemImage: "paperplane.fill")
+                    Text(tr("Написать Абдулазизу", "Message Abdulaziz", "Abdulazizga yozish", "Абдулазизга ёзиш"))
                     
                     Text("Telegram")
                         .font(.caption.weight(.semibold))
@@ -333,7 +333,7 @@ struct StorefrontPackageInformationSheet: View {
 
             Link(destination: URL(string: "tel:+998508898845")!) {
                 HStack {
-                    Label(callTitle, systemImage: "phone.fill")
+                    Text(callTitle)
                     
                     Text("+998 50 889 88 45")
                         .font(.caption.weight(.semibold))
@@ -385,7 +385,7 @@ struct StorefrontPackageInformationSheet: View {
                     IumrahPolicyDetailView(kind: .refund)
                 } label: {
                     HStack {
-                        Label(tr("Открыть политику возврата", "Open refund policy", "Qaytarish siyosatini ochish", "Қайтариш сиёсатини очиш"), systemImage: "arrow.uturn.backward.circle.fill")
+                        Text(tr("Открыть политику возврата", "Open refund policy", "Qaytarish siyosatini ochish", "Қайтариш сиёсатини очиш"))
                         
                         
                     }

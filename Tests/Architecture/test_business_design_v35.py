@@ -18,7 +18,12 @@ class BusinessDesignContracts(unittest.TestCase):
     def test_chat_defaults_to_all_threads(self):
         chat = source('Views/ChatsView.swift')
         self.assertIn('filter: ChatFilter = .all', chat)
-        self.assertIn('case .all: return threads', chat)
+        # All now combines both inboxes. Archived conversations have their own scope.
+        for rule in ('let main = threads.filter { !isArchived($0) }', 'case .all, .app: return main',
+                     'case .archive: return threads.filter { isArchived($0) }',
+                     'filter == .all || filter == .telegram', '!isTelegramArchived(thread)',
+                     'filteredThreads.map(BusinessInboxItem.app) + filteredTelegram.map(BusinessInboxItem.telegram)'):
+            self.assertIn(rule,chat)
     def test_drawer_scroll_and_width(self):
         drawer = source('Views/BusinessSidebar.swift')
         self.assertNotIn('UIScreen.main.bounds', drawer)
@@ -27,7 +32,7 @@ class BusinessDesignContracts(unittest.TestCase):
         self.assertIn('.accessibilityHidden(sidebar.isOpen)', drawer)
     def test_login(self):
         login = source('Views/LoginView.swift')
-        for fragment in ['Text("Логин")', 'Text("Пароль")', '.focused($focusedField, equals: .login)', '.focused($focusedField, equals: .password)', 'if focusedField == nil', '.scrollDismissesKeyboard(.interactively)']:
+        for fragment in ['Электронная почта', 'Text("Пароль")', '.focused($focusedField, equals: .login)', '.focused($focusedField, equals: .password)', 'if focusedField == nil', '.scrollDismissesKeyboard(.interactively)']:
             self.assertIn(fragment, login)
         self.assertNotIn('.ignoresSafeArea', login)
     def test_detail_panes(self):

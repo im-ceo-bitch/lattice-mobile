@@ -120,13 +120,16 @@ private struct BusinessPINEditView: View {
                     SecureField("Текущий PIN", text: $oldPIN)
                         .keyboardType(.numberPad)
                         .onChange(of: oldPIN) { _, value in oldPIN = limitedPIN(value) }
+                        .businessInputSurface()
                 }
                 SecureField("Новый PIN · 6 цифр", text: $newPIN)
                     .keyboardType(.numberPad)
                     .onChange(of: newPIN) { _, value in newPIN = limitedPIN(value) }
+                    .businessInputSurface()
                 SecureField("Повторите новый PIN", text: $confirmation)
                     .keyboardType(.numberPad)
                     .onChange(of: confirmation) { _, value in confirmation = limitedPIN(value) }
+                    .businessInputSurface()
             } footer: {
                 Text("Выберите код, который не совпадает с датой рождения или простыми комбинациями.")
             }
@@ -161,6 +164,7 @@ private struct BusinessPINRemoveView: View {
                 SecureField("Введите текущий PIN", text: $currentPIN)
                     .keyboardType(.numberPad)
                     .onChange(of: currentPIN) { _, value in currentPIN = limitedPIN(value) }
+                    .businessInputSurface()
             } footer: {
                 Text("Удаление PIN отключит также Face ID и автоблокировку.")
             }

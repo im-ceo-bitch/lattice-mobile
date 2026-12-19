@@ -264,9 +264,7 @@ struct TeamMemberForm: View {
             Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             TextField(title, text: text)
                 .keyboardType(keyboard)
-                .padding(.horizontal, 12)
-                .frame(height: 46)
-                .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .businessInputSurface()
         }
     }
 

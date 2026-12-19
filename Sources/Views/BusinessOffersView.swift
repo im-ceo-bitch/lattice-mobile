@@ -9,7 +9,6 @@ struct BusinessOffersView: View {
     @State private var filter = "all"
     @State private var selected: BusinessOffer?
     @State private var hasLoaded = false
-    @State private var showConcierge = false
     @State private var generation = UUID()
     var rootPills: AnyView? = nil
     let search: String
@@ -82,6 +81,7 @@ struct BusinessOfferDetailView: View {
     let id: String
     var modal = false
     @EnvironmentObject private var auth: AuthStore
+    @EnvironmentObject private var appLock: BusinessAppLockStore
     @Environment(\.dismiss) private var dismiss
     @State private var detail: BusinessOfferDetail?
     @State private var workspace = "Поездка"
@@ -90,6 +90,7 @@ struct BusinessOfferDetailView: View {
     @State private var error: String?
     @State private var edit = false
     @State private var accept = false
+    @State private var selectCRMCustomer = false
     @State private var revoke = false
     @State private var firstName = ""
     @State private var lastName = ""
@@ -104,12 +105,12 @@ struct BusinessOfferDetailView: View {
                     let offer = detail.offer
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("ID · " + String(offer.id.suffix(8))).font(.caption.monospaced()).foregroundStyle(.white.opacity(0.7))
+                            Text("ID · " + String(offer.id.suffix(8))).font(.caption.monospaced()).foregroundStyle(.secondary)
                             Spacer()
                             Button { UIPasteboard.general.string = offer.id } label: { Image(systemName: "doc.on.doc").frame(width: 44, height: 44) }.buttonStyle(.plain).accessibilityLabel("Копировать полный ID")
                         }
                         Text("Индивидуальная умра").font(BusinessDesign.TypeStyle.hero)
-                        Text(offer.statusTitle).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                        Text(offer.statusTitle).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                         Text("\(offer.startDate) — \(offer.endDate) · \(offer.travelers) чел.").foregroundStyle(.secondary)
                         Text(offer.totalUsd, format: .currency(code: "USD")).font(.largeTitle.bold())
                         if let amount = detail.tripDetails?.perPilgrimUsd ?? detail.tripSummaryReport?.client.perPilgrimUsd {
@@ -118,8 +119,7 @@ struct BusinessOfferDetailView: View {
                         if let nights = detail.tripDetails?.nights { Text("\(nights) ночей").font(.caption).foregroundStyle(.secondary) }
                         Text("\(offer.views) открытий ссылки · до \(dateLabel(offer.expiresAt))").font(.caption).foregroundStyle(.secondary)
                     }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundStyle(.white).background(Color(white: 0.09), in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.card, style: .continuous))
-                        .environment(\.colorScheme, .dark)
+                        .foregroundStyle(BusinessDesign.ink).businessCard()
                     Picker("Раздел предложения", selection: $workspace) {
                         ForEach(["Поездка", "Клиент", "Финансы", "История"], id: \.self) { Text($0).tag($0) }
                     }.pickerStyle(.segmented)
@@ -157,22 +157,22 @@ struct BusinessOfferDetailView: View {
                         Text("Действия").font(BusinessDesign.TypeStyle.section)
                         if offer.isClientSaved && offer.bookingID == nil { Text("Пакет сохранён клиентом. Это ещё не заявка на бронирование.").font(.caption).foregroundStyle(.secondary) }
                         if let bookingID = offer.bookingID {
-                            NavigationLink { BookingDetailView(bookingID: bookingID) } label: { Label("Открыть бронирование", systemImage: "suitcase.rolling") }.buttonStyle(BusinessActionStyle())
+                            NavigationLink { BookingDetailView(bookingID: bookingID) } label: { Text("Открыть бронирование") }.buttonStyle(BusinessActionStyle())
                             if let receipt { Text("Email: \(receipt.emailDescription)").font(.caption) }
                             if !offer.isClientSaved { Button("Проверить отправку и ID") { Task { await convert(offer) } }.buttonStyle(BusinessActionStyle(primary: false)).disabled(working) }
                         } else if offer.active && !offer.isClientSaved {
-                            Button { accept = true } label: { Label("Оформить за клиента", systemImage: "suitcase.rolling") }.buttonStyle(BusinessActionStyle(primary: false)).disabled(working)
+                            Button { accept = true } label: { Text("Оформить за клиента") }.buttonStyle(BusinessActionStyle(primary: false)).disabled(working)
                         }
                         if !offer.isClientSaved, offer.status != "revoked", let url = URL(string: offer.shareURL) {
-                            ShareLink(item: url) { Label("Поделиться ссылкой", systemImage: "square.and.arrow.up") }.buttonStyle(BusinessActionStyle(primary: offer.active || offer.bookingID == nil))
-                            if let preview = previewURL(url) { Link(destination: preview) { Label("Предпросмотр без учёта просмотра", systemImage: "eye") }.buttonStyle(BusinessActionStyle(primary: false)) }
+                            ShareLink(item: url) { Text("Поделиться ссылкой") }.buttonStyle(BusinessActionStyle(primary: offer.active || offer.bookingID == nil))
+                            if let preview = previewURL(url) { Link(destination: preview) { Text("Предпросмотр без учёта просмотра") }.buttonStyle(BusinessActionStyle(primary: false)) }
                         }
                         if offer.active && !offer.isClientSaved && offer.sentAt == nil {
                             Button("Отметить отправленным") { Task { await action(offer, "sent") } }.buttonStyle(BusinessActionStyle(primary: false)).disabled(working)
                             Text("Отметка не отправляет сообщение автоматически.").font(.caption).foregroundStyle(.secondary)
                         }
                         if offer.editable {
-                            Button { edit = true } label: { Label("Изменить пакет и срок", systemImage: "pencil") }.buttonStyle(BusinessActionStyle(primary: false)).disabled(working || detail.editorDraft.isEmpty)
+                            Button { edit = true } label: { Text("Изменить пакет и срок") }.buttonStyle(BusinessActionStyle(primary: false)).disabled(working || detail.editorDraft.isEmpty)
                             Button("Отозвать предложение", role: .destructive) { revoke = true }.font(.subheadline.weight(.medium)).frame(minHeight: 44).disabled(working)
                         }
                     }.padding(16).frame(maxWidth: .infinity, alignment: .leading).businessCard(radius: BusinessDesign.Radius.card)
@@ -185,10 +185,12 @@ struct BusinessOfferDetailView: View {
         .toolbar(.hidden, for: .tabBar)
         .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar {
-            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: .white).frame(height: 36) }
-            if modal { ToolbarItem(placement: .topBarLeading) { Button("Закрыть") { dismiss() }.foregroundStyle(.white) } }
+            ToolbarItem(placement: .principal) { BusinessBrandLogo(width: 150, foreground: BusinessDesign.ink).frame(height: 36) }
+            if modal { ToolbarItem(placement: .topBarLeading) { Button("Закрыть") { dismiss() }.foregroundStyle(BusinessDesign.headerInk) } }
         }
         .task { await load() }.refreshable { await load() }
+        .onChange(of: appLock.isLocked) { _, locked in if locked { clearContactForm() } }
+        .onChange(of: auth.user?.login) { _, _ in clearContactForm() }
         .sheet(isPresented: $edit, onDismiss: { Task { await load() } }) {
             if let detail, let draft = try? JSONDecoder().decode(UmrahPackageDraft.self, from: Data(detail.editorDraft.utf8)) {
                 NavigationStack { UmrahBuilderView(owner: auth.user?.login ?? "", editingOffer: detail.offer, initial: draft) }
@@ -198,24 +200,32 @@ struct BusinessOfferDetailView: View {
             NavigationStack {
                 Form {
                     Section("Контакт паломника") {
-                        TextField("Имя как в паспорте", text: $firstName).textContentType(.givenName)
-                        TextField("Фамилия как в паспорте", text: $lastName).textContentType(.familyName)
-                        TextField("Телефон +998…", text: $phone).keyboardType(.phonePad)
-                        TextField("Email", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                        Button { selectCRMCustomer = true } label: { Label("Выбрать из клиентов", systemImage: "person.text.rectangle") }
+                        TextField("Имя как в паспорте", text: $firstName).textContentType(.givenName).businessInputSurface()
+                        TextField("Фамилия как в паспорте", text: $lastName).textContentType(.familyName).businessInputSurface()
+                        TextField("Телефон +998…", text: $phone).keyboardType(.phonePad).businessInputSurface()
+                        TextField("Email", text: $email).keyboardType(.emailAddress).textInputAutocapitalization(.never).businessInputSurface()
                         Toggle("Отправить подтверждение на email", isOn: $sendEmail)
                     }
                     Section { Text("Будет создана заявка на проверку наличия. Оплата пока не требуется.").font(.caption); Button("Создать бронирование") { if let offer = detail?.offer { Task { await convert(offer) } } }.disabled(working || firstName.trimmingCharacters(in: .whitespaces).isEmpty || lastName.trimmingCharacters(in: .whitespaces).isEmpty || phone.range(of: #"^\+[1-9][0-9]{7,14}$"#, options: .regularExpression) == nil) }
                     if let error { Text(error).foregroundStyle(.red) }
                 }.navigationTitle("Бронирование").navigationBarTitleDisplayMode(.inline).businessNavigationSurface().scrollDismissesKeyboard(.interactively).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { accept = false }.foregroundStyle(BusinessDesign.headerInk) }; ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Готово") { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) } } }
             }
+            .sheet(isPresented: $selectCRMCustomer) {
+                BusinessCustomerPicker { customer in
+                    firstName = customer.firstName; lastName = customer.lastName
+                    phone = customer.phone; email = customer.email; sendEmail = false
+                }
+            }
         }
         .confirmationDialog("Отозвать предложение?", isPresented: $revoke, titleVisibility: .visible) { Button("Отозвать", role: .destructive) { if let offer = detail?.offer { Task { await action(offer, "revoke") } } } } message: { Text("Ссылка перестанет открываться. Это действие не отменяет уже созданные бронирования.") }
     }
+    private func clearContactForm() { selectCRMCustomer = false; accept = false; firstName = ""; lastName = ""; phone = ""; email = ""; sendEmail = false }
     private func previewURL(_ url: URL) -> URL? { var c = URLComponents(url: url, resolvingAgainstBaseURL: false); c?.queryItems = [URLQueryItem(name: "preview", value: "1")]; return c?.url }
     private func dateLabel(_ value: String) -> String { if let date = UmrahPackageDraft.date(value) { return date.formatted(date: .abbreviated, time: .shortened) }; return value }
     @MainActor private func load() async { loading = true; defer { loading = false }; do { detail = try await APIClient.shared.offerDetail(id: id); error = nil } catch { self.error = error.localizedDescription } }
     @MainActor private func action(_ offer: BusinessOffer, _ action: String) async { guard !working else { return }; working = true; defer { working = false }; do { _ = try await APIClient.shared.changeOffer(offer, action: action); await load(); NotificationCenter.default.post(name: .iumrahBusinessOfferChanged, object: id) } catch { self.error = error.localizedDescription } }
-    @MainActor private func convert(_ offer: BusinessOffer) async { guard !working else { return }; working = true; defer { working = false }; do { let result = try await APIClient.shared.acceptOffer(offer, firstName: firstName, lastName: lastName, phone: phone, email: email, sendEmail: sendEmail); receipt = result; accept = false; await load(); NotificationCenter.default.post(name: .iumrahBusinessOfferChanged, object: id); NotificationCenter.default.post(name: .iumrahBusinessBookingChanged, object: result.bookingID) } catch { self.error = error.localizedDescription } }
+    @MainActor private func convert(_ offer: BusinessOffer) async { guard !working, !appLock.isLocked, auth.user != nil else { return }; working = true; defer { working = false }; do { let result = try await APIClient.shared.acceptOffer(offer, firstName: firstName, lastName: lastName, phone: phone, email: email, sendEmail: sendEmail); receipt = result; accept = false; await load(); NotificationCenter.default.post(name: .iumrahBusinessOfferChanged, object: id); NotificationCenter.default.post(name: .iumrahBusinessBookingChanged, object: result.bookingID) } catch { self.error = error.localizedDescription } }
 }
 
 
@@ -239,6 +249,10 @@ struct ConciergeRequestsView: View {
     @State private var generation = UUID()
     private let states = [("IN_REVIEW", "Взять в работу"), ("QUOTING", "Начать расчёт"), ("READY", "Предложение готово"), ("CONTACTED", "Связались"), ("COMPLETED", "Закрыть заявку"), ("CANCELLED", "Отменить заявку")]
     private let filters = [("active", "Активные"), ("CARE_REQUEST", "Новые"), ("READY", "Готовые"), ("closed", "Закрытые"), ("all", "Все")]
+    private func canPrepare(_ item: ConciergeCareRequest) -> Bool {
+        !closed(item) && item.children == 0 && item.infants == 0 &&
+            (1...6).contains(item.adults) && (1...6).contains(item.rooms)
+    }
     private func closed(_ item: ConciergeCareRequest) -> Bool { ["COMPLETED", "CANCELLED"].contains(item.status) }
     private var selected: ConciergeCareRequest? { requests.first { $0.id == selectedID } }
     private var visible: [ConciergeCareRequest] {
@@ -257,7 +271,7 @@ struct ConciergeRequestsView: View {
                 if let rootPills { BusinessRootMasthead(section: .bookings, pills: rootPills, onRefresh: { Task { await load() } }) }
                 VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                 BusinessPageHeading(title: "Заявки на расчёт", subtitle: "Запросы клиентов до бронирования")
-                if !embedded { TextField("Имя, телефон, ID, город", text: $search).textFieldStyle(.roundedBorder) }
+                if !embedded { TextField("Имя, телефон, ID, город", text: $search).businessInputSurface() }
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     metric("Новые", count: requests.filter { $0.status == "CARE_REQUEST" }.count, filter: "CARE_REQUEST")
                     metric("Активные", count: requests.filter { !closed($0) }.count, filter: "active")
@@ -305,8 +319,8 @@ struct ConciergeRequestsView: View {
                 } message: { Text("Состояние заявки будет изменено. Бронирование автоматически не создаётся.") }
                 .onChange(of: showBuilder) { _, value in if !value { Task { await load() } } }
                 .navigationDestination(isPresented: $showBuilder) {
-                    if let item = selected {
-                        UmrahBuilderView(owner: (auth.user?.login ?? "") + ":concierge:" + item.id, initial: draft(for: item), preferOffer: true, pushed: true)
+                    if let item = selected, canPrepare(item), let login = auth.user?.login, !login.isEmpty {
+                        UmrahBuilderView(owner: login + ":concierge:" + item.id, initial: draft(for: item), preferOffer: true, pushed: true)
                     }
                 }
         }
@@ -378,8 +392,8 @@ struct ConciergeRequestsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Label("Работа с заявкой", systemImage: "checklist").font(BusinessDesign.TypeStyle.title)
                         if working == item.id { ProgressView().frame(maxWidth: .infinity) }
-                        if item.children == 0 && item.infants == 0 && (1...6).contains(item.adults), (1...6).contains(item.rooms) {
-                            Button { showBuilder = true } label: { Label("Открыть расчёт / продолжить черновик", systemImage: "doc.badge.plus") }.buttonStyle(BusinessActionStyle())
+                        if canPrepare(item) {
+                            Button { showBuilder = true } label: { Text("Открыть расчёт / продолжить черновик") }.buttonStyle(BusinessActionStyle())
                                 .disabled(working != nil)
                             Text("Контакты и пожелания перенесутся в черновик. Даты рейсов и наличие нужно подтвердить.").font(.caption).foregroundStyle(BusinessDesign.muted)
                         } else {

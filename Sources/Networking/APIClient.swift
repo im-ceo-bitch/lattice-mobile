@@ -75,24 +75,35 @@ actor APIClient {
         request.httpBody = try JSONSerialization.data(withJSONObject: ["login": login, "password": password])
         let (data, response) = try await perform(request)
         try validate(response, data: data)
-        let result = try decoder.decode(LoginResponse.self, from: data)
-        guard result.ok == true, let resolvedLogin = result.login else { throw APIError.server(result.error ?? "LOGIN_FAILED") }
         BusinessSessionVault.clearSessionToken()
         do {
+            let result = try decoder.decode(LoginResponse.self, from: data)
+            guard result.ok == true, let resolvedLogin = result.login else { throw APIError.server(result.error ?? "LOGIN_FAILED") }
+            let verified = try await verifiedStaffUser()
+            guard verified.login == resolvedLogin,
+                  result.role.map({ $0.lowercased() == verified.role.lowercased() }) ?? true
+            else { throw APIError.unauthorized }
             _ = try await ensureBusinessSession(reauthenticated: true)
+            return verified
         } catch {
             BusinessSessionVault.clearSessionToken()
             BusinessStaffAuthPersistence.clear()
             throw error
         }
-        return SessionUser(login: resolvedLogin, role: result.role ?? "superadmin", displayName: "Super Administrator")
     }
 
-    func sessionUser() async throws -> SessionUser {
+    private func verifiedStaffUser() async throws -> SessionUser {
         let (data, response) = try await perform(from: AppConfig.apiBaseURL.appending(path: "/api/auth/staff/session"))
         try validate(response, data: data)
         let value = try decoder.decode(SessionResponse.self, from: data)
-        guard let user = value.user else { throw APIError.unauthorized }
+        guard value.authenticated, let user = value.user,
+              !user.login.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              user.role.lowercased() == "superadmin" else { throw APIError.unauthorized }
+        return user
+    }
+
+    func sessionUser() async throws -> SessionUser {
+        let user = try await verifiedStaffUser()
         _ = try await ensureBusinessSession(reauthenticated: false)
         return user
     }
@@ -172,6 +183,9 @@ actor APIClient {
         let (data, response) = try await perform(request)
         try validate(response, data: data)
         let result = try decoder.decode(BusinessSessionRegistrationResponse.self, from: data)
+        guard result.ok, result.currentSession.isCurrent, !result.currentSession.id.isEmpty else {
+            throw APIError.unauthorized
+        }
         if let token = result.sessionToken, !token.isEmpty {
             try BusinessSessionVault.setSessionToken(token)
         } else if BusinessSessionVault.sessionToken == nil {
@@ -595,7 +609,10 @@ actor APIClient {
         components.queryItems = items.isEmpty ? nil : items
         let (data, response) = try await perform(from: components.url!)
         try validate(response, data: data)
-        return try decoder.decode(PilgrimsResponse.self, from: data).pilgrims
+        let value = try decoder.decode(PilgrimsResponse.self, from: data)
+        guard value.ok else { throw APIError.invalidResponse }
+        var seen = Set<String>()
+        return value.pilgrims.filter { !$0.id.isEmpty && seen.insert($0.id).inserted }
     }
 
     func pilgrimDetail(id: String) async throws -> PilgrimDetailResponse {
@@ -1047,6 +1064,8 @@ actor APIClient {
         if deletesBooking { discardPerformanceCaches() }
         defer { if deletesBooking { discardPerformanceCaches() } }
         let (data, response) = try await session.data(for: request)
+        // Do not deliver a late authorized response into a replacement session.
+        if let sentToken, sentToken != BusinessSessionVault.sessionToken { throw CancellationError() }
         if let http = response as? HTTPURLResponse, http.statusCode == 401,
            let url = request.url, url.host == AppConfig.apiBaseURL.host,
            url.path.hasPrefix("/api/admin/"), url.path != "/api/admin/hotels/security/sessions/register",

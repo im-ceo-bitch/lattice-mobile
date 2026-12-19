@@ -16,10 +16,10 @@ struct PaymentsView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Payments")
+                    Text("Реквизиты")
                         .font(.system(size: 34, weight: .bold, design: .rounded))
                         .tracking(-1)
-                    Text("Сохранённые реквизиты iumrah Business. Выберите шаблон в бронировании — Visa, Humo, PayMe QR и инструкция вставятся в платёжку клиента.")
+                    Text("Выберите сохранённый шаблон при оформлении бронирования.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -250,8 +250,6 @@ struct PaymentTemplateEditorView: View {
 
                 Button { Task { await save() } } label: {
                     HStack(spacing: 9) {
-                        if saving { ProgressView().tint(BusinessDesign.onPrimaryControl) }
-                        Image(systemName: "checkmark")
                         Text(saving ? "Сохраняем…" : "Сохранить шаблон")
                     }
                     .font(.headline)
@@ -300,9 +298,7 @@ struct PaymentTemplateEditorView: View {
                 TextField(title, text: text)
                     .textInputAutocapitalization(.never)
             }
-            .padding(.horizontal, 13)
-            .frame(height: 48)
-            .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .businessInputSurface()
         }
     }
 

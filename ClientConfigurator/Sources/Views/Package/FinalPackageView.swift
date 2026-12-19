@@ -1332,6 +1332,7 @@ private struct TripReviewCapsuleStyle: ButtonStyle {
     var primary = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            .labelStyle(.titleOnly)
             .font(.system(.subheadline, design: .rounded, weight: .semibold))
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 9)

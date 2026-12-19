@@ -4,15 +4,13 @@ import unittest
 ROOT=Path(__file__).resolve().parents[2]
 def src(name): return (ROOT/name).read_text()
 class ScrollingMastheadStability(unittest.TestCase):
-    def test_exact_client_map_and_pills(self):
+    def test_white_masthead_and_scrollable_native_segments(self):
         mast=src('Sources/Core/BusinessRootMasthead.swift')
-        self.assertIn('IumrahWorldDotsHeaderBackground(',mast)
-        self.assertIn('IumrahHeaderPills(labels:',mast)
-        self.assertIn('BusinessBrandLogo',mast)
-        self.assertIn('UnevenRoundedRectangle',mast)
-        self.assertIn('sidebar.open()',mast)
-        self.assertIn('arrow.clockwise',mast)
-        self.assertIn('businessGlass(in: Circle(), interactive: true)',mast)
+        for fragment in ['ScrollViewReader', 'ScrollView(.horizontal)', 'fixedSize(horizontal: true', 'proxy.scrollTo(index', 'BusinessBrandLogo', 'sidebar.open()', 'arrow.clockwise', 'businessGlass(in: Circle(), interactive: true)', 'content.glassEffect(.regular.interactive(), in: Capsule())']:
+            self.assertIn(fragment,mast)
+        self.assertNotIn('IumrahWorldDotsHeaderBackground(',mast)
+        self.assertNotIn('.environment(\.colorScheme, .dark)',mast)
+        # Original client atlas stays untouched for other surfaces.
         self.assertIn('IumrahWorldDots',src('ClientConfigurator/Sources/Core/Components/IumrahWorldDotsMap.swift'))
     def test_five_roots_and_nested_trip_switches(self):
         for name,section in [('OverviewView','overview'),('BookingsView','bookings'),('ChatsView','chats'),('BusinessCatalogsView','flights'),('BusinessAccountHome','account')]:

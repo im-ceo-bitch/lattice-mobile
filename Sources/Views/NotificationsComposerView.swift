@@ -280,8 +280,7 @@ struct NotificationsComposerView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .font(.body.monospaced())
-                    .padding(15)
-                    .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .businessInputSurface()
                 Text("Если поездка недоступна конкретному пользователю, приложение безопасно откроет вкладку «Поездки».")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -296,23 +295,8 @@ struct NotificationsComposerView: View {
             Button {
                 showConfirmation = true
             } label: {
-                HStack {
-                    if isSending { ProgressView().tint(BusinessDesign.onPrimaryControl) }
-                    Text(isSending ? "Отправка…" : "Отправить iumrah Signal")
-                    Spacer()
-                    Text("\(selectedAudienceCount)")
-                        .font(.caption.bold().monospacedDigit())
-                        .padding(.horizontal, 9)
-                        .frame(height: 26)
-                        .background(BusinessDesign.onPrimaryControl.opacity(0.16), in: Capsule())
-                }
-                .font(.headline)
-                .foregroundStyle(BusinessDesign.onPrimaryControl)
-                .padding(.horizontal, 17)
-                .frame(height: 58)
-                .background(BusinessDesign.primaryControl, in: Capsule())
-            }
-            .buttonStyle(.plain)
+                Text(isSending ? "Отправка…" : "Отправить iumrah Signal · " + String(selectedAudienceCount))
+            }.buttonStyle(BusinessActionStyle())
             .disabled(!canSend)
             .opacity(canSend ? 1 : 0.35)
 

@@ -30,10 +30,13 @@ class Block2(unittest.TestCase):
         self.assertIn('Button { selectedBooking = booking }',view)
     def test_concierge_is_separate_and_safe(self):
         view=src('Views/BusinessOffersView.swift').split('struct ConciergeRequestsView: View')[1]
-        for fragment in ['.searchable(text: $search','selectedID','confirmStatus','changeConciergeRequest(id: item.id, status: state)', 'draft.builderFinishAsOffer = true', ' + ":concierge:" + item.id', 'initial: draft(for: item), preferOffer: true','(1...6).contains(item.adults + item.children + item.infants)','draft.makkah.rooms = item.rooms','draft.includeMedina = item.scope != "makkahOnly"']:
+        for fragment in [ 'embedded ? externalSearch : search', 'TextField("Имя, телефон, ID, город", text: $search)', 'item.contact_phone', 'item.origin_code', 'localizedCaseInsensitiveContains(query)' ,'selectedID','confirmStatus','changeConciergeRequest(id: item.id, status: state)', 'draft.builderFinishAsOffer = true', ' + ":concierge:" + item.id', 'initial: draft(for: item), preferOffer: true','canPrepare(item), let login', '!closed(item) && item.children == 0 && item.infants == 0', '(1...6).contains(item.adults) && (1...6).contains(item.rooms)','draft.makkah.rooms = item.rooms','draft.includeMedina = item.scope != "makkahOnly"']:
             self.assertIn(fragment,view)
         self.assertNotIn('acceptOffer(',view)
         self.assertNotIn('createManualBooking(',view)
-        self.assertIn('ConciergeRequestsView()',src('Views/OverviewView.swift'))
-        self.assertIn('ConciergeRequestsView()',src('Views/BusinessOffersView.swift').split('struct ConciergeRequestsView: View')[0])
+        # One shared requests page with the same search binding as the offers tab.
+        self.assertIn('navigation.showRequests()',src('Views/OverviewView.swift'))
+        host=src('Views/BookingsView.swift')
+        for token in ('ConciergeRequestsView(embedded: true, externalSearch: search', 'showRequests = value == 2', 'showOffers = value == 1', 'if navigation.openRequests { showPlanning = false; showRequests = true', 'BusinessOffersView(', 'text: $search'):
+            self.assertIn(token,host)
 if __name__=='__main__': unittest.main()

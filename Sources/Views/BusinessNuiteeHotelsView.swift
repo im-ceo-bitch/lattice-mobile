@@ -84,7 +84,7 @@ struct BusinessNuiteeHotelsView: View {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Найти отель", text: $query).submitLabel(.search)
-            }.padding(14).businessGlass(in: Capsule())
+            }.businessInputSurface()
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach([0, 3, 4, 5, 1, 2], id: \.self) { value in
@@ -179,7 +179,7 @@ struct BusinessNuiteeRatePanel: View {
     private var scope: String { "\(id)|\(checkIn.timeIntervalSince1970)|\(checkOut.timeIntervalSince1970)|\(guests)" }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { Task { await load() } } label: { Label("Проверить тарифы Nuitee", systemImage: "magnifyingglass") }.buttonStyle(BusinessActionStyle(primary: false)).disabled(loading || checkOut <= checkIn)
+            Button { Task { await load() } } label: { Text("Проверить тарифы Nuitee") }.buttonStyle(BusinessActionStyle(primary: false)).disabled(loading || checkOut <= checkIn)
             Text("На один номер, весь срок. Наличие не резервируется.").font(.caption).foregroundStyle(.secondary)
             if loading { ProgressView() }
             if let error { Text(error).font(.caption).foregroundStyle(.secondary) }

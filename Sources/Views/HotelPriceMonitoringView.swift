@@ -186,14 +186,8 @@ struct HotelPriceMonitoringView: View {
                 Task { await changeAccess(to: !enabled) }
             } label: {
                 HStack(spacing: 9) {
-                    if changingAccess {
-                        ProgressView().tint(enabled ? Color.primary : BusinessDesign.onPrimaryControl)
-                    } else {
-                        Image(systemName: enabled ? "lock.fill" : "lock.open.fill")
-                    }
                     Text(changingAccess ? "Обновляем…" : (enabled ? "Закрыть доступ ChatGPT" : "Открыть доступ ChatGPT"))
                         .fontWeight(.semibold)
-                    Spacer()
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 52)
@@ -407,11 +401,8 @@ struct HotelPriceMonitoringView: View {
                 Task { await applySelected() }
             } label: {
                 HStack {
-                    if applying { ProgressView().tint(BusinessDesign.onPrimaryControl) }
                     Text(applying ? "Обновляем…" : "Обновить выбранные цены")
                         .fontWeight(.semibold)
-                    Spacer()
-                    Image(systemName: "checkmark.circle.fill")
                 }
                 .padding(.horizontal, 16)
                 .frame(height: 52)

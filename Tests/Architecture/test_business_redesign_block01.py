@@ -5,9 +5,10 @@ def src(name): return (ROOT / 'Sources' / name).read_text()
 class BusinessRedesignContracts(unittest.TestCase):
     def test_five_native_tabs(self):
         s=src('Views/BusinessTabView.swift')
-        self.assertIn('.overview, .bookings, .chats, .flights, .account',s)
+        self.assertIn('.overview, .bookings, .clients, .operations, .account',s)
         self.assertEqual(s.count('.tabItem {'),5)
-        self.assertIn('NavigationStack { BusinessCatalogsView().businessQuickAccessRoot(.flights) }',s)
+        self.assertIn('case .flights: BusinessCatalogsView()',s)
+        self.assertIn('BusinessSecondaryWorkspace(section: section)',s)
         self.assertIn('navigation.openFlightCatalog = true; navigation.navigate(to: .flights)',s)
     def test_removed_client_and_identity(self):
         for f in (ROOT/'Sources').rglob('*.swift'):
@@ -21,11 +22,11 @@ class BusinessRedesignContracts(unittest.TestCase):
     def test_design_contract(self):
         s=src('Core/Design.swift'); action=s.split('struct BusinessActionStyle:')[1].split('struct BusinessStageRail:')[0]
         self.assertIn('in: Capsule()',action); self.assertNotIn('glassEffect',action)
-        self.assertIn('static let primary: CGFloat = 54',s)
+        self.assertIn('static let primary: CGFloat = 56',s)
         self.assertIn('content.glassEffect(.regular.interactive()',s)
         for name in ['OverviewView','BookingsView','ChatsView','BusinessCatalogsView','BusinessAccountHome']:
             self.assertIn('BusinessRootMasthead(',src('Views/'+name+'.swift'))
-        self.assertIn('BusinessBrandLogo(width: 150, foreground: .white)',src('Core/BusinessRootMasthead.swift'))
+        self.assertIn('BusinessBrandLogo(width: 136)',src('Core/BusinessRootMasthead.swift'))
     def test_ignav_and_api_preserved(self):
         self.assertIn('== "ignav"',src('Core/BusinessFlightSource.swift'))
         self.assertIn('APIClient.shared.ignavUsage()',src('Views/BusinessCatalogsView.swift'))
@@ -40,6 +41,7 @@ class BusinessRedesignContracts(unittest.TestCase):
         self.assertIn('case .active: return [.bookingConfirmed, .readyToTravel, .inTrip].contains(status)',trips)
     def test_catalog_permissions(self):
         s=src('Views/BusinessCatalogsView.swift')
-        for x in ['FlightCurationView','BusinessNuiteeHotelsView','BusinessTransferCatalogView','ZiyaratsView','EmployeesView(guidesOnly: true)','if owner { NavigationLink { ESIMCenterView() }']:
+        for x in ['FlightCurationView','BusinessNuiteeHotelsView','BusinessTransferCatalogView','ZiyaratsView','EmployeesView(guidesOnly: true)','NavigationLink { ESIMCenterView() }']:
             self.assertIn(x,s)
+        self.assertRegex(s, r"if owner \{\s*NavigationLink \{ ESIMCenterView\(\) \}")
 if __name__=='__main__': unittest.main()

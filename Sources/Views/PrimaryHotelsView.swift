@@ -256,9 +256,7 @@ private struct PrimaryHotelManualPriceSheet: View {
                             .keyboardType(.decimalPad)
                             .font(.title2.monospacedDigit())
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 56)
-                    .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .businessInputSurface()
                 }
 
                 Text("Эта цена не будет заменена ChatGPT, Hotel Sync, массовым JSON или автоматическим refresh. Она действует, пока Вы не измените её вручную.")
@@ -271,7 +269,7 @@ private struct PrimaryHotelManualPriceSheet: View {
                 }
 
                 Button { Task { await save() } } label: {
-                    if saving { ProgressView().frame(maxWidth: .infinity) }
+                    if saving { Text("Сохраняем…").font(.headline).frame(maxWidth: .infinity) }
                     else { Text("Сохранить ручную цену").font(.headline).frame(maxWidth: .infinity) }
                 }
                 .frame(height: 54)

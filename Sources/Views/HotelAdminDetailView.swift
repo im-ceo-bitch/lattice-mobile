@@ -268,9 +268,7 @@ struct HotelAdminDetailView: View {
                         .fontWeight(.semibold)
                         .disabled(savingManualPrice || parsedManualPrice == nil)
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 54)
-                    .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .businessInputSurface()
 
                     Text("Ручное значение становится текущей ценой в D1 и сразу используется клиентским каталогом.")
                         .font(.caption)

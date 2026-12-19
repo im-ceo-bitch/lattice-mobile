@@ -208,9 +208,7 @@ struct HotelReviewView: View {
                             .font(.title3.weight(.semibold))
                             .textFieldStyle(.plain)
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 52)
-                    .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .businessInputSurface()
 
                     if let bookingManualPriceError {
                         Text(bookingManualPriceError)
@@ -611,8 +609,6 @@ struct HotelReviewView: View {
                         coordinator.retryRoomRecovery()
                     } label: {
                         HStack(spacing: 8) {
-                            if coordinator.roomRecoveryRunning { ProgressView().tint(.white) }
-                            Image(systemName: "arrow.clockwise")
                             Text(coordinator.roomRecoveryRunning ? "Ищем номера…" : "Повторить поиск номеров")
                                 .fontWeight(.semibold)
                         }
@@ -795,7 +791,6 @@ struct HotelReviewView: View {
                 }
             } label: {
                 HStack {
-                    if publishing { ProgressView().tint(.white) }
                     Text(publishing ? "Запускаем…" : (importJob?.isActive == true ? "Импорт выполняется в фоне" : (canPublish ? "Добавить в iumrah Hotels" : "Сохранить черновик")))
                 }
                 .font(.headline)

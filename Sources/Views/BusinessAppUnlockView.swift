@@ -29,9 +29,7 @@ struct BusinessAppUnlockView: View {
                             .focused($pinFocused)
                             .multilineTextAlignment(.center)
                             .font(.title2.monospacedDigit())
-                            .padding(.horizontal, 18)
-                            .frame(height: 62)
-                            .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 20))
+                            .businessInputSurface()
                             .onChange(of: pin) { _, entered in
                                 pin = String(entered.filter { $0 >= "0" && $0 <= "9" }.prefix(6))
                                 if pin.count == 6 { submit() }
@@ -41,11 +39,8 @@ struct BusinessAppUnlockView: View {
                             Text(message).font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
                         }
                         Button("Разблокировать") { submit() }
-                            .font(.headline)
+                            .buttonStyle(BusinessActionStyle())
                             .frame(maxWidth: 320)
-                            .frame(height: 54)
-                            .foregroundStyle(BusinessDesign.onPrimaryControl)
-                            .background(BusinessDesign.primaryControl, in: Capsule())
                             .disabled(pin.count != 6)
                         if appLock.biometricsEnabled && appLock.canUseBiometrics {
                             Button {

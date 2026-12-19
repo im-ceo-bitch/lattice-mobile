@@ -3,7 +3,7 @@ import UIKit
 
 /// Chat-only styling for iumrah Business.
 /// iOS 26 uses Apple's native Liquid Glass APIs. Older iOS versions keep a
-/// restrained material fallback without changing any chat/network behavior.
+/// standard controls without changing any chat/network behavior.
 struct BusinessChatGlassContainer<Content: View>: View {
     let spacing: CGFloat?
     let content: () -> Content
@@ -22,80 +22,6 @@ struct BusinessChatGlassContainer<Content: View>: View {
         } else {
             content()
         }
-    }
-}
-
-private struct BusinessChatGlassButtonModifier: ViewModifier {
-    let prominent: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            if prominent {
-                content.buttonStyle(.glassProminent)
-            } else {
-                content.buttonStyle(.glass)
-            }
-        } else {
-            content.buttonStyle(BusinessChatLegacyGlassButtonStyle(prominent: prominent))
-        }
-    }
-}
-
-private struct BusinessChatGlassSurfaceModifier<S: Shape>: ViewModifier {
-    let shape: S
-    let interactive: Bool
-    let tint: Color?
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            let glass = Glass.regular
-                .interactive(interactive)
-                .tint(tint)
-            content.glassEffect(glass, in: shape)
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .overlay {
-                    shape.stroke(Color.white.opacity(0.20), lineWidth: 0.65)
-                }
-        }
-    }
-}
-
-private struct BusinessChatLegacyGlassButtonStyle: ButtonStyle {
-    let prominent: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .background {
-                if prominent {
-                    Capsule().fill(Color.accentColor.opacity(0.94))
-                } else {
-                    Capsule().fill(.ultraThinMaterial)
-                }
-            }
-            .overlay {
-                Capsule().stroke(Color.white.opacity(prominent ? 0.12 : 0.24), lineWidth: 0.65)
-            }
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .opacity(configuration.isPressed ? 0.86 : 1)
-            .animation(.spring(response: 0.22, dampingFraction: 0.80), value: configuration.isPressed)
-    }
-}
-
-extension View {
-    func businessChatGlassButton(prominent: Bool = false) -> some View {
-        modifier(BusinessChatGlassButtonModifier(prominent: prominent))
-    }
-
-    func businessChatGlassSurface<S: Shape>(
-        in shape: S,
-        interactive: Bool = false,
-        tint: Color? = nil
-    ) -> some View {
-        modifier(BusinessChatGlassSurfaceModifier(shape: shape, interactive: interactive, tint: tint))
     }
 }
 

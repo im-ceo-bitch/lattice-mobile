@@ -472,7 +472,7 @@ struct NuiteeHotelsCatalogView: View {
                         // Search by name operates on the already loaded catalogue; only
                         // stay parameters trigger a supplier rate refresh.
                     } label: {
-                        Label(NuiteeCopy.text("Найти отели", "Mehmonxonalarni topish", "Find hotels", settings.language), systemImage: "magnifyingglass")
+                        Text(NuiteeCopy.text("Найти отели", "Mehmonxonalarni topish", "Find hotels", settings.language))
                             .font(.system(size: 16, weight: .bold))
                             .frame(maxWidth: .infinity).frame(height: 54)
                     }

@@ -100,6 +100,7 @@ public struct BusinessConfiguratorSnapshot: Hashable {
 struct BusinessConfiguratorContext {
     let review: (BusinessConfiguratorSnapshot) -> AnyView
     let homeActions: () -> AnyView
+    let showsPackageSearch: Bool
     let onClose: () -> Void
 }
 private struct BusinessConfiguratorContextKey: EnvironmentKey {
@@ -122,8 +123,8 @@ extension EnvironmentValues {
     private let context: BusinessConfiguratorContext
     private let onNotifications: () -> Void
     private let homeRequest: Int
-    public init(review: @escaping (BusinessConfiguratorSnapshot) -> AnyView, homeActions: @escaping () -> AnyView, onNotifications: @escaping () -> Void, homeRequest: Int = 0, onClose: @escaping () -> Void = {}) {
-        context = .init(review: review, homeActions: homeActions, onClose: onClose)
+    public init(review: @escaping (BusinessConfiguratorSnapshot) -> AnyView, homeActions: @escaping () -> AnyView, showsPackageSearch: Bool = true, onNotifications: @escaping () -> Void, homeRequest: Int = 0, onClose: @escaping () -> Void = {}) {
+        context = .init(review: review, homeActions: homeActions, showsPackageSearch: showsPackageSearch, onClose: onClose)
         self.onNotifications = onNotifications
         self.homeRequest = homeRequest
     }

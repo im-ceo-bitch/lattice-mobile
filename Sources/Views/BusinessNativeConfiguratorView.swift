@@ -5,23 +5,40 @@ import IumrahClientConfigurator
 /// drafts, offer amendments and concierge cases retain their original editor.
 @MainActor struct BusinessNativeConfiguratorView: View {
     let owner: String
+    var contact: PilgrimSummary? = nil
     let onClose: () -> Void
     @EnvironmentObject private var navigation: BusinessNavigationStore
+    @State private var mode = 0
     var body: some View {
         IumrahNativeConfigurator(review: { snapshot in
-            AnyView(BusinessNativeConfiguratorReview(owner: owner, snapshot: snapshot))
+            AnyView(BusinessNativeConfiguratorReview(owner: owner, snapshot: snapshot, contact: contact).id(snapshot))
         }, homeActions: {
             AnyView(VStack(alignment: .leading, spacing: 12) {
-                Text("Ручное оформление").font(BusinessDesign.TypeStyle.section)
-                Text("Соберите пакет вручную или продолжите сохранённый черновик.").font(.subheadline).foregroundStyle(.secondary)
-                NavigationLink {
-                UmrahBuilderView(owner: owner, embedded: true)
-            } label: {
-                Label("Черновики и ручное оформление", systemImage: "tray.full")
-                    .frame(maxWidth: .infinity)
-            }.buttonStyle(BusinessActionStyle(primary: false))
-            }.padding(20).businessCard())
-        }, onNotifications: { navigation.navigate(to: .notifications) }, homeRequest: navigation.configuratorRequest, onClose: onClose)
+                BusinessHeaderPills(labels: ["Пакет", "Группа", "Вручную"], selected: mode) { mode = $0 }
+                if let contact {
+                    Text(contact.displayName + " · " + contact.id).font(.headline).privacySensitive()
+                    Text(mode == 0 ? "Контакт заполнится при оформлении." : "Подтвердите выбор клиента при добавлении.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if mode == 1 {
+                    Text("Выберите сохранённый выезд и добавьте одного или нескольких паломников. Места не удерживаются.")
+                        .foregroundStyle(.secondary)
+                    NavigationLink {
+                        DepartureChooser(owner: owner, contact: contact)
+                    } label: {
+                        Text("Выбрать группу")
+                    }.buttonStyle(BusinessActionStyle())
+                } else if mode == 2 {
+                    Text("Соберите пакет вручную или продолжите сохранённый черновик.")
+                        .foregroundStyle(.secondary)
+                    NavigationLink {
+                        UmrahBuilderView(owner: owner, embedded: true, suggestedContact: contact)
+                    } label: {
+                        Text("Открыть ручной расчёт")
+                    }.buttonStyle(BusinessActionStyle())
+                }
+            })
+        }, showsPackageSearch: mode == 0, onNotifications: { navigation.navigate(to: .notifications) }, homeRequest: navigation.configuratorRequest, onClose: onClose)
         .id(owner)
     }
 }
@@ -87,8 +104,11 @@ extension UmrahPackageDraft {
     @State private var message: String?
     private struct Checkout: Identifiable { let id = UUID(); let draft: UmrahPackageDraft; let offer: Bool }
     @State private var checkout: Checkout?
-    init(owner: String, snapshot: BusinessConfiguratorSnapshot) {
-        self.owner = owner; self.snapshot = snapshot; _draft = State(initialValue: UmrahPackageDraft(client: snapshot))
+    init(owner: String, snapshot: BusinessConfiguratorSnapshot, contact: PilgrimSummary? = nil) {
+        self.owner = owner; self.snapshot = snapshot
+        var initial = UmrahPackageDraft(client: snapshot)
+        if let contact { initial.applyCRMContact(contact) }
+        _draft = State(initialValue: initial)
     }
     private var issue: String? {
         snapshot.unsupported.first ?? (0..<5).compactMap { draft.builderIssue(at: $0) }.first
@@ -112,7 +132,7 @@ extension UmrahPackageDraft {
                 Text("На человека: " + (total / Double(max(1, draft.travelers))).formatted(.currency(code: "USD"))).font(.subheadline)
             } else { Text("Укажите корректные суммы").font(.headline) }
             Text("Исходные публичные цены: " + snapshot.originalTotal.formatted(.currency(code: "USD")) + ". Это не подтверждённая себестоимость поставщиков.").font(.caption).foregroundStyle(.secondary)
-            Button { expanded = true } label: { Label("Внутренний расчёт", systemImage: "slider.horizontal.3") }.buttonStyle(BusinessActionStyle(primary: false))
+            Button { expanded = true } label: { Text("Внутренний расчёт") }.buttonStyle(BusinessActionStyle(primary: false))
             .sheet(isPresented: $expanded) {
                 NavigationStack { ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
@@ -140,8 +160,8 @@ extension UmrahPackageDraft {
             Menu {
                 Button("Для предложения") { save(offer: true) }
                 Button("Для бронирования") { save(offer: false) }
-            } label: { Label("Сохранить пакет", systemImage: "bookmark").frame(maxWidth: .infinity) }
-                .buttonStyle(BusinessActionStyle(primary: false)).disabled(!ready)
+            } label: { Text("Сохранить пакет").frame(maxWidth: .infinity) }
+                .menuIndicator(.hidden).buttonStyle(BusinessActionStyle(primary: false)).disabled(!ready)
             Button("Создать предложение") { open(offer: true) }.buttonStyle(BusinessActionStyle(primary: false)).disabled(!ready)
             Button("Создать бронирование") { open(offer: false) }.buttonStyle(BusinessActionStyle()).disabled(!ready)
             if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
@@ -150,19 +170,23 @@ extension UmrahPackageDraft {
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .businessCard()
         .onChange(of: draft) { _, _ in verified = false; message = nil }
-        .sheet(item: $checkout) { item in
+        .fullScreenCover(item: $checkout) { item in
             NavigationStack {
                 UmrahBuilderView(owner: owner, initial: item.draft, preferOffer: item.offer, pushed: false, startAtCheckout: true)
             }
         }
     }
     private func prepared(offer: Bool) -> UmrahPackageDraft {
-        var d = draft; d.builderStage = 5; d.builderFinishAsOffer = offer; return d
+        var d = draft; d.builderStage = 5; d.builderFinishAsOffer = offer
+        if offer { d.clientName = ""; d.lastName = nil; d.phone = ""; d.email = nil; d.telegram = ""; d.sendEmail = false }
+        return d
     }
     private func save(offer: Bool) {
         guard ready else { return }
         let store = UmrahDraftStore(owner: owner)
-        message = store.saveIndependentSnapshot(prepared(offer: offer)) ? "Пакет сохранён в черновиках." : (store.storageError ?? "Не удалось сохранить пакет.")
+        var snapshot = prepared(offer: offer)
+        snapshot.clientName = ""; snapshot.lastName = nil; snapshot.phone = ""; snapshot.email = nil; snapshot.telegram = ""; snapshot.sendEmail = false
+        message = store.saveIndependentSnapshot(snapshot) ? "Пакет сохранён в черновиках." : (store.storageError ?? "Не удалось сохранить пакет.")
     }
     private func open(offer: Bool) {
         guard ready else { return }

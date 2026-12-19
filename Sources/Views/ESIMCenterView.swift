@@ -178,7 +178,7 @@ struct ESIMCenterView: View {
                 Image(systemName: "creditcard.and.123")
                     .font(.title2.weight(.semibold))
                     .frame(width: 48, height: 48)
-                    .businessGlass(in: Circle())
+                    .background(BusinessDesign.secondarySurface, in: Circle())
             }
 
             Text("Покупки через API списываются с баланса eSIM Access. Visa не хранится в iumrah Business: карту и Auto-Recharge безопаснее привязать в кабинете eSIM Access через Stripe.")
@@ -189,13 +189,13 @@ struct ESIMCenterView: View {
             Button {
                 if let url = URL(string: "https://console.esimaccess.com") { openURL(url) }
             } label: {
-                Label("Пополнить баланс", systemImage: "arrow.up.right.square")
+                Text("Пополнить баланс")
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .frame(height: 46)
             }
             .buttonStyle(.plain)
-            .businessGlass(in: Capsule())
+            .background(Color.secondary.opacity(0.10), in: Capsule())
         }
         .padding(18)
         .businessCard(radius: 28)
@@ -239,17 +239,12 @@ struct ESIMCenterView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 7) {
-                    Text(country.flag)
-                    Text(country.code)
-                        .fontWeight(.semibold)
-                    Image(systemName: "chevron.down")
-                        .font(.caption.bold())
-                }
-                .padding(.horizontal, 13)
-                .frame(height: 40)
-                .businessGlass(in: Capsule())
-            }
+                Text(country.code)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 13)
+                    .frame(minHeight: 44)
+                    .background(BusinessDesign.secondarySurface, in: Capsule())
+            }.menuIndicator(.hidden).accessibilityLabel("Страна · " + country.name)
         }
         .padding(.top, 2)
 
@@ -494,7 +489,7 @@ private struct ESIMInventoryCard: View {
                 HStack(spacing: 9) {
                     if profile.isProvisioned {
                         Button(action: onAssign) {
-                            Label("Назначить поездке", systemImage: "person.crop.circle.badge.checkmark")
+                            Text("Назначить поездке")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(BusinessActionStyle(primary: true))
@@ -505,7 +500,7 @@ private struct ESIMInventoryCard: View {
                             .frame(width: 40, height: 40)
                     }
                     .buttonStyle(.plain)
-                    .businessGlass(in: Circle())
+                    .background(BusinessDesign.secondarySurface, in: Circle())
                 }
             }
         }
@@ -628,7 +623,7 @@ private struct ESIMPurchaseSheet: View {
                 Task { await buy() }
             } label: {
                 if buying {
-                    ProgressView().tint(.white)
+                    Text("Покупаем…").font(.headline)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
                 } else {
@@ -691,7 +686,7 @@ private struct ESIMPurchaseSheet: View {
                 Button {
                     assignmentTarget = profile
                 } label: {
-                    Label("Назначить поездке", systemImage: "person.crop.circle.badge.checkmark")
+                    Text("Назначить поездке")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
@@ -702,11 +697,11 @@ private struct ESIMPurchaseSheet: View {
                 Button {
                     Task { await refreshProfile(profile) }
                 } label: {
-                    if refreshing { ProgressView().frame(maxWidth: .infinity).frame(height: 48) }
-                    else { Label("Получить данные eSIM", systemImage: "arrow.clockwise").frame(maxWidth: .infinity).frame(height: 48) }
+                    if refreshing { Text("Загрузка…").frame(maxWidth: .infinity).frame(height: 48) }
+                    else { Text("Получить данные eSIM").frame(maxWidth: .infinity).frame(height: 48) }
                 }
                 .buttonStyle(.plain)
-                .businessGlass(in: Capsule())
+                .background(Color.secondary.opacity(0.10), in: Capsule())
                 .disabled(refreshing)
             }
         }

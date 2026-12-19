@@ -42,7 +42,7 @@ class Redesign02(unittest.TestCase):
     def test_booking_and_itinerary(self):
         booking = src('Sources/Views/BookingDetailView.swift')
         self.assertIn('Управление бронированием', booking)
-        self.assertIn('.businessGlass(in: Capsule(), interactive: true)', booking)
+        self.assertIn('BusinessHeaderPills(labels: ["Обзор", "Поездка", "Документы", "Финансы"]', booking)
         self.assertIn('BookingCheckoutAdminCard', booking)
         itinerary = src('Sources/Views/BookingItineraryEditor.swift')
         self.assertIn('.sheet(item: $draft)', itinerary)

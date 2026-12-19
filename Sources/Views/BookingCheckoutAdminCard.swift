@@ -194,7 +194,7 @@ struct BookingCheckoutAdminCard: View {
                         Text("Отклонить чек").tag("rejected")
                     }
                     if reviewDecision == "approved" {
-                        TextField("Фактически получено, USD", text: $reviewAmount).keyboardType(.decimalPad)
+                        TextField("Фактически получено, USD", text: $reviewAmount).keyboardType(.decimalPad).businessInputSurface()
                         Text("Укажите эквивалент поступления в USD. Не подтверждайте чек, пока деньги не поступили.").font(.caption)
                     }
                     TextField(reviewDecision == "rejected" ? "Причина отклонения" : "Примечание", text: $reviewReason, axis: .vertical)
@@ -236,8 +236,8 @@ struct BookingCheckoutAdminCard: View {
                     BusinessDocumentQuickLook(url: file.url)
                     VStack(alignment: .leading, spacing: 8) {
                         Text(file.title).font(.headline)
-                        TextField("Название для клиента", text: $documentTitle).textFieldStyle(.roundedBorder)
-                        TextField(documentReferenceTitle, text: $documentReference).textFieldStyle(.roundedBorder)
+                        TextField("Название для клиента", text: $documentTitle).businessInputSurface()
+                        TextField(documentReferenceTitle, text: $documentReference).businessInputSurface()
                         if let items = checkout?.documentRequirements {
                             DisclosureGroup("Позиции файла · \(documentSlots.count)") {
                                 ForEach(items.filter { $0.kind == documentKind }) { item in
@@ -474,10 +474,7 @@ struct BookingCheckoutAdminCard: View {
                 Task { await savePayment() }
             } label: {
                 HStack {
-                    if saving { ProgressView().tint(BusinessDesign.onPrimaryControl) }
-                    Image(systemName: "checkmark")
-                    Text("Сохранить реквизиты")
-                    Spacer()
+                    Text(saving ? "Сохраняем…" : "Сохранить реквизиты")
                 }
                 .font(.headline)
                 .foregroundStyle(BusinessDesign.onPrimaryControl)
@@ -547,7 +544,7 @@ struct BookingCheckoutAdminCard: View {
                 paymentField(title: "Название для клиента", text: $documentTitle, icon: "text.alignleft", field: .documentTitle)
                 paymentField(title: documentReferenceTitle, text: $documentReference, icon: "number", field: .documentReference)
                 Button { showDocumentImporter = true } label: {
-                    Label("Выбрать и проверить PDF или фото", systemImage: "doc.badge.plus")
+                    Text("Выбрать и проверить PDF или фото")
                         .font(.headline).foregroundStyle(BusinessDesign.onPrimaryControl).frame(maxWidth: .infinity).frame(minHeight: 52)
                         .background(BusinessDesign.primaryControl, in: Capsule())
                 }.buttonStyle(.plain).disabled(saving || (!selected.isEmpty && documentSlots.isEmpty))
@@ -670,8 +667,7 @@ struct BookingCheckoutAdminCard: View {
                     .submitLabel(.done)
                     .onSubmit { paymentFocus = nil }
             }
-            .padding(.horizontal, 13).frame(height: 48)
-            .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .businessInputSurface()
         }
     }
 
