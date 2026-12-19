@@ -1,0 +1,114 @@
+name: Cleanup Business
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: business-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify and stage client-only changes
+        shell: python
+        run: |
+          import hashlib,json,os,subprocess,sys,tempfile
+          from pathlib import Path
+          payload=Path("business-cleanup-v1/plan.json")
+          if not payload.is_file() or payload.is_symlink() or payload.parent.is_symlink():
+              sys.exit("First upload iumrah-business-update.zip and wait for Apply iumrah Business ZIP update.")
+          data=payload.read_bytes()
+          if hashlib.sha256(data).hexdigest()!="1baf3fef02a602eb86b573e9ca33bb1b61189872d6cae7de87532a2773a12291":
+              sys.exit("Unexpected cleanup plan. Upload the matching ZIP.")
+          plan=json.loads(data)
+          plan[str(payload)]=[[hashlib.sha256(data).hexdigest()],None]
+          def git(*args,at=None,body=None):
+              return subprocess.run(['git',*args],cwd=at,input=body,stdout=subprocess.PIPE,check=True).stdout
+          def require(ok,detail):
+              if not ok:raise SystemExit(detail)
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def run():
+              os.chdir(os.fsdecode(git('rev-parse','--show-toplevel').rstrip(b'\n')))
+              require(Path('Sources/Core/AppConfig.swift').is_file() and Path('project.yml').is_file(),'Wrong repository')
+              require(not git('status','--porcelain','--untracked-files=no'),'Commit or stash tracked edits first')
+              tracked=set(os.fsdecode(git('ls-files','-z')).split('\0'))
+              for name in tracked:
+                  if name.startswith(('Backend/','INSTALL_UNIFIED_BACKEND/')) and name not in plan:
+                      raise SystemExit('Unexpected server file: '+name)
+              obsolete=sorted(p for p in tracked if p.startswith(".github/workflows/") and p in plan)
+              if obsolete:
+                  sys.exit("Remove these two legacy workflows on GitHub first, then start a NEW run on main: "+", ".join(obsolete))
+              work={}
+              for name,(expected,value) in plan.items():
+                  p=Path(name)
+                  require(not p.is_absolute() and '..' not in p.parts and not any(d.is_symlink() for d in [p,*p.parents]),'Unsafe path '+name)
+                  if name not in tracked:
+                      if p.exists():raise SystemExit('Untracked cleanup target: '+name)
+                      if expected or value is None:continue
+                  else:
+                      data=p.read_bytes()
+                      if value is not None and data==value.encode():continue
+                      require(sha(data) in expected,'Changed file, stopping before cleanup: '+name)
+                  work[name]=value
+              for d in ('Backend','INSTALL_UNIFIED_BACKEND'):
+                  for f in Path(d).rglob('*'):
+                      require(not f.is_symlink() and (f.is_dir() or str(f) in work),'Extra local file: '+str(f))
+              if not work:
+                  print('Already clean')
+                  return
+              head=git('rev-parse','HEAD').strip().decode()
+              with tempfile.TemporaryDirectory() as d:
+                  git('init','-q',at=d)
+                  for name in work:
+                      if name in tracked:
+                          p=Path(d,name)
+                          p.parent.mkdir(parents=True,exist_ok=True)
+                          p.write_bytes(Path(name).read_bytes())
+                          p.chmod(Path(name).stat().st_mode & 0o777)
+                  git('add','-f','.',at=d)
+                  tree=git('write-tree',at=d).strip().decode()
+                  for name,v in work.items():
+                      p=Path(d,name)
+                      if v is None:p.unlink()
+                      else:
+                          p.parent.mkdir(parents=True,exist_ok=True)
+                          p.write_bytes(v.encode())
+                  git('add','-f','-A','.',at=d)
+                  patch=git('diff','--cached','--binary','--full-index','--no-renames',tree,'--',at=d)
+              git('apply','--whitespace=nowarn','--check','--index','-',body=patch)
+              print('Deletions:',sum(v is None for v in work.values()),'Client maintenance:',sum(v is not None for v in work.values()))
+              require(git('rev-parse','HEAD').strip().decode()==head and not git('status','--porcelain','--untracked-files=no'),'Checkout changed')
+              git('apply','--whitespace=nowarn','--index','-',body=patch)
+              try:
+                  git('apply','--whitespace=nowarn','--reverse','--check','--index','-',body=patch)
+                  require(set(os.fsdecode(git('diff','--cached','--no-renames','--name-only','-z')).rstrip('\0').split('\0'))==set(work),'Unexpected diff')
+                  for name,v in work.items():
+                      p=Path(name)
+                      require((not p.exists()) if v is None else p.read_bytes()==v.encode(),'Verification failed '+name)
+              except BaseException:
+                  git('apply','--whitespace=nowarn','--reverse','--index','-',body=patch)
+                  raise
+              print('Cleanup staged and reverse patch checked.')
+          if __name__=='__main__':run()
+
+      - name: Verify the client and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/verify_root_identity.py
+          python3 -B -m unittest discover -s Tests/Architecture -p 'test_mobile_boundary.py'
+          git diff --cached --stat | tail -1
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Remove legacy server files from Business [skip ci]"
+          git push origin HEAD:refs/heads/main
+          echo "Cleanup commit: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
