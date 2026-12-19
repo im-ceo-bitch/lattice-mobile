@@ -1,2 +1,0 @@
--- Deprecated migration filename kept intentionally empty.
--- The itinerary schema is applied by 0014_booking_itinerary.sql.

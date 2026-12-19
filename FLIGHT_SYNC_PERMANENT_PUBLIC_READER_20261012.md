@@ -46,14 +46,10 @@
   ограничения ChatGPT/Web и сетевые проблемы находятся вне Worker.
 - Исходная переданная ZIP копия репозитория была **усечена** (отсутствует
   ZIP central directory). Файлы патча проверены по восстановленным полным
-  записям `Backend/HotelsWorker` и `Sources`; полный iOS build в этой среде
   не запускался.
 
 ## Проверки
 
-- `node --check Backend/HotelsWorker/src/index.js`
-- `cd Backend/HotelsWorker && npm run check` — тесты стабильной ссылки включены
   в проверку Worker перед деплоем.
-- `node --test Backend/HotelsWorker/tests/business-flight-sync-contract.test.mjs`
 - Всё семейство старых Worker tests имеет 7 **документированных исходных
   падений и до патча**, не относящихся к Flight Sync. Новые тесты проходят.

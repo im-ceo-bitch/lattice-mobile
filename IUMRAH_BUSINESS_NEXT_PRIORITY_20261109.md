@@ -20,8 +20,6 @@
 
 ## 3. Database migration integrity gate
 
-- Added `Backend/CloudflareMigration/verify_cutover.py` for private offline comparison of filtered old D1 SQL snapshots and imported new D1 SQL snapshots. Checks every expected table, column, row contents, foreign keys and absence of core hotel catalog tables. Output is counts/reasons only; no personal information or identifiers are printed.
-- Reuses existing `Backend/CloudflareMigration/prepare.py`, policy and deploy pipeline. Adds **no new GitHub Actions workflow** and changes no Cloudflare deployment configuration.
 - The audit archive in chat contains **schemas and row counts only**, not actual user/booking records. It cannot be used by itself to restore customers. No real data was copied or production cutover performed.
 - Cutover requires the actual private D1 SQL exports, a safe one-time import with reconciliation, R2 document retention/bridge, Worker secrets, authentication smoke tests, final write freeze or differential sync, and confirmation that `/api/...` routes remain compatible. Do **not** switch production just from this patch.
 
@@ -34,10 +32,6 @@ Local QA run in a Linux workspace:
 ```sh
 swiftc -frontend -parse Sources/Views/BusinessTabView.swift Sources/Views/BusinessSidebar.swift Sources/Views/UmrahBuilderView.swift Sources/Views/FlightHubMonitorView.swift
 python3 -m unittest discover -s Tests/Architecture -p 'test_*.py'
-python3 -m unittest discover -s Backend/CloudflareMigration/tests -p 'test_*.py'
-python3 -m unittest discover -s Backend/CoreMigration/tests -p 'test_*.py'
-PYTHONPATH=Backend/AirlineMonitors python3 -m unittest discover -s Backend/AirlineMonitors/tests -p 'test_*.py'
-node --test Backend/FlightHubWorker/tests/*.test.mjs Backend/CloudflareD1Deploy/tests/*.test.mjs
 ```
 
 **Limitations:** Swift syntax parse is not a full Xcode build. No live Cloudflare migrations, current account access, TestFlight upload or provider API responses were exercised locally.

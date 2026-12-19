@@ -13,7 +13,6 @@ Cumulative patch against lattice-mobile-main 2.zip (2fc09ed552f4fe724c0018812b17
 ## Checks run
 - `swiftc -frontend -parse $(find Sources -name '*.swift')` — passed all Swift syntax.
 - `python Tests/run_umrah_draft_tests.py` — passed production draft behavioral, pricing and preview checks.
-- `node --test Backend/IumrahBackend/tests/business-configurator-v2.test.mjs Backend/IumrahBackend/tests/concierge.test.mjs Backend/IumrahBackend/tests/telegram-care.test.mjs` — 12 passed.
 - No Apple SDK / Xcode simulator available: SwiftUI type checking, iPhone/iPad/Catalyst build, signing and live network/visual UI verification remain required. The client iOS repository was not supplied in this turn, so no exact visual parity claim. This is a substantial partial implementation, not a finished production release.
 
 ## Acceptance checklist on TestFlight

@@ -6,13 +6,11 @@ class KelvinThreadsTests(unittest.TestCase):
     def test_thread_navigation_and_context(self):
         view=(ROOT/'Sources/Views/KelvinView.swift').read_text()
         api=(ROOT/'Sources/Networking/APIClient+Kelvin.swift').read_text()
-        backend=(ROOT/'Backend/HotelsWorker/src/kelvin.js').read_text()
         self.assertIn('ForEach(threadList.filter',view)
         self.assertNotIn('ForEach(Array(turns.reversed()))',view)
         self.assertIn('selectThread(UUID().uuidString)',view)
         self.assertIn('threadId: thread',view)
         self.assertIn('"threadId": thread',api)
-        self.assertIn('WHERE owner=? AND thread_id=? AND seq<?',backend)
     def test_no_geometry_scroll_feedback_or_global_clip(self):
         view=(ROOT/'Sources/Views/KelvinView.swift').read_text()
         self.assertNotIn('}.clipped()',view)

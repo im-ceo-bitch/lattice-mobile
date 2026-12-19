@@ -23,7 +23,6 @@
 
 ## Валидация в локальной среде
 
-- `node --test tests/*.test.mjs`: 139 passed / 0 failed. Новый сценарий проверяет auth, стоимость, срок, просмотр, push-вызовы, версию, idempotency, конкурентное принятие клиентом и менеджером, отзыв, прямое бронирование, ротацию ссылки и синтаксис JS веб-страницы.
 - `python Tests/run_umrah_draft_tests.py`: passed.
 - `swiftc -frontend -parse` для всех Sources/*.swift: passed. Это проверка синтаксиса, НЕ Xcode build и НЕ визуальный тест.
 - Живой Cloudflare D1, APNs, Resend, iPhone/Xcode и реальные браузерные сценарии не проверялись. Перед применением сохранить резервную копию базы и проверить TestFlight.

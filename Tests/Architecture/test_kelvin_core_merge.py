@@ -18,9 +18,3 @@ class KelvinCoreMerge(unittest.TestCase):
             self.assertIn('func '+method,api)
         self.assertIn('.sheet(isPresented: $showInsights)',source)
         self.assertIn('showMemory = false; showInsights = false',source)
-    def test_provider_route_and_protocol_coexist(self):
-        route=(ROOT/'Backend/HotelsWorker/src/kelvin.js').read_text()
-        for path in ['/speech','/turn','/records','/insights','/diagnostics','/autonomy','/care']:
-            self.assertIn("path==='"+path+"'",route)
-        workflow=(ROOT/'.github/workflows/deploy-iumrah-backend.yml').read_text()
-        self.assertIn('KELVIN_GEMINI_API_KEY: ${{ secrets.KELVIN_GEMINI_API_KEY }}',workflow)

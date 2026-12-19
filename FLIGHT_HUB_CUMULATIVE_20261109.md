@@ -16,10 +16,7 @@
 ## Как установить
 
 1. Загрузить `iumrah-business-flight-catalog-bots-cumulative-20261109.zip` в корень `main`. Существующий `.github/workflows/apply-zip.yml` автоматически распакует файлы.
-2. **Разовая операция для включения расписания:** заменить СУЩЕСТВУЮЩИЙ `.github/workflows/provision-flight-hub.yml` содержимым `Backend/FlightHubWorker/github-workflow-template/provision-flight-hub.yml` из распакованного архива. Это **тот же workflow**, а не новый. Текущий `apply-zip.yml` намеренно пропускает `.github/workflows/`, поэтому одним ZIP сделать эту замену невозможно. Не обходить эту защиту.
-3. В GitHub Actions открыть `Provision new Cloudflare Flight Hub (manual)` → `Run workflow` → `action=deploy`. Используются существующие `NEW_CLOUDFLARE_ACCOUNT_ID` и `NEW_CLOUDFLARE_API_TOKEN`; вручную новые BOT/ADMIN Secrets **не нужны**, они выводятся из двух защищённых деплойных Secrets на CI. Дополнительные ключи Ignav/AeroDataBox **необязательны**, пока соответствующий источник ещё не интегрирован.
 4. После deploy взять из лога `Flight Hub URL ...workers.dev`. В Business открыть **Авиабилеты → Мониторинг → Подключение авиационной D1** и вставить этот **публичный URL, без токена**; нажать «Проверить подключение».
-5. Если каталог пуст: вручную запустить `action=seed` в том же workflow. Это работает при доступных **старых** Secrets `OLD_CLOUDFLARE_ACCOUNT_ID` и `OLD_CLOUDFLARE_API_TOKEN`, или при сохранённых `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN`, которые всё ещё относятся к старому аккаунту. Если старые credentials перезаписаны, восстановить *только старый read-only* доступ до seed. Этот шаг не извлекает отели и не копирует старые цены.
 6. Запустить `action=monitor` для проверки всех трёх сайтов. По расписанию запускаются два раза в день (08:00 и 20:00 Ташкент), до 20 старых рейсов на авиакомпанию за запуск. Ошибки сохраняются как артефакты Actions с экраном сайта.
 7. Проверить TestFlight: фильтры, каталог, изменения цены, отсутствие дубликатов и надписи о непроверенных тарифах.
 

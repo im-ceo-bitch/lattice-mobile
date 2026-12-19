@@ -18,10 +18,9 @@ check('TARGETED_DEVICE_FAMILY: "1,2"' in project, 'iPhone+iPad target missing')
 check('DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO' in project, 'Unexpected Catalyst ID derivation')
 check('DEVELOPMENT_TEAM: ""' in project, 'Hardcoded Apple team detected')
 check('com.iumrah.root.device-security' in (root/'Sources/Core/BusinessSessionSecurity.swift').read_text(), 'Keychain service old')
-server = (root/'Backend/HotelsWorker/src/index.js').read_text()
-check("const BUSINESS_APP_BUNDLE_ID = 'com.iumrah.root'" in server, 'Backend APNs topic is old')
-check('VALUES (?, ?, ?, ?, 1, ?, ?, NULL, ?)' in server, 'Backend device registration topic hardcoded')
-check('com.iumrah.app' in server, 'Client app topic unexpectedly removed')
+# APNs provider routing belongs to Kepler. Check the local target and entitlements.
+check('PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.root.clientconfigurator' in project, 'Client configurator ID mismatch')
+check((root/'Resources/iumrah-notification.wav').is_file(), 'Business sound missing')
 for name in ('iumrahBusiness.entitlements', 'iumrahBusinessMac.entitlements'):
     with (root/'Resources'/name).open('rb') as f: ent = plistlib.load(f)
     key = 'com.apple.developer.aps-environment' if 'Mac' in name else 'aps-environment'

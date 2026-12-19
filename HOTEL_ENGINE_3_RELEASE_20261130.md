@@ -14,7 +14,6 @@
 - Canonical English tariff request avoids translation delay; provider room/rate text may remain original if no static localized metadata is available. Full offer data is not persisted on the client.
 
 ## Server
-- Active source is Backend/IumrahBackend/package-engine/src/nuitee-hotels.ts (imported by unified Worker). Old duplicate adapter deliberately untouched.
 - Complete existing D1 city snapshots return without waiting for the supplier; scheduled refresh still owns metadata updates. Cold catalogue requires provider response. Full room cache timestamp retained; exact hotel/date/children echoed. Positive rate TTL five minutes, explicitly confirmed empty 60s; ambiguous empty never cached as sold-out. Legacy routes retained.
 - Atomic D1 room-search lease (existing cache table, no destructive schema migration): cap 4 full room searches, max 3 catalogue searches; exclusive exact-stay lease, owner-safe release, 75s expiry. Limit applies to full-room endpoint, not all legacy or prebook calls. Duplicate cross-isolate new-client requests may receive busy; no second supplier call while lease held. Existing provider 429 shared cooldown preserved; not a new complete multi-failure circuit breaker.
 - 45s supplier network timeout for rates; existing scheduled catalog refresh and booking verification remain. No production API credentials used.

@@ -1,5 +1,16 @@
-# iumrah Business — cumulative Cloudflare update
+# iumrah Business
 
-Upload this archive at the root of Business repository as **iumrah-business-update.zip**.
-The repository .github/workflows/apply-zip.yml uses `iumrah-business-*.zip`.
-See `SETUP_TWO_SECRETS.md` for current instructions. Older stage-2 instructions are superseded.
+Клиент для iPhone, iPad и Mac Catalyst. Проект генерируется через XcodeGen из project.yml.
+Исходники основного приложения находятся в Sources, конфигуратора в ClientConfigurator.
+Серверная разработка ведётся в kepler-backend, платежи в kepler-payments.
+Публичные адреса задаются в Resources/EndpointConfig.json и Sources/Core/AppConfig.swift.
+Исторические заметки о релизах не определяют текущую конфигурацию.
+
+## Локальные проверки
+
+```sh
+python3 -B scripts/verify_root_identity.py
+python3 -B -m unittest discover -s Tests/Architecture
+```
+
+Для релиза используется ios-root-testflight.yml. Материалы подписи хранятся отдельно.

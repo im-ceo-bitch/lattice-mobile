@@ -4,7 +4,6 @@ Patch only. Uses existing `Deploy iumrah backend` manual GitHub Actions workflow
 
 ## Server
 - `INTELLIGENCE_*` schema is checked once per Worker isolate and repaired idempotently if the dedicated tables were missed by D1 migration. Existing business tables, bookings, devices and credentials are never dropped or rewritten.
-- Authenticated `GET /api/admin/hotels/intelligence/status` (superadmin only) reports presence of HOTELS_DB schema and `GEMINI_API_KEY`, never the secret or private session data.
 - Unhandled analytics errors are distinguished from hotel errors with `INTELLIGENCE_BACKEND_FAILURE` and a log correlation ID.
 - Gemini chat now exposes a safe provider HTTP status code such as `GEMINI_HTTP_400`, `GEMINI_HTTP_403`, or `GEMINI_HTTP_429`, instead of hiding the cause behind `GEMINI_UNAVAILABLE`.
 

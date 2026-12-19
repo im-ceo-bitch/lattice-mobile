@@ -1,5 +1,0 @@
-node_modules/
-.wrangler/
-wrangler.toml
-wrangler.generated.toml
-.env*

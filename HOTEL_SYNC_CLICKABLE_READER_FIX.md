@@ -2,9 +2,6 @@
 
 ## Changed files
 
-- `Backend/HotelsWorker/src/index.js`
-- `Backend/HotelsWorker/tests/business-hotel-sync-runtime.test.mjs`
-- `Backend/HotelsWorker/tests/price-monitor-chatgpt-bridge-contract.test.mjs`
 - `HOTEL_CHATGPT_SYNC.md`
 
 ## Deployment

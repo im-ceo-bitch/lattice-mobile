@@ -2,7 +2,6 @@
 
 ## Safe installation
 
-Upload `iumrah-business-update.zip` to the **root** of the current `lattice-mobile` repository and let its existing `.github/workflows/apply-zip.yml` extract the overlay. The ZIP contains only changed and added paths, is **not** a replacement repository, and does **not** touch `.github/workflows/deploy-iumrah-backend.yml` or other workflows. The next normal existing unified-backend deploy runs a fail-closed additive FLIGHTS_DB migration step before publishing the Worker. It must be reviewed/backed up before applying to production; no remote D1 writes or Worker deployment are performed while generating this ZIP.
 
 The migration step checks the rendered D1 binding is named `FLIGHTS_DB` and points to `iumrah-flights`, then applies files `0001`, `0002`, `0003`, `0004`, `0005`, `0006` in order. `0003` repairs the monitoring dispatch table. `0005` adds bundle offers and histories, cached source metadata, bot-check audits, a deduplicating APNs outbox lease table, and source search accounting. New schema tables use `IF NOT EXISTS`; `0006` idempotently replaces only the automatic direct-route trigger so intermediate connecting segments cannot generate bogus standalone Uzbekistan–Saudi results; historical flight identifiers, existing offers, booking numbers, user records, and analytic tables remain untouched. Existing V2 backfill inserts missing rows only. No expired flight or price history is cascaded away during scheduled maintenance.
 
@@ -30,7 +29,6 @@ The **existing** GitHub Actions scheduler invokes `python -m monitor.cli --provi
 A standalone operator script supports budget-controlled rotation without adding Actions or Workers:
 
 ```bash
-cd Backend/FlightHubWorker
 node scripts/mass-search-ignav.mjs --max-searches 60 --days 30
 ```
 
@@ -45,7 +43,6 @@ The existing iumrah Business app push delegate processes `flight_price_changed` 
 Run from the repo root:
 
 ```bash
-cd Backend/IumrahBackend && npm run check
 cd ../AirlineMonitors && python -m unittest discover -s tests -v
 ```
 

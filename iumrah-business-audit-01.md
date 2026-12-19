@@ -82,9 +82,6 @@
 ```bash
 python3 -B -m unittest discover -s Tests/Architecture
 bash Tests/verify_foundation_01.sh
-cd Backend/IumrahBackend
-node --test --test-name-pattern='^(staff |wrong staff )' tests/core-runtime.test.mjs
-node --test tests/staff-recovery.test.mjs
 ```
 
 Python проверяет структуру исходников. Node использует локальные фикстуры встроенного сервера. Скрипт macOS проверяет модель черновика, генерирует временный проект через XcodeGen и собирает Simulator и Mac Catalyst без подписи. Синтаксис bash проверен. В этой среде запуск прервался на отсутствии xcrun. Swift, Xcode, реальные устройства, TestFlight и действующие API не проверены.

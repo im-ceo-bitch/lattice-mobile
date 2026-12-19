@@ -9,7 +9,6 @@ This is an **additive ZIP overlay** for the existing `lattice-mobile` repository
 3. **Aviasales Data API:** separate authenticated cached discovery ingestion and optional provider sync. Stale/partial route hints are never promoted to flight offers, source currency/price provenance is explicit, no imaginary second segment is produced. Verified first-segment identity can link a cached hint to an unambiguous existing connecting itinerary to avoid display duplication.
 4. **Airline monitors:** existing Centrum / Uzbekistan Airways / Flynas Playwright implementation now paginates task batches until inventory or run safety cap is reached. It logs attempted checks and does not write zero fares for CAPTCHA, empty results, changed selectors or site failures. Existing cron continues at 03:00 and 15:00 UTC = 08:00/20:00 Tashkent.
 5. **Business price history and push:** D1 price-change outbox, idempotency fingerprint, delivery lease and retry metadata. Reuses `sendStaffPush` and existing `business_push_devices`/APNs infrastructure. iOS Business has a price chart, history list, monitor attempts and deep-link routing by `flightKey` from push. For genuine APNs delivery, real device registration, APNs credentials/entitlement and production push testing are still required.
-6. **Deployment:** `Backend/IumrahBackend/package.json` existing `npm run deploy` now applies additive FLIGHTS_DB migrations before the unchanged `wrangler deploy` command. Migration failure aborts deployment (fail-closed). No changes to `.github/workflows/deploy-iumrah-backend.yml`.
 
 ## Important operating constraints
 
@@ -35,11 +34,6 @@ This is an **additive ZIP overlay** for the existing `lattice-mobile` repository
 
 ## Verification performed here (local only)
 
-- `cd Backend/IumrahBackend && npm run check` — succeeds, includes FlightHubWorker tests (36/36).
-- `cd Backend/IumrahBackend && npm test` — succeeds (27/27).
-- `cd Backend/AirlineMonitors && python -m unittest discover -s tests -v` — succeeds (5/5).
-- `node Backend/FlightHubWorker/scripts/mass-search-ignav.mjs --max-searches 3 --days 1` — dry-run prints routes without calling Ignav.
-- Verify actual deployment with existing GitHub Actions `deploy-iumrah-backend.yml`; do not manually apply the Fly Hub SQL against the HOTELS_DB or BOOKINGS_DB binding.
 
 ## Post-deployment acceptance checks
 
