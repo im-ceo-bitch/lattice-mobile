@@ -120,7 +120,7 @@ struct KeplerOrganizations {
         case 200: return try JSONDecoder().decode(T.self, from: data)
         case 401: throw Fault.login
         case 403: throw Fault.denied
-        case 400, 413: throw Fault.invalid
+        case 400, 413, 422: throw Fault.invalid
         case 409: throw Fault.conflict
         case 429: throw Fault.limited
         default: throw Fault.unavailable
@@ -138,6 +138,64 @@ struct KeplerOrganizations {
               item.version > after, id == nil || item.id == id, role == nil || item.role == role,
               path.last == "draft" || item.id?.isEmpty == false else { throw Fault.unavailable }
         return reply.invitationToken
+    }
+    // Organization planning is explicit, versioned storage, not a sync of local
+    // staff drafts under an inferred organization. The caller supplies the
+    // selected organization and must retain local drafts on any failure.
+    struct RemotePlans: Decodable {
+        let ok: Bool
+        let products: [BusinessTourPlan]
+        let departures: [BusinessDeparturePlan]
+    }
+    struct RemotePlanReceipt<T: Decodable>: Decodable {
+        let ok: Bool
+        let plan: T
+        let validation: BusinessServerDepartureValidation?
+    }
+    private struct RemotePlanWrite<T: Encodable>: Encodable {
+        let expectedRevision: Int
+        let plan: T
+    }
+    func remotePlans(in organization: Organization) async throws -> RemotePlans {
+        guard organization.role != .viewer else { throw Fault.denied }
+        let reply: RemotePlans = try await send("GET", ["organizations", organization.id, "planning"])
+        guard reply.ok else { throw Fault.unavailable }
+        return reply
+    }
+    func saveProductPlan(_ plan: BusinessTourPlan, in organization: Organization) async throws -> BusinessTourPlan {
+        guard organization.role != .viewer, plan.revision >= 0, plan.revision < 1_000_000_000 else { throw Fault.denied }
+        let result: RemotePlanReceipt<BusinessTourPlan> = try await send("PUT",
+            ["organizations", organization.id, "planning", "product", plan.id.uuidString],
+            JSONEncoder().encode(RemotePlanWrite(expectedRevision: plan.revision, plan: plan)))
+        guard result.ok, result.plan.id == plan.id, result.plan.revision == plan.revision + 1 else { throw Fault.conflict }
+        return result.plan
+    }
+    func saveDeparturePlan(_ plan: BusinessDeparturePlan, in organization: Organization) async throws -> RemotePlanReceipt<BusinessDeparturePlan> {
+        guard organization.role != .viewer, plan.revision >= 0, plan.revision < 1_000_000_000 else { throw Fault.denied }
+        let result: RemotePlanReceipt<BusinessDeparturePlan> = try await send("PUT",
+            ["organizations", organization.id, "planning", "departure", plan.id.uuidString],
+            JSONEncoder().encode(RemotePlanWrite(expectedRevision: plan.revision, plan: plan)))
+        guard result.ok, result.plan.id == plan.id, result.plan.revision == plan.revision + 1,
+              let validation = result.validation, !validation.bookingAllowed else { throw Fault.conflict }
+        return result
+    }
+    /// Import copies rather than deleting or overwriting any local plan. A
+    /// duplicate ID returns a version conflict; caller must ask which to retain.
+    func importProductDraft(_ local: BusinessTourPlan, in organization: Organization) async throws -> BusinessTourPlan {
+        var candidate = local
+        candidate.revision = 0
+        return try await saveProductPlan(candidate, in: organization)
+    }
+    func importDepartureDraft(_ local: BusinessDeparturePlan, remoteProduct: BusinessTourPlan,
+                              in organization: Organization) async throws -> RemotePlanReceipt<BusinessDeparturePlan> {
+        var expected = local.product
+        expected.revision = remoteProduct.revision
+        expected.updatedAt = remoteProduct.updatedAt
+        guard expected == remoteProduct else { throw Fault.conflict }
+        var candidate = local
+        candidate.revision = 0
+        candidate.product = remoteProduct
+        return try await saveDeparturePlan(candidate, in: organization)
     }
     func unlock(_ password: String) async throws -> Date {
         let reply: Access = try await send("POST", ["access"], JSONEncoder().encode(["password": password]))

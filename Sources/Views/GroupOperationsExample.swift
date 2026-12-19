@@ -13,16 +13,24 @@ struct GroupOperationsExample: View {
     @State private var absent = Set<UUID>()
 
     private static func sample() -> [DepartureParty.Member] {
-        var people = (1...50).map { index in
-            DepartureParty.Member(clientID: "D" + String(index),
-                name: index == 49 || index == 50 ? "Алия · D" + String(index) : "Паломник " + String(index),
-                room: .together, language: "ru", reviewed: true)
+        var people: [DepartureParty.Member] = []
+        people.reserveCapacity(50)
+        for index in 1...50 {
+            let clientID = "D\(index)"
+            let name: String = index >= 49 ? "Алия · \(clientID)" : "Паломник \(index)"
+            var person = DepartureParty.Member(clientID: clientID, name: name)
+            if index == 2 {
+                person.kind = DepartureParty.Kind.child
+            }
+            person.room = DepartureParty.Room.together
+            person.language = "ru"
+            person.reviewed = true
+            people.append(person)
         }
         for index in people.indices {
             let partner = people[index ^ 1].id
             people[index].companion = partner
         }
-        people[1].kind = .child
         return people
     }
     private var plan: BusinessDeparturePlan {
