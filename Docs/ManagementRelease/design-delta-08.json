@@ -1,0 +1,32 @@
+{
+  "protected_original_files_unchanged": 275,
+  "prior_explicit_design_delta_count": 1,
+  "new_protected_original_file_changes": 0,
+  "interface_changes": [
+    {
+      "path": "Sources/Views/AgencyManagementView.swift",
+      "before_sha256": null,
+      "after_sha256": "d699cc2795b402157d2a8d1940e23d085004fdd81a2c00a0db9fea671f0ac082"
+    },
+    {
+      "path": "Sources/Views/AgencySalesView.swift",
+      "before_sha256": "273ddbd44b7d94b17bdeeb5f43f147a4715af9204b102f7339310ed8fe544b7a",
+      "after_sha256": "13cd0ca5fea56c530e30b60860ca672e6b84c874ac930228400a310cdee7de95"
+    },
+    {
+      "path": "Sources/Views/AgencySalesForms.swift",
+      "before_sha256": "a03d16827c708047b9b49f80f9fd0dc20196f084491333d4cab24bb85bc23ace",
+      "after_sha256": "d185b0921d297a5311ec88198e27b8f74ce6aaf7f2eb7cc78a67dd98236a71dd"
+    },
+    {
+      "path": "Sources/Views/AgencyGroupWorkspaceView.swift",
+      "before_sha256": "e51af2c2824308d80ae5ae01609e01b0db316a7812b2dffc6584cdaee520c53d",
+      "after_sha256": "725de294f3f8886487581548afbce85b72c6737da3012266a7eb6ce84721836d"
+    },
+    {
+      "path": "Sources/Views/PersonalOrganizationsView.swift",
+      "before_sha256": "b08846364120244386c85357c62ff3e773b863243595e8adbe9fb840d776bcd5",
+      "after_sha256": "6b65ac431a35773f31b22e9137217def7f7b2caa22ab5ccb433cb1bdce992ed0"
+    }
+  ]
+}

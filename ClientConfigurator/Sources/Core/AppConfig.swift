@@ -5,16 +5,10 @@ import FoundationNetworking
 
 enum AppConfig {
     static let appName = "iUmra"
-    // One first-party API origin. /api/package is a compatibility path, NOT a
-    // separate Worker. The unified backend must implement these contracts.
-    static let apiBaseURL = URL(string: "https://iumrah-backend.helloiumrah.workers.dev")!
-    static let publicWebBaseURL = URL(string: "https://iumrah.app")!
-    // All first-party API requests use the unified Worker.
-    private static let legacyAPIHosts: Set<String> = [
-        "iumrah.app", "www.iumrah.app", "iumrah.uz", "www.iumrah.uz",
-        "iumrahproject.com", "www.iumrahproject.com", "iumrah.us", "www.iumrah.us",
-        "iumrah-package-api.helloiumrah.workers.dev", "iumrah-flight-hub.helloiumrah.workers.dev"
-    ]
+    // The embedded library reads the same host application bundle resource.
+    private static let policy = KeplerEndpointPolicy.bundled
+    static let apiBaseURL = policy.origin
+    static let publicWebBaseURL = KeplerEndpointPolicy.publicWebsite
 
     static let flightInventoryConfigured = true
     static let hotelPriceProviderTimeoutSeconds: Double = 17
@@ -24,50 +18,23 @@ enum AppConfig {
     static let usesServerPrimaryHotelResolver = true
     static let usesLocalPrimaryHotelFallback = true
 
-    /// Resolve first-party API requests on the single Worker. Preserve the
-    /// percent-encoded path and query, including signed attachment parameters.
-    /// Never attach client credentials to an arbitrary host supplied by a response.
+    /// Preserve existing client API contracts while sharing the Business trust boundary.
     static func apiURL(_ rawValue: String, query: [URLQueryItem] = []) -> URL? {
-        guard !rawValue.isEmpty, !rawValue.hasPrefix("//"), !rawValue.contains("\\"),
-              var parts = URLComponents(string: rawValue), parts.user == nil, parts.password == nil,
-              parts.fragment == nil else { return nil }
-        if let host = parts.host?.lowercased() {
-            guard parts.scheme?.lowercased() == "https", parts.port == nil || parts.port == 443,
-                  host == apiBaseURL.host || legacyAPIHosts.contains(host) else { return nil }
-        } else if parts.scheme != nil || parts.port != nil {
-            return nil
-        }
-        var path = parts.percentEncodedPath
-        if !path.hasPrefix("/") { path = "/" + path }
-        // No dot-segment escape from the API namespace.
-        let decoded = path.removingPercentEncoding ?? path
-        guard decoded.hasPrefix("/api/"), !decoded.contains("\\"),
-              !decoded.split(separator: "/").contains(where: { $0 == "." || $0 == ".." }) else { return nil }
-        parts.scheme = "https"
-        parts.host = apiBaseURL.host
-        parts.port = nil
-        parts.percentEncodedPath = path
-        if !query.isEmpty { parts.queryItems = (parts.queryItems ?? []) + query }
-        return parts.url
+        policy.apiURL(rawValue, query: query, allowV1: false)
     }
 
     static func isUnifiedAPIOrigin(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "https" && url.host?.lowercased() == apiBaseURL.host &&
-        (url.port == nil || url.port == 443) && url.user == nil && url.password == nil
+        policy.isTrustedOrigin(url)
     }
 
     static func isAllowedAPIOrigin(_ url: URL) -> Bool {
-        return isUnifiedAPIOrigin(url)
+        isUnifiedAPIOrigin(url)
     }
 
-    /// Public external image/map links remain public. First-party API media and
-    /// relative API resources follow the same Worker as the rest of the app.
     static func absoluteURL(_ rawValue: String?) -> URL? {
-        guard let rawValue, !rawValue.isEmpty else { return nil }
-        if let api = apiURL(rawValue) { return api }
-        if let direct = URL(string: rawValue), direct.scheme != nil { return direct }
-        return URL(string: rawValue, relativeTo: apiBaseURL)?.absoluteURL
+        policy.resourceURL(rawValue, allowV1: false)
     }
+
 }
 
 /// Prevent a redirect from silently switching authenticated traffic back to a

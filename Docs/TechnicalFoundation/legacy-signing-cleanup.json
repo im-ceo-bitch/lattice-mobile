@@ -1,0 +1,13 @@
+{
+  "scope": "Only known legacy signing artifacts from the audited snapshot; no key bytes.",
+  "files": {
+    "Signing/distribution-private-key.enc": "56badac4feb02b416c9e9208ca21ca4beefe90d7dfac818c6c694b08d5f11bb3",
+    "Signing/iumrah-business-mac-installer.cer": "2d44e56755ade70e624ccb241e32605e23934ec299f8e6046c1056b670528e30",
+    "Signing/iumrah-business-mac.provisionprofile": "b377d14f8cfd3233f94bf4a93e1785d718a149cf0306e889e9d682fb4acd5ac4",
+    "Signing/iumrah-business.mobileprovision": "122242bc0847e51dba307bdf5af0ba27170a3c42bca5e249786fce6ed396379c",
+    "Signing/mac-installer-private-key.enc": "6f797f064e6d2e047755e0079103aceb1584120f181d4aeb808f08f0e282dd47",
+    "Signing/setup/CURRENT-IOS-SIGNING.txt": "c6d9e52f6ed42ee7304caa2e6e72407500eb5e3adb8c77b4e30d421e70142650",
+    "Signing/setup/NEXT-STEPS.txt": "8badf7b6c6a57be13ffe6ace0b4d6d45de6e68e24abd632e5c979429f63f21ca",
+    "Signing/setup/iumrah-business-mac-installer.certSigningRequest": "2603fbee68f60fe7e4a93b29fc0d3bf85e1222c2320b5abcb59ed9be232129c1"
+  }
+}

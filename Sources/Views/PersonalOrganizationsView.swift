@@ -10,9 +10,14 @@ extension EnvironmentValues {
     }
 }
 
+@MainActor
 struct PersonalOrganizationsView: View {
     typealias API = KeplerOrganizations
     let client: API
+    var initialExpiry: Date? = nil
+    var standalone = false
+    var accountLabel = ""
+    var onSignOut: (() -> Void)? = nil
     @Environment(\.personalBusinessClient) private var current
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
@@ -35,7 +40,22 @@ struct PersonalOrganizationsView: View {
     @State private var job: Task<Void, Never>?
     @State private var generation = UUID()
     @State private var loaded = false
+    @State private var initialBootstrapped = false
     @State private var confirm: Change?
+    @State private var editProfile: ProfileEdit?
+    @State private var planning: PlanningAccess?
+    @State private var sales: PlanningAccess?
+    private struct PlanningAccess: Identifiable {
+        let org: API.Organization
+        let expiresAt: Date
+        var startsManagement = false
+        var id: String { org.id }
+    }
+    private struct ProfileEdit: Identifiable {
+        let org: API.Organization
+        let draft: API.Draft?
+        var id: String { org.id }
+    }
     private enum Change {
         case transfer(API.Organization, OperatorSetup, Int)
         case member(API.Organization, API.Member, API.Role?)
@@ -49,17 +69,25 @@ struct PersonalOrganizationsView: View {
         }
     }
     private var valid: Bool {
-        !lock.isLocked && current?.sessionID == client.sessionID && auth.user?.login == client.workspaceLogin && phase == .active
+        current?.sessionID == client.sessionID && phase == .active &&
+        (standalone ? auth.state == .signedOut : (!lock.isLocked && auth.user?.login == client.workspaceLogin))
     }
     private var validName: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        slug.range(of: #"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"#, options: .regularExpression) != nil
+        AgencyIdentityPolicy.validCompany(name: name, slug: slug)
     }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if valid {
-                    Text("Персональный доступ · \(client.origin.host ?? "")").font(.footnote).foregroundStyle(.secondary)
+                    if standalone, !accountLabel.isEmpty {
+                        HStack {
+                            BusinessOperatorRow(title: accountLabel, subtitle: "Личный аккаунт", symbol: "person.crop.circle", chevron: false)
+                            Spacer(minLength: 0)
+                        }
+                    }
+                    if !standalone {
+                        Text("Персональный доступ Kepler").font(.footnote).foregroundStyle(.secondary)
+                    }
                     if job != nil { ProgressView("Проверяем данные…") }
                     if let notice { Text(notice).font(.subheadline).foregroundStyle(.secondary) }
                     if let expiry, expiry > Date() {
@@ -73,20 +101,33 @@ struct PersonalOrganizationsView: View {
                         } else {
                             directory
                         }
-                        Button("Закрыть доступ на экране") { reset() }.frame(minHeight: 44)
+                        if let onSignOut {
+                            Button("Выйти из личного аккаунта") { reset(); onSignOut() }
+                                .buttonStyle(BusinessActionStyle(primary: false))
+                        } else {
+                            Button("Закрыть доступ на экране") { reset() }.frame(minHeight: 44)
+                        }
                     } else {
-                        Text("Подтвердите пароль личного аккаунта на основном устройстве. Доступ действует до 15 минут.").font(.subheadline)
-                        SecureField("Пароль", text: $password).textContentType(.password).businessInputSurface()
-                        action("Подтвердить") {
-                            let secret = password
-                            password = ""
-                            run {
-                                let date = try await client.unlock(secret)
-                                try Task.checkCancellation()
-                                guard date > Date() else { throw API.Fault.denied }
-                                expiry = date
+                        if standalone {
+                            ContentUnavailableView("Подтвердите доступ снова", systemImage: "lock.shield",
+                                                   description: Text("В целях безопасности локальный доступ закрыт."))
+                            if let onSignOut {
+                                action("Вернуться ко входу") { reset(); onSignOut() }
                             }
-                        }.disabled(password.isEmpty)
+                        } else {
+                            Text("Подтвердите пароль личного аккаунта на основном устройстве. Доступ действует до 15 минут.").font(.subheadline)
+                            SecureField("Пароль", text: $password).textContentType(.password).businessInputSurface()
+                            action("Подтвердить") {
+                                let secret = password
+                                password = ""
+                                run {
+                                    let date = try await client.unlock(secret)
+                                    try Task.checkCancellation()
+                                    guard date > Date() else { throw API.Fault.denied }
+                                    expiry = date
+                                }
+                            }.disabled(password.isEmpty)
+                        }
                     }
                 } else { ContentUnavailableView("Доступ закрыт", systemImage: "lock") }
             }.disabled(job != nil).padding(18).businessAdaptiveReadableWidth()
@@ -95,6 +136,27 @@ struct PersonalOrganizationsView: View {
         .toolbar(.visible, for: .navigationBar)
         .onChange(of: valid) { _, value in if !value { reset() } }
         .onDisappear { reset() }
+        .task(id: valid) {
+            guard standalone, valid, !initialBootstrapped, let initialExpiry, initialExpiry > Date(), expiry == nil else { return }
+            initialBootstrapped = true
+            expiry = initialExpiry
+            reload()
+        }
+        .sheet(item: $editProfile) { item in
+            AgencyCompanyDraftEditor(client: client, org: item.org, remote: item.draft,
+                                     valid: { valid && selected?.id == item.org.id && (expiry ?? .distantPast) > Date() },
+                                     onSaved: { reload() })
+        }
+        .sheet(item: $planning) { item in
+            AgencyPlanningView(client: client, org: item.org, expiresAt: item.expiresAt,
+                valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+                .id(client.sessionID.uuidString + ":" + item.org.id)
+        }
+        .sheet(item: $sales) { item in
+            AgencySalesView(client: client, org: item.org, expiresAt: item.expiresAt, openManagement: item.startsManagement,
+                valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+                .id(client.sessionID.uuidString + ":sales:" + item.org.id)
+        }
         .task(id: expiry) {
             guard let end = expiry else { return }
             do {
@@ -109,14 +171,26 @@ struct PersonalOrganizationsView: View {
     }
 
     @ViewBuilder private var directory: some View {
-        action("Обновить список") { reload() }
+        HStack(alignment: .firstTextBaseline) {
+            Text("Мои организации").font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 4)
+            Button { reload() } label: { Image(systemName: "arrow.clockwise").frame(minWidth: 44, minHeight: 44) }
+                .accessibilityLabel("Обновить список")
+        }
         if loaded {
-            if organizations.isEmpty { Text("Нет доступных организаций") }
+            if organizations.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Начните с компании").font(BusinessDesign.TypeStyle.title)
+                    Text("Создайте агентство или примите приглашение от владельца.")
+                        .font(.subheadline).foregroundStyle(BusinessDesign.muted)
+                }.padding(BusinessDesign.Size.controlInset).frame(maxWidth: .infinity, alignment: .leading).businessCard()
+            }
             ForEach(organizations) { org in
                 Button {
                     run { try await open(org) }
                 } label: {
-                    BusinessOperatorRow(title: org.name, subtitle: org.role.title + " · " + org.slug, symbol: "building.2")
+                    BusinessOperatorRow(title: org.name, subtitle: org.role.title + " · " + org.slug + ".iumrah.app", symbol: "building.2")
+                        .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
                 }.buttonStyle(.plain)
             }
             if let pending {
@@ -126,8 +200,8 @@ struct PersonalOrganizationsView: View {
             } else {
                 DisclosureGroup("Новая организация") {
                     fields
-                    action("Создать") { create(API.Creation(name: name, slug: slug, requestID: UUID())) }.disabled(!validName)
-                }
+                    action("Создать компанию") { create(API.Creation(name: name.trimmingCharacters(in: .whitespacesAndNewlines), slug: slug, requestID: UUID())) }.disabled(!validName)
+                }.padding(BusinessDesign.Size.controlInset).businessCard()
             }
             DisclosureGroup("Принять приглашение") {
                 SecureField("Код приглашения", text: $token).businessInputSurface()
@@ -135,45 +209,81 @@ struct PersonalOrganizationsView: View {
                     let value = token
                     token = ""
                     run { try await client.accept(value) }
-                }.disabled(token.isEmpty)
-            }
+                }.disabled(!AgencyIdentityPolicy.validSecret(token))
+            }.padding(BusinessDesign.Size.controlInset).businessCard()
         }
     }
 
     @ViewBuilder private var fields: some View {
         TextField("Название", text: $name).businessInputSurface()
         TextField("Поддомен", text: $slug).autocorrectionDisabled().textInputAutocapitalization(.never).businessInputSurface()
-        Text("Латинские строчные буквы, цифры и внутренние дефисы. Регистрация не публикует сайт.").font(.footnote).foregroundStyle(.secondary)
+        if validName { Text(slug + ".iumrah.app").font(.subheadline.weight(.semibold)) }
+        Text("Строчные латинские буквы, цифры и внутренние дефисы. Адрес проверяется при сохранении; сайт не публикуется автоматически.").font(.footnote).foregroundStyle(BusinessDesign.muted)
     }
 
     @ViewBuilder private func details(_ org: API.Organization) -> some View {
         Button("Все организации") { clearSelection() }.frame(minHeight: 44)
-        Text(org.name).font(.title.bold())
-        Text(org.role.title + " · " + org.slug)
-        Text(org.legal == "unverified" ? "Компания не проверена" : "Статус Kepler · " + org.legal).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            Text(org.name).font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
+            Text(org.role.title + " · " + org.slug + ".iumrah.app").font(.subheadline)
+            Label(org.legal == "unverified" ? "Юридическая проверка не пройдена" : "Статус Kepler · " + org.legal,
+                  systemImage: "info.circle")
+                .font(.footnote).foregroundStyle(BusinessDesign.muted)
+            Text("Регистрация организации не активирует продажи, публикацию сайта или финансовые операции.")
+                .font(.footnote).foregroundStyle(BusinessDesign.muted)
+        }.padding(BusinessDesign.Size.controlInset).frame(maxWidth: .infinity, alignment: .leading).businessCard()
+        if standalone, API.agencyManagementEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), let expiry {
+            Button { sales = PlanningAccess(org: org, expiresAt: expiry, startsManagement: true) } label: {
+                BusinessOperatorRow(title: "Обзор агентства", subtitle: org.role == .viewer ? "Показатели" : "Календарь, задачи и история", symbol: "chart.bar.xaxis")
+                    .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+            }.buttonStyle(.plain)
+        }
+        if standalone, AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal), let expiry {
+            Button { planning = PlanningAccess(org: org, expiresAt: expiry) } label: {
+                BusinessOperatorRow(title: "Туры и выезды", subtitle: "Продукты, программа, группы и ресурсы", symbol: "square.stack")
+                    .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+            }.buttonStyle(.plain)
+        }
+        if standalone, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), let expiry {
+            if API.agencySalesEnabled {
+                Button { sales = PlanningAccess(org: org, expiresAt: expiry) } label: {
+                    BusinessOperatorRow(title: "Продажи и места", subtitle: "Предложения, резервы, реестр", symbol: "ticket")
+                        .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+                }.buttonStyle(.plain)
+            } else {
+                BusinessOperatorRow(title: "Продажи и места", subtitle: "Закрыто до проверки Kepler", symbol: "lock.shield", chevron: false)
+                    .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+            }
+        }
         if org.role == .admin || org.role == .owner {
             DisclosureGroup("Изменить данные") {
                 fields
                 action("Сохранить") {
                     run { try await client.edit(org, name: name, slug: slug) }
                 }.disabled(!validName || (org.name == name && org.slug == slug))
-            }
+            }.padding(BusinessDesign.Size.controlInset).businessCard()
         }
         if org.role == .owner {
-            Text("Черновик").font(.headline)
-            if let remote { Text("\(remote.payload.name) · \(remote.payload.country) · версия \(remote.version)") }
-            else { Text("На сервере нет доступной анкеты") }
-            if auth.user?.role.lowercased() == "superadmin", setup.saved.versionID != nil, setup.problem == nil, setup.saved.issues.isEmpty {
+            Text("О компании").font(BusinessDesign.TypeStyle.section)
+            if let remote { Text("\(remote.payload.name) · \(remote.payload.country)").font(.subheadline) }
+            else { Text("Добавьте страну и контактные данные. Остальное можно дополнить позже.").font(.subheadline).foregroundStyle(BusinessDesign.muted) }
+            Button { editProfile = ProfileEdit(org: org, draft: remote) } label: {
+                BusinessOperatorRow(title: "Анкета компании", subtitle: remote == nil ? "Заполнить" : "Открыть сохранённую версию", symbol: "list.bullet.rectangle")
+                    .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+            }.buttonStyle(.plain)
+            if !standalone, auth.user?.role.lowercased() == "superadmin", setup.saved.versionID != nil, setup.problem == nil, setup.saved.issues.isEmpty {
                 CompanyReview(draft: setup.saved)
                 action("Перенести сохранённую анкету") { confirm = .transfer(org, setup.saved, remote?.version ?? 0) }
             }
             team(org)
+        } else {
+            Text("Управление командой и анкетой доступно владельцу.").font(.footnote).foregroundStyle(BusinessDesign.muted)
         }
     }
 
     @ViewBuilder private func team(_ org: API.Organization) -> some View {
-        Text("Команда").font(.headline)
-        if members.isEmpty { Text("Приглашений нет") }
+        Text("Команда").font(BusinessDesign.TypeStyle.section)
+        if members.isEmpty { Text("Приглашений нет. Владелец не входит в список приглашений.").font(.footnote).foregroundStyle(BusinessDesign.muted) }
         ForEach(members) { member in
             VStack(alignment: .leading, spacing: 8) {
                 Text(member.recipient).font(.headline)
@@ -213,7 +323,7 @@ struct PersonalOrganizationsView: View {
         case let .member(org, member, next):
             run { try await client.update(member, in: org, role: next) }
         case let .transfer(org, draft, version):
-            guard auth.user?.role.lowercased() == "superadmin", setup.saved == draft else { return }
+            guard !standalone, auth.user?.role.lowercased() == "superadmin", setup.saved == draft else { return }
             run { try await client.transfer(draft, to: org, version: version) }
         }
     }
@@ -247,6 +357,9 @@ struct PersonalOrganizationsView: View {
         role = .viewer
         token = ""
         confirm = nil
+        editProfile = nil
+        planning = nil
+        sales = nil
     }
     private func reset() {
         generation = UUID()
@@ -265,6 +378,7 @@ struct PersonalOrganizationsView: View {
 
     private func run(_ operation: @escaping @MainActor () async throws -> Void) {
         guard valid, job == nil, expiry == nil || (expiry ?? .distantPast) > Date() else { return }
+        if standalone, expiry == nil { return }
         let key = generation
         let previous = selected?.id
         let opening = selected == nil && loaded

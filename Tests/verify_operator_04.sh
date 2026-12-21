@@ -9,7 +9,13 @@ trap 'rm -rf "$tmp"' EXIT
   echo 'import Foundation'
   sed -n '/^enum StaffRecoveryInput {/,/^}/p' Sources/Networking/APIClient+StaffRecovery.swift
   sed -n '/^struct OperatorSetup: /,/^}/p' Sources/Models/OperatorSetup.swift
-  cat Sources/Networking/KeplerOrganizations.swift
+  cat Shared/KeplerEndpointPolicy.swift Sources/Core/AgencyIdentityPolicy.swift
+  echo
+  cat Sources/Models/BusinessCapacityPlan.swift
+  echo
+  sed -n '/^enum BusinessPlanningSource:/,/^private struct BusinessPlanningFile/{ /^private struct BusinessPlanningFile/d; p; }' Sources/Models/BusinessTourPlanning.swift
+  sed -n '/^struct BusinessServerDepartureValidation: /,/^}/p' Sources/Networking/APIClient+OperatorValidation.swift
+  cat Sources/Models/AgencyPlanningContract.swift Sources/Models/AgencySalesContract.swift Sources/Models/AgencyGroupContract.swift Sources/Models/AgencyConnectContract.swift Sources/Models/AgencyLogisticsContract.swift Sources/Networking/KeplerOrganizations.swift
   echo
   sed -n '/^struct DemoClosing {/,/^}/p' Sources/Views/OperatorPresentation.swift
   sed -n '/^struct OperatorFinanceLine: /,/^}/p' Sources/Views/OperatorFinanceView.swift

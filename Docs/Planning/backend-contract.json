@@ -1,0 +1,48 @@
+{
+  "reference_archive": "kepler-backend-main 3.zip",
+  "sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "source_sha256": {
+    "src/operator_planning_http.rs": "6b7a1d6330755dd1f838486bded14d54c15b91ba29cfd85d0ac73e0e8c6c8366",
+    "src/operator_boundary.rs": "a9317dc96b964a824e1d26c1280bfd1dfe413c030eb60150361dcdc4af6e2c31",
+    "src/organization_http.rs": "f2ddbc81e645476cc4100c5939a53f4a83e0058b80378c74491bb1a3639f61f8",
+    "migrations/business09.sql": "b12ad16e93ca5c8bfb8bcb2eda1f8f003bb1f001e3321ff692037de1903b5da7",
+    "docs/business09.md": "3ab1695fa32d1acc19b04bf88497e298a7b55aa920864b66c446404ce5713a72",
+    "scripts/smoke_business09_planning.py": "ab6f74fa5d3c0ca21d60ec4b5d65de81d435961994125140b7ecb458c4068f97"
+  },
+  "production_accepted": false,
+  "required_local_flags": {
+    "KEPLER_IDENTITY_FIXTURE_MODE": "local-fixtures-v1",
+    "KEPLER_BUSINESS_FIXTURE_MODE": "local-fixtures-v1"
+  },
+  "routes": {
+    "list": "GET /api/business/v1/organizations/{org}/planning",
+    "product": "PUT /api/business/v1/organizations/{org}/planning/product/{id}",
+    "departure": "PUT /api/business/v1/organizations/{org}/planning/departure/{id}"
+  },
+  "roles": [
+    "owner",
+    "admin",
+    "operator"
+  ],
+  "excluded_legal_state": "suspended",
+  "limits": {
+    "records_including_archive": 500,
+    "total_payload_bytes": 900000,
+    "request_bytes": 65536,
+    "maximum_revision": 1000000000,
+    "string_bytes": 4096,
+    "name_bytes": 2048
+  },
+  "request": {
+    "expectedRevision": "integer, 0 for new",
+    "plan": "Swift Codable draft with identical embedded product snapshot for departure"
+  },
+  "receipt": {
+    "ok": true,
+    "plan": "canonical revision incremented by server, timestamp uses Swift reference date",
+    "validation": "null for product; departure readiness issues and optional gaps; bookingAllowed=false"
+  },
+  "readiness_currency": "USD",
+  "date_zone": "Asia/Riyadh",
+  "commercial_actions_enabled": false
+}

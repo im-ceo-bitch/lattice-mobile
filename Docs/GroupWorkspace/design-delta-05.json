@@ -1,0 +1,14 @@
+{
+  "modified_previous_view": {
+    "path": "Sources/Views/AgencySalesView.swift",
+    "before_sha256": "143ac54554f8359f302cfd6e677e6ba46841bd98fe9305b47de8a4d3b769b088",
+    "after_sha256": "273ddbd44b7d94b17bdeeb5f43f147a4715af9204b102f7339310ed8fe544b7a",
+    "purpose": "Entry to independently gated group workspace; no staff changes"
+  },
+  "new_views": {
+    "Sources/Views/AgencyGroupWorkspaceView.swift": "2cc0281a7dcf739ff9163f39aa016d503a3b318cf760cfc28a5bbe8437411e16"
+  },
+  "protected_original_files_unchanged": 275,
+  "prior_explicit_design_delta_count": 1,
+  "new_protected_original_file_changes": 0
+}

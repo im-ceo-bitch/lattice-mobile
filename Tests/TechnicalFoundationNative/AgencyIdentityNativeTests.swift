@@ -1,0 +1,49 @@
+import Foundation
+import XCTest
+
+final class AgencyIdentityNativeTests: XCTestCase {
+    private let config = Data("""
+    {"environment":"production","platform_api_url":"https://iumrah-backend.helloiumrah.workers.dev","backend_api_url":"https://iumrah-backend.helloiumrah.workers.dev","agency_access_enabled":true}
+    """.utf8)
+
+    func testReleaseGateFailsClosed() {
+        XCTAssertTrue(AgencyIdentityPolicy.enabled(config: config, trustedEndpoint: true))
+        XCTAssertFalse(AgencyIdentityPolicy.enabled(config: nil, trustedEndpoint: true))
+        XCTAssertFalse(AgencyIdentityPolicy.enabled(config: config, trustedEndpoint: false))
+        for raw in ["{}", #"{"agency_access_enabled":false}"#, #"{"agency_access_enabled":1}"#, #"{"agency_access_enabled":"true"}"#] {
+            XCTAssertFalse(AgencyIdentityPolicy.enabled(config: Data(raw.utf8), trustedEndpoint: true))
+        }
+    }
+
+    func testAnonymousLoginAndDisabledTransport() throws {
+        let policy = KeplerEndpointPolicy(data: config)
+        let request = try AgencyIdentityTransport.request(.login, body: Data("{}".utf8), credentials: nil,
+                                                          policy: policy, enabled: true)
+        XCTAssertEqual(request.url?.path, "/api/package/client/account/login")
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(request.value(forHTTPHeaderField: "X-Iumrah-Business-Session"))
+        XCTAssertFalse(request.httpShouldHandleCookies)
+        XCTAssertThrowsError(try AgencyIdentityTransport.request(.login, body: nil, credentials: nil, policy: policy, enabled: false))
+        XCTAssertThrowsError(try AgencyIdentityTransport.request(.access, body: nil, credentials: nil, policy: policy, enabled: true))
+    }
+
+    func testCompanyAndOTPValidation() {
+        XCTAssertTrue(AgencyIdentityPolicy.validCompany(name: "Safa Umrah", slug: "safa-umrah"))
+        for slug in ["admin", "www", "API", "-safa", "safa-", "safa.umrah", "safa/umrah"] {
+            XCTAssertFalse(AgencyIdentityPolicy.validCompany(name: "Safa Umrah", slug: slug))
+        }
+        XCTAssertFalse(AgencyIdentityPolicy.validCompany(name: String(repeating: "я", count: 91), slug: "safa"))
+        XCTAssertTrue(AgencyIdentityPolicy.validCode("012345"))
+        XCTAssertFalse(AgencyIdentityPolicy.validCode("１２３４５６"))
+    }
+
+    func testAccessUsesServerUIDAndBoundedExpiry() throws {
+        let reply = try AgencyIdentityTransport.decode(AgencyIdentityTransport.Elevation.self,
+            data: Data(#"{"ok":true,"account":{"uid":"opaque-kepler-person","until_s":1900}}"#.utf8), status: 200)
+        XCTAssertEqual(reply.account.uid, "opaque-kepler-person")
+        let now = Date(timeIntervalSince1970: 1000)
+        XCTAssertEqual(AgencyIdentityPolicy.accessExpiry(until: 1900, sessionExpiry: now.addingTimeInterval(600), now: now), now.addingTimeInterval(600))
+        XCTAssertNil(AgencyIdentityPolicy.accessExpiry(until: 999, sessionExpiry: now.addingTimeInterval(3600), now: now))
+        XCTAssertNil(AgencyIdentityPolicy.accessExpiry(until: 3000, sessionExpiry: now.addingTimeInterval(3600), now: now))
+    }
+}

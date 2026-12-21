@@ -23,6 +23,7 @@ targets:
     # Asset catalogs are then routed to the Resources build phase.
     sources:
       - path: Sources
+      - path: Shared/KeplerEndpointPolicy.swift
       - path: Resources/iumrah-notification.wav
         buildPhase: resources
       - path: Resources/Assets.xcassets
@@ -74,12 +75,14 @@ targets:
         "MACOSX_DEPLOYMENT_TARGET[sdk=macosx*]": "14.0"
 
     scheme:
-      testTargets: []
+      testTargets:
+        - BusinessTechnicalFoundationTests
 
   IumrahClientConfigurator:
     type: library.static
     platform: iOS
     sources:
+      - path: Shared/KeplerEndpointPolicy.swift
       - path: ClientConfigurator/Sources
         excludes:
           - Core/Components/IumrahWorldDotsShaders.metal
@@ -95,5 +98,31 @@ targets:
         SUPPORTS_MACCATALYST: YES
         DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
         SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        "MACOSX_DEPLOYMENT_TARGET[sdk=macosx*]": "14.0"
+        SKIP_INSTALL: YES
+
+
+  # Logic-only native regression tests: compile the exact production transport
+  # and cache source without launching the app, signing or real network calls.
+  BusinessTechnicalFoundationTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Shared/KeplerEndpointPolicy.swift
+      - path: Sources/Networking/BusinessPublicTransport.swift
+      - path: Sources/Networking/BusinessSessionMemoryCache.swift
+      - path: Sources/Core/AgencyIdentityPolicy.swift
+      - path: Sources/Networking/AgencyIdentityTransport.swift
+      - path: Tests/TechnicalFoundationNative
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.root.foundationtests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        "TARGETED_DEVICE_FAMILY[sdk=macosx*]": "6"
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
         "MACOSX_DEPLOYMENT_TARGET[sdk=macosx*]": "14.0"
         SKIP_INSTALL: YES

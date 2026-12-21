@@ -118,40 +118,62 @@ enum BusinessNotifications {
         await registerCurrentDeviceIfPossible()
     }
 
-    @MainActor private static var registrationTask: Task<Void, Never>?
-    @MainActor private static var registrationRevision = 0
-    @MainActor static func registerCurrentDeviceIfPossible() async {
-        registrationRevision &+= 1
-        let revision = registrationRevision
-        let previous = registrationTask
-        let task = Task { @MainActor in
-            await previous?.value
-            await performRegistration()
-        }
-        registrationTask = task
-        await task.value
-        if registrationRevision == revision { registrationTask = nil }
+    private struct RegistrationIntent: Equatable {
+        let session: String
+        let device: String
+        let sound: String
     }
 
-    @MainActor private static func performRegistration() async {
-        guard BusinessSessionVault.sessionToken != nil,
-              let token = UserDefaults.standard.string(forKey: "iumrah.push.deviceToken"), !token.isEmpty else {
+    @MainActor private static var registration: (id: UUID, intent: RegistrationIntent, task: Task<Void, Never>)?
+
+    @MainActor private static func currentRegistrationIntent() -> RegistrationIntent? {
+        guard let session = BusinessSessionVault.sessionToken,
+              let device = UserDefaults.standard.string(forKey: "iumrah.push.deviceToken"),
+              !device.isEmpty else { return nil }
+        return RegistrationIntent(session: session, device: device, sound: IumrahNotificationSound.mode)
+    }
+
+    @MainActor static func registerCurrentDeviceIfPossible() async {
+        guard let intent = currentRegistrationIntent() else {
             UserDefaults.standard.removeObject(forKey: "iumrah.notification.sound.confirmed.v1")
             return
         }
+        // Launch, foreground and APNs callbacks often arrive together. Share
+        // identical work; serialize different intents so the latest sound
+        // preference cannot be overwritten by an older registration.
+        if let registration, registration.intent == intent {
+            await registration.task.value
+            return
+        }
+        let id = UUID()
+        let previous = registration?.task
+        let task = Task { @MainActor in
+            await previous?.value
+            guard currentRegistrationIntent() == intent else { return }
+            await performRegistration(intent)
+        }
+        registration = (id, intent, task)
+        await task.value
+        if registration?.id == id { registration = nil }
+    }
+
+    @MainActor private static func performRegistration(_ intent: RegistrationIntent) async {
         do {
-            let registration = try await APIClient.shared.registerPushDevice(token: token, environment: "production")
-            if let mode = registration.soundMode, registration.ok {
+            let result = try await APIClient.shared.registerPushDevice(token: intent.device, environment: "production", soundMode: intent.sound,
+                                                                      expectedSessionToken: intent.session)
+            guard currentRegistrationIntent() == intent else { return }
+            if let mode = result.soundMode, result.ok {
                 UserDefaults.standard.set(mode, forKey: "iumrah.notification.sound.confirmed.v1")
             } else {
                 UserDefaults.standard.removeObject(forKey: "iumrah.notification.sound.confirmed.v1")
             }
-            if registration.ok && registration.ready != false {
+            if result.ok && result.ready != false {
                 UserDefaults.standard.removeObject(forKey: "iumrah.push.lastRegistrationError")
             } else {
                 UserDefaults.standard.set("Устройство не готово к получению push. Проверьте настройки APNs на сервере.", forKey: "iumrah.push.lastRegistrationError")
             }
         } catch {
+            guard currentRegistrationIntent() == intent else { return }
             UserDefaults.standard.removeObject(forKey: "iumrah.notification.sound.confirmed.v1")
             UserDefaults.standard.set("Не удалось зарегистрировать устройство для push. Повторите вход или откройте приложение снова.", forKey: "iumrah.push.lastRegistrationError")
         }

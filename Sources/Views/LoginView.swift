@@ -10,6 +10,7 @@ struct LoginView: View {
     @State private var password = ""
     @State private var working = false
     @State private var recovering = false
+    @State private var showAgency = false
     @State private var recoveryEmail = ""
     @State private var recoveryChallenge: String?
     @State private var recoveryCode = ""
@@ -46,6 +47,7 @@ struct LoginView: View {
             .defaultScrollAnchor(.top)
         }
         .background(BusinessDesign.background)
+        .sheet(isPresented: $showAgency) { AgencyEntryView() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
                 password = ""; newPassword = ""; confirmPassword = ""; recoveryCode = ""
@@ -165,6 +167,14 @@ struct LoginView: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(working)
 
+            BusinessInlineDivider()
+            Button {
+                password = ""
+                focusedField = nil
+                showAgency = true
+            } label: {
+                BusinessOperatorRow(title: "Для туристических агентств", subtitle: "Личный аккаунт и компания", symbol: "building.2")
+            }.buttonStyle(.plain).disabled(working)
             BusinessInlineDivider()
             Button(legacyLogin ? "Войти по электронной почте" : "Вход для существующего логина") {
                 auth.errorMessage = nil

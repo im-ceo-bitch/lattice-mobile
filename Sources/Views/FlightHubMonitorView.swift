@@ -447,7 +447,7 @@ struct FlightHubMonitorView: View {
         var req = URLRequest(url: url)
         req.timeoutInterval = 20
         req.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await BusinessPublicTransport.shared.data(for: req)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { throw URLError(.badServerResponse) }
         let result = try JSONDecoder().decode(FlightHubCatalog.self, from: data)
         guard result.ok else { throw URLError(.cannotParseResponse) }
@@ -462,7 +462,7 @@ struct FlightHubMonitorView: View {
             var req = URLRequest(url: activeHubURL.appending(path: "v1/public/status"))
             req.timeoutInterval = 20
             req.cachePolicy = .reloadIgnoringLocalCacheData
-            let (data, response) = try await URLSession.shared.data(for: req)
+            let (data, response) = try await BusinessPublicTransport.shared.data(for: req)
             guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else { throw URLError(.badServerResponse) }
             let newStatus = try JSONDecoder().decode(FlightHubStatus.self, from: data)
             guard newStatus.ok else { throw URLError(.cannotParseResponse) }

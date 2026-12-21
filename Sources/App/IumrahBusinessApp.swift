@@ -14,6 +14,10 @@ struct IumrahBusinessApp: App {
                     .background {
                         BusinessPlatformWindowConfiguration()
                     }
+                    .background {
+                        BusinessScenePrivacyShield()
+                            .frame(width: 0, height: 0)
+                    }
             }
             .environmentObject(auth)
             .environmentObject(navigation)

@@ -112,6 +112,7 @@ final class BusinessAppLockStore: ObservableObject {
     private var sceneInactiveAt: Date?
     private var biometricPromptInProgress = false
     private var lockCycle: Int = 0
+    private var securityRevision = UUID()
     private var lastAutomaticBiometricCycle: Int = -1
     private let preferences = UserDefaults.standard
 
@@ -157,6 +158,7 @@ final class BusinessAppLockStore: ObservableObject {
         let digest = Self.digest(pin: newPIN, salt: salt)
         let record = BusinessPINRecord(account: account.lowercased(), salt: salt, digest: digest)
         try BusinessLockKeychain.write(JSONEncoder().encode(record))
+        securityRevision = UUID()
         preferences.set(0, forKey: Keys.failedAttempts)
         preferences.removeObject(forKey: Keys.blockedUntil)
         blockedUntil = nil
@@ -172,6 +174,7 @@ final class BusinessAppLockStore: ObservableObject {
     }
 
     func clearPIN() {
+        securityRevision = UUID()
         BusinessLockKeychain.remove()
         preferences.removeObject(forKey: Keys.biometrics)
         preferences.removeObject(forKey: Keys.lastBackground)
@@ -240,6 +243,7 @@ final class BusinessAppLockStore: ObservableObject {
 
     func setBiometricsEnabled(_ enabled: Bool) async -> Bool {
         if !enabled {
+            securityRevision = UUID()
             biometricsEnabled = false
             preferences.set(false, forKey: Keys.biometrics)
             return true
@@ -248,7 +252,10 @@ final class BusinessAppLockStore: ObservableObject {
             errorMessage = BusinessAppLockError.unavailableBiometrics.localizedDescription
             return false
         }
-        guard await evaluateBiometrics(reason: "Подтвердите включение биометрической разблокировки iumrah Business") else {
+        let revision = securityRevision
+        let allowed = await evaluateBiometrics(reason: "Подтвердите включение биометрической разблокировки iumrah Business")
+        guard revision == securityRevision, hasPIN else { return false }
+        guard allowed else {
             errorMessage = "Не удалось включить биометрию. PIN-код продолжает работать."
             return false
         }
@@ -262,7 +269,13 @@ final class BusinessAppLockStore: ObservableObject {
         guard hasPIN, isLocked, biometricsEnabled, canUseBiometrics,
               !biometricPromptInProgress else { return false }
         if let blockedUntil, blockedUntil > Date() { return false }
+        let revision = securityRevision
+        let cycle = lockCycle
         let result = await evaluateBiometrics(reason: "Разблокировать iumrah Business")
+        // A delayed Face ID callback cannot unlock a replacement account,
+        // changed PIN or a newer lock cycle.
+        guard revision == securityRevision, cycle == lockCycle, hasPIN, isLocked,
+              biometricsEnabled else { return false }
         if result { completeUnlock(); errorMessage = nil }
         return result
     }
@@ -277,7 +290,10 @@ final class BusinessAppLockStore: ObservableObject {
     }
 
     private func requireUnlock() {
-        if !isLocked { lockCycle += 1 }
+        if !isLocked {
+            lockCycle += 1
+            securityRevision = UUID()
+        }
         isLocked = true
     }
 
@@ -305,6 +321,7 @@ final class BusinessAppLockStore: ObservableObject {
     }
 
     func didPasswordLogin(account: String) {
+        securityRevision = UUID()
         bindAccount(account)
         isLocked = false
         sceneInactiveAt = nil
@@ -313,6 +330,7 @@ final class BusinessAppLockStore: ObservableObject {
     }
 
     func didSignOut() {
+        securityRevision = UUID()
         if hasPIN { requireUnlock() } else { isLocked = false }
         sceneInactiveAt = nil
     }

@@ -1,0 +1,16 @@
+{
+  "prior_existing_view": {
+    "path": "Sources/Views/PersonalOrganizationsView.swift",
+    "before_sha256": "1d88a240f5cf09b997514433146b5b469ebe8412a80f344e3a1393ab6c1440ec",
+    "after_sha256": "4da3bd4c9fb8a944f52865ed7e6bbb384d104bf3261297223d3b553d29a93337",
+    "purpose": "Add agency planning entry only inside selected standalone organization; staff branch unchanged."
+  },
+  "new_views": {
+    "Sources/Views/AgencyPlanningView.swift": "690178aa162de15cd6fffdb62b8a1924b25f70fed21b5957254fcfcce8dc25b2",
+    "Sources/Views/AgencyPlanEditor.swift": "4a04aee9ca6a13e904305f6582d2e872cd2356523e656193f420164b6234984a",
+    "Sources/Views/AgencyPlanningForms.swift": "ad7d5c0b4e5b884fffd190b225807f9014e1a56078ee9148c8a2de2117dc95b3"
+  },
+  "protected_original_files_unchanged": 275,
+  "prior_explicit_design_delta_count": 1,
+  "new_protected_original_file_changes": 0
+}

@@ -197,7 +197,7 @@ struct FlightHubPriceHistoryView: View {
             var request = URLRequest(url: url)
             request.timeoutInterval = 20
             request.cachePolicy = .reloadIgnoringLocalCacheData
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await BusinessPublicTransport.shared.data(for: request)
             guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode) else { throw URLError(.badServerResponse) }
             let value = try JSONDecoder().decode(FlightHubPriceHistoryResponse.self, from: data)
             guard value.ok else { throw URLError(.cannotParseResponse) }

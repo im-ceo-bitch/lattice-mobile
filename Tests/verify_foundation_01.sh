@@ -48,7 +48,7 @@ SWIFT
 xcrun --sdk macosx swiftc "$tmp/main.swift" -o "$tmp/check"
 "$tmp/check"
 mkdir "$tmp/app"
-cp -R Sources Resources ClientConfigurator project.yml "$tmp/app/"
+cp -R Sources Resources ClientConfigurator Shared Tests project.yml "$tmp/app/"
 cd "$tmp/app"
 xcodegen generate
 for dest in 'generic/platform=iOS Simulator' 'generic/platform=macOS,variant=Mac Catalyst'; do

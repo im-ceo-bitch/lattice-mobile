@@ -1,0 +1,14 @@
+{
+  "modified_previous_view": {
+    "path": "Sources/Views/AgencyGroupWorkspaceView.swift",
+    "before_sha256": "2cc0281a7dcf739ff9163f39aa016d503a3b318cf760cfc28a5bbe8437411e16",
+    "after_sha256": "6f45b16c860b463e2c1e461b6e84b96515c2ff8d4c809dd4468481f013e8daa4",
+    "purpose": "Add gated logistics section and separately labelled schedule; no global navigation change."
+  },
+  "new_views": {
+    "Sources/Views/AgencyLogisticsView.swift": "5cd67d6320c2bf18d4479f6d4f196c6a42a34b1e28c70d22608dcddcee0d1def"
+  },
+  "protected_original_files_unchanged": 275,
+  "prior_explicit_design_delta_count": 1,
+  "new_protected_original_file_changes": 0
+}

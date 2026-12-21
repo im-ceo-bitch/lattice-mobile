@@ -65,6 +65,7 @@ struct RootView: View {
         }
         .onChange(of: appLock.isLocked) { _, locked in
             guard locked else { return }
+            Task { await APIClient.shared.discardPerformanceCaches() }
             navigation.secondarySection = nil
             navigation.groupWork.removeAll()
             navigation.selections = DepartureSelections()

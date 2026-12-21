@@ -1,0 +1,135 @@
+import Foundation
+
+/// Exact Kepler identity wire contract. This transport never reads or sends
+/// staff cookies, staff session tokens or payment credentials.
+struct AgencyIdentityTransport: Sendable {
+    enum Route: String {
+        case login = "/api/package/client/account/login"
+        case registerStart = "/api/package/client/account/register/email/start"
+        case registerConfirm = "/api/package/client/account/register/email/confirm"
+        case access = "/api/business/v1/access"
+        case logout = "/api/package/client/account/logout"
+    }
+    enum Failure: LocalizedError {
+        case unavailable, invalid, denied, locked, limited, conflict, login, unconfirmed, primary
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: return "Сервис агентств пока недоступен. Повторите позже."
+            case .invalid: return "Проверьте данные или код из письма."
+            case .denied: return "Не удалось подтвердить доступ. Проверьте почту и пароль."
+            case .primary: return "Business требует подтверждённое основное устройство. Не меняйте устройство без действующей процедуры восстановления."
+            case .locked: return "Аккаунт временно заблокирован. Повторите позже."
+            case .limited: return "Слишком много попыток. Дождитесь окончания ограничения."
+            case .conflict: return "Данные уже используются или изменились. Проверьте их перед новой попыткой."
+            case .login: return "Не удалось войти. Проверьте почту и пароль."
+            case .unconfirmed: return "Сервер не подтвердил результат. Не повторяйте запрос автоматически."
+            }
+        }
+    }
+    struct Device: Codable, Sendable {
+        let installationID, secret, name, model, platform, osVersion, appVersion, locale: String
+    }
+    struct Account: Decodable, Sendable {
+        let iumrahID, displayName, email: String
+    }
+    struct LoginReply: Decodable, Sendable {
+        struct Session: Decodable, Sendable { let token, expiresAt: String }
+        let ok: Bool
+        let account: Account
+        let session: Session
+    }
+    struct Challenge: Decodable, Sendable {
+        let ok: Bool
+        let challengeID, expiresAt: String
+    }
+    struct Elevation: Decodable, Sendable {
+        struct AccessAccount: Decodable, Sendable { let uid: String; let until_s: Int }
+        let ok: Bool
+        let account: AccessAccount
+    }
+    struct Receipt: Decodable { let ok: Bool }
+    struct Credentials: Sendable {
+        let bearer: String
+        let device: Device
+    }
+    struct LoginPayload: Encodable { let identifier, password: String; let device: Device }
+    struct RegistrationStart: Encodable { let email, locale: String }
+    struct RegistrationConfirm: Encodable {
+        let challengeID, code, firstName, lastName, password: String
+        let device: Device
+    }
+    private struct ErrorReply: Decodable { let error: String? }
+    private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask,
+                        willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            completionHandler(nil)
+        }
+    }
+    static func request(_ route: Route, body: Data?, credentials: Credentials?, policy: KeplerEndpointPolicy,
+                        enabled: Bool) throws -> URLRequest {
+        guard enabled, policy.isConfigured, let url = policy.apiURL(route.rawValue),
+              policy.isTrustedOrigin(url) else { throw Failure.unavailable }
+        let needsCredentials = route == .access || route == .logout
+        guard needsCredentials == (credentials != nil) else { throw Failure.invalid }
+        guard (body?.count ?? 0) <= 8_192 else { throw Failure.invalid }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData,
+                                 timeoutInterval: route == .logout ? 8 : 25)
+        request.httpMethod = "POST"
+        request.httpBody = body
+        request.httpShouldHandleCookies = false
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let credentials {
+            guard AgencyIdentityPolicy.validSecret(credentials.bearer),
+                  AgencyIdentityPolicy.validSecret(credentials.device.secret),
+                  credentials.device.installationID.range(of: "^[a-zA-Z0-9-]{20,80}$", options: .regularExpression) != nil else { throw Failure.invalid }
+            request.setValue("Bearer " + credentials.bearer, forHTTPHeaderField: "Authorization")
+            request.setValue(credentials.device.installationID, forHTTPHeaderField: "X-Iumrah-Device-ID")
+            request.setValue(credentials.device.secret, forHTTPHeaderField: "X-Iumrah-Device-Secret")
+        }
+        return request
+    }
+    static func decode<T: Decodable>(_ type: T.Type, data: Data, status: Int) throws -> T {
+        guard data.count <= 128 * 1024 else { throw Failure.unconfirmed }
+        switch status {
+        case 200:
+            do { return try JSONDecoder().decode(type, from: data) }
+            catch { throw Failure.unconfirmed }
+        case 400, 413, 422: throw Failure.invalid
+        case 401: throw Failure.login
+        case 403:
+            let code = try? JSONDecoder().decode(ErrorReply.self, from: data).error
+            if code == "PRIMARY_REQUIRED" || code == "DEVICE_REQUIRED" { throw Failure.primary }
+            throw Failure.denied
+        case 409: throw Failure.conflict
+        case 423: throw Failure.locked
+        case 429: throw Failure.limited
+        case 404, 405, 503: throw Failure.unavailable
+        default: throw Failure.unconfirmed
+        }
+    }
+    func send<T: Decodable, Payload: Encodable>(_ route: Route, payload: Payload, credentials: Credentials? = nil) async throws -> T {
+        let body = try JSONEncoder().encode(payload)
+        let request = try Self.request(route, body: body, credentials: credentials,
+                                       policy: .bundled, enabled: AgencyIdentityPolicy.isEnabled)
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        config.urlCache = nil
+        config.timeoutIntervalForResource = 30
+        let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.url == request.url else { throw Failure.unconfirmed }
+        return try Self.decode(T.self, data: data, status: http.statusCode)
+    }
+    func logout(_ credentials: Credentials) async -> Bool {
+        do {
+            let receipt: Receipt = try await send(.logout, payload: [String: String](), credentials: credentials)
+            return receipt.ok
+        } catch Failure.login { return true }
+        catch { return false }
+    }
+}

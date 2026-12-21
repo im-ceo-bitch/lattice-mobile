@@ -1,0 +1,10 @@
+{
+  "base": "Docs/TechnicalFoundation/design-baseline.sha256.json",
+  "allowed_changes": {
+    "Sources/Views/LoginView.swift": {
+      "before_sha256": "5431906d1dc3fb13c1c26e95f23e7e5615520879e5c97d4c50da7194f4e4649f",
+      "after_sha256": "72170f6d2867802e2d6cffcfbbe9adbe6e769af3aaf6d11c2dbc04bf94a7a551",
+      "reason": "One native company entry row and sheet; existing staff login, orbit, hero and recovery preserved."
+    }
+  }
+}

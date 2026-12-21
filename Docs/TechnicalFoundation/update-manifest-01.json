@@ -1,0 +1,156 @@
+{
+  "title": "iUmrah Business — Technical Foundation 01",
+  "baseline_archive": "lattice-mobile-main 3(20261221-100244).zip",
+  "baseline_sha256": "0eac0a7403e745a90fd0006a2d155ed1d5631bdf048698769e5aa7f51cd893bc",
+  "source_check_result": {
+    "passed": 124,
+    "skipped": 18,
+    "failed": 0
+  },
+  "native_build_verified": false,
+  "protected_design_files": 276,
+  "overlay_only": true,
+  "manifest_self_hash_excluded": true,
+  "files": [
+    {
+      "path": "ClientConfigurator/Sources/Core/AppConfig.swift",
+      "before_sha256": "50bc59b74ea3565aacbc7f787308e0899d0ba67f9950c8f55c0b3317735655d3",
+      "after_sha256": "ef6aba921dd928e940309c62f6c29c1f80114054b10c8f630d87005f670de4bd"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/BLOCK_01_RU.md",
+      "before_sha256": null,
+      "after_sha256": "6be18d2537449cdddd48a8fb8a07bec41e6f0e972573c23d9825d50d24916886"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/design-baseline.sha256.json",
+      "before_sha256": null,
+      "after_sha256": "86523f83d983e0520194a8cb9908f617d5842a624bd6ae582dbd109d15262256"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/ios-root-testflight.yml.proposed",
+      "before_sha256": null,
+      "after_sha256": "a81bb9850c500ad08bf0f14a538af31572fb666264259ce1d8012f70ac6c562d"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/legacy-signing-cleanup.json",
+      "before_sha256": null,
+      "after_sha256": "61772ae10afedef026d3a5a68c36510e6510a791afeb383ef77142a3c7445f50"
+    },
+    {
+      "path": "Resources/EndpointConfig.json",
+      "before_sha256": "e425aa2469bdcd74e43d1e8f73c909571e58c5b3c5f06ab5f09f2ba1a510d392",
+      "after_sha256": "2a4601b73a195833cbc4f71a2caa1ad317dd79e29248443b649a85c2b13afb76"
+    },
+    {
+      "path": "Shared/KeplerEndpointPolicy.swift",
+      "before_sha256": null,
+      "after_sha256": "eedea152ae54c26951046a92b281a4765e63aba74f358faabd87b3e4203537d4"
+    },
+    {
+      "path": "Sources/App/BusinessScenePrivacyShield.swift",
+      "before_sha256": null,
+      "after_sha256": "f5a38b8926c912381613270c1b78f74230ca2405c1f3be0ecf42d306629df13c"
+    },
+    {
+      "path": "Sources/App/IumrahBusinessApp.swift",
+      "before_sha256": "051895b9fe1d933fea3138aba39b77b0a681cf1b9f9ca340655c1f90b56bc942",
+      "after_sha256": "d716f930d24cadbd7bd01c5575c2588fd0ffa2bef05fad0c6fbe37509a34e1d1"
+    },
+    {
+      "path": "Sources/Core/AppConfig.swift",
+      "before_sha256": "680624b109134e64419f1657ee205c4d8405937f9fff9cb424deb9ca61b3cfe7",
+      "after_sha256": "b1144fa22730fc9b354436fe14683f3d5856275c1570bcf769ac303c0d47ba7b"
+    },
+    {
+      "path": "Sources/Core/BusinessAppLock.swift",
+      "before_sha256": "224802fff2de4a9bc1fa83f486eb1f1a05505601c8a929ed79cb1c29b7b07001",
+      "after_sha256": "acccfb6e9cfd02a1656610309655496e8fd4d6fc3be756f0464181d2cdca9215"
+    },
+    {
+      "path": "Sources/Core/BusinessNotifications.swift",
+      "before_sha256": "f878341ce991c7f27859271841fa67bb5e0b2821a41defaf63b20d7047e416c0",
+      "after_sha256": "ea7a85fb554c387a8bf089a5345754816ce2a84d2d2782006ece1f76fab33f9f"
+    },
+    {
+      "path": "Sources/Hotels/HotelImportCoordinator.swift",
+      "before_sha256": "56d41cab7e2c7e3e6a2ad906a41f147dd81623a646c99094953586f5d5b59a2a",
+      "after_sha256": "cd0374013b93668650a4210e333ecfe8939879f86872149b35a50ddf668236cf"
+    },
+    {
+      "path": "Sources/Networking/APIClient.swift",
+      "before_sha256": "4a43cfffa832193f98e30028fc9d625f8104175b1e5b2640e723d17a719a157a",
+      "after_sha256": "029b73f7febebe517b45906f10b0564dfccea0f7ab93b85c0496dfed4ba30504"
+    },
+    {
+      "path": "Sources/Networking/BusinessPublicTransport.swift",
+      "before_sha256": null,
+      "after_sha256": "43b51e3e9fdf445e328c957a4dbe970984382ab7a062514723ece7538ab40282"
+    },
+    {
+      "path": "Sources/Views/FlightHubMonitorView.swift",
+      "before_sha256": "d8d2f26b71069773a52b863948d20d92fc0190b21a461487722f985a2c010bf5",
+      "after_sha256": "c1524ac872cea8dc1c9bfee251452c101f67101162cafb5cc359b2b13ca9247f"
+    },
+    {
+      "path": "Sources/Views/FlightHubPriceHistoryView.swift",
+      "before_sha256": "a77c1fe70ac26c8f2b49f7b3d4ba822af67fc31e0b7291f3c30ff470c7636b45",
+      "after_sha256": "5c5e52cc7e4fa3a0e940aacea892527ab17e389d174d967400b14a679ffce12e"
+    },
+    {
+      "path": "Sources/Views/OperatorDiagnostics.swift",
+      "before_sha256": "5b3f8623d4307b2fba39529b491232a2e276a028ad6cecb3f31cd84e8318f5d9",
+      "after_sha256": "868fa273de45ce1725fa978cfeda7effbd732f74a44721082fcc98a7c475eb74"
+    },
+    {
+      "path": "Sources/Views/RootView.swift",
+      "before_sha256": "b78e21bfb853ec8892b67179385456ab24514cac5e2f19db71ae55126ba2892e",
+      "after_sha256": "58cb1c8206d21d67d9d1a9f2673ef6481c36fcbb07bc67cbde7c91618225e761"
+    },
+    {
+      "path": "Sources/Views/ZiyaratsView.swift",
+      "before_sha256": "9ee73ba058e55cd57daf41686caaeedbaeccace53f398fa7dbee4f9bbcefec2f",
+      "after_sha256": "d21650a34e5415c5f63bdf86b6da1cdb81c69578fa14e0448c072a8ed18980a2"
+    },
+    {
+      "path": "Tests/Architecture/test_technical_foundation_01.py",
+      "before_sha256": null,
+      "after_sha256": "1f7f4e04f122c0357302f2ee25cea5b4efe184c90fe93f1c303df862845328e8"
+    },
+    {
+      "path": "Tests/TechnicalFoundation/EndpointPolicyChecks.swift",
+      "before_sha256": null,
+      "after_sha256": "9099dd13875604fd2ad7b861deef5a69e0ad801781c083a0dbbe075f882ca042"
+    },
+    {
+      "path": "Tests/TechnicalFoundationNative/BusinessTechnicalFoundationTests.swift",
+      "before_sha256": null,
+      "after_sha256": "45c44055f384e21a12de22ef77c5f65e4ad70930133b9e6f7c3c5fc85a30f7fc"
+    },
+    {
+      "path": "Tests/verify_foundation_01.sh",
+      "before_sha256": "f75e3d9bff1db3e8ddfe24c02137fbe585a574122235505f12df19dd5e9caf74",
+      "after_sha256": "c867b53ddb0b8ab01bb439362cee52f298c66c206de75fc03bfd99a4900e5079"
+    },
+    {
+      "path": "project.yml",
+      "before_sha256": "3406a99b39f6f6ba676646bd415a3adb14bdbd5ff32e4dc4e5bc0289a2971b71",
+      "after_sha256": "a3a9d8f058ff69a1defbc0f9e578a4dbdccc2a36cd88ac788886dfcc7538b97a"
+    },
+    {
+      "path": "scripts/review_legacy_signing.py",
+      "before_sha256": null,
+      "after_sha256": "17bf72994e21887e46aae08fbfd0846bd8a06c377cadfc4a92c399d6bd6a9449"
+    },
+    {
+      "path": "scripts/verify_business_brand.py",
+      "before_sha256": null,
+      "after_sha256": "6daf2ab3004a48554829b6f2538a1f247fd59bbf7cb1b489f92312a7d8fd2679"
+    },
+    {
+      "path": "scripts/verify_business_foundation.sh",
+      "before_sha256": null,
+      "after_sha256": "664750b56b1b22533e39c33161d2e8a77e1f9838be32e0c4999d6aa3d865b76a"
+    }
+  ]
+}

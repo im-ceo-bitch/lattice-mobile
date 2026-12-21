@@ -1,0 +1,75 @@
+{
+  "reference_archive": "kepler-backend-main 3.zip",
+  "sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "production_accepted": false,
+  "client_integration_verified": false,
+  "reference_source_sha256": {
+    "src/operations.rs": "a3742c95d48a430c3fdd39417e6c5f69aa72014eed7281bda630821bec7d32ea",
+    "src/organization_http.rs": "f2ddbc81e645476cc4100c5939a53f4a83e0058b80378c74491bb1a3639f61f8",
+    "contracts/business03/CONTRACT_03.md": "11c29639277136458ff9d8944346cc9a8e2768287c97ec0d139904c2203ccaae",
+    "contracts/business03/openapi.yaml": "c6bb2064bacb28f8de7e1ec09fa15f1cead10b3b88b947986bcd9c94729c8a99",
+    "crates/identity/src/lib.rs": "fbcedf7200a02e4b047eb0cb31346e6df4d9cdd5d9ce9d71c63ca4740f28523e",
+    "crates/identity/src/contact.rs": "07399251b5fd16735387c7f8e31991cd8ad969dfa5d6b2d977dcee308401a707",
+    "migrations/business03.sql": "c2a96a8f0b6e8a4729e7038529f3d6800afeea0953603a23cdc1608f3a14d353"
+  },
+  "related_candidate": {
+    "name": "kepler-backend-rust-01-04-review-only.zip",
+    "sha256": "b613664c014b8a374201f3a123aa05852dbff76872bf3da18079f198e65f5d98",
+    "review_only": true,
+    "accepted_as_deployed": false
+  },
+  "workspace_prefix": "/api/business/v1/organizations/{org}/ops/",
+  "reads": [
+    "notifications",
+    "roster/{group}"
+  ],
+  "writes": [
+    "invite",
+    "withdraw",
+    "read"
+  ],
+  "recipient_only_not_called_by_business": [
+    "participate"
+  ],
+  "roles": [
+    "owner",
+    "admin",
+    "operator"
+  ],
+  "request_fields": {
+    "invite": [
+      "requestID",
+      "revision",
+      "booking",
+      "client"
+    ],
+    "withdraw": [
+      "requestID",
+      "revision",
+      "booking",
+      "client"
+    ],
+    "read": [
+      "requestID",
+      "revision",
+      "id"
+    ]
+  },
+  "invite_receipt_token": "initial only; replay no token",
+  "roster_pass_projection": "accepted only",
+  "qr_candidate_format": [
+    "org",
+    "booking",
+    "client",
+    "token"
+  ],
+  "activity_delivery_evidence": false,
+  "missing": [
+    "public group QR",
+    "Client scanner integration and own journey read",
+    "revocation of accepted membership",
+    "guide roles",
+    "attendance/actual phase events",
+    "official announcements publication and delivery"
+  ]
+}

@@ -61,7 +61,7 @@ struct OperatorDiagnostics: View {
             req.timeoutInterval = 20
             req.cachePolicy = .reloadIgnoringLocalCacheData
             do {
-                let (data, response) = try await URLSession.shared.data(for: req)
+                let (data, response) = try await BusinessPublicTransport.shared.data(for: req)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
                 let value = try JSONDecoder().decode(FlightHubStatus.self, from: data)
                 guard request == revision, login == auth.user?.login, allowed, !Task.isCancelled else { return }

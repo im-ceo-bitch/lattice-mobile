@@ -3,7 +3,7 @@ import Foundation
 /// The host supplies a trusted origin and credentials tied to a single personal sign-in.
 /// The credentials provider must fail after logout or rotation of that session.
 struct KeplerOrganizations {
-    struct Identity {
+    struct Identity: Sendable, Equatable {
         let uid, bearer, deviceID, deviceSecret: String
     }
     let origin: URL
@@ -36,7 +36,23 @@ struct KeplerOrganizations {
         let expiry, version: Int
     }
     struct Draft: Decodable {
-        struct Contents: Decodable { let name, country: String }
+        struct Contents: Decodable {
+            let name, country: String
+            let legalName, email, phone, slug, origins, currency, capacity: String?
+            let family, separate, shared, telegram, whatsapp: Bool?
+            let versionID: UUID?
+            func profile() -> OperatorSetup {
+                var value = OperatorSetup()
+                value.name = name; value.country = country
+                value.legalName = legalName ?? ""; value.email = email ?? ""; value.phone = phone ?? ""
+                value.slug = slug ?? ""; value.origins = origins ?? ""; value.currency = currency ?? ""
+                value.capacity = capacity ?? ""; value.family = family ?? false
+                value.separate = separate ?? false; value.shared = shared ?? false
+                value.telegram = telegram ?? false; value.whatsapp = whatsapp ?? false
+                value.versionID = versionID
+                return value
+            }
+        }
         let version: Int
         let payload: Contents
     }
@@ -79,6 +95,7 @@ struct KeplerOrganizations {
         let items: [T]
         let invitationToken: String?
     }
+    private struct OpsFailure: Decodable { let ok: Bool; let error: String }
     private struct Receipt: Decodable { let version: Int; let id, org: String?; let role: Role? }
     private final class NoRedirect: NSObject, URLSessionTaskDelegate {
         func urlSession(_ session: URLSession, task: URLSessionTask,
@@ -88,8 +105,9 @@ struct KeplerOrganizations {
         }
     }
 
-    private func send<T: Decodable>(_ method: String, _ path: [String], _ body: Data? = nil) async throws -> T {
-        guard origin.scheme == "https", origin.host != nil, origin.user == nil, origin.password == nil,
+    private func send<T: Decodable>(_ method: String, _ path: [String], _ body: Data? = nil,
+                                    operations: Bool = false) async throws -> T {
+        guard AgencyIdentityPolicy.isEnabled, origin == KeplerEndpointPolicy.productionOrigin, origin.scheme == "https", origin.host != nil, origin.user == nil, origin.password == nil,
               origin.query == nil, origin.fragment == nil, ["", "/"].contains(origin.path),
               path.allSatisfy({ $0.range(of: "^[a-zA-Z0-9_-]+$", options: .regularExpression) != nil }) else { throw Fault.invalid }
         let account = try await identity()
@@ -110,14 +128,35 @@ struct KeplerOrganizations {
         let config = URLSessionConfiguration.ephemeral
         config.urlCache = nil
         config.httpCookieStorage = nil
+        config.httpShouldSetCookies = false
         config.urlCredentialStorage = nil
+        config.timeoutIntervalForResource = 30
         let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         try Task.checkCancellation()
         let (data, response) = try await session.data(for: request)
         try Task.checkCancellation()
+        let refreshed = try await identity()
+        try Task.checkCancellation()
+        guard refreshed == account, (response as? HTTPURLResponse)?.url == request.url else { throw Fault.login }
+        guard data.count <= 2 * 1024 * 1024 else { throw Fault.unavailable }
+        if operations, let status = (response as? HTTPURLResponse)?.statusCode,
+           [400, 403, 404, 409, 413, 422, 429].contains(status) {
+            if let failure = try? JSONDecoder().decode(OpsFailure.self, from: data), !failure.ok,
+               failure.error.utf8.count <= 80,
+               failure.error.range(of: "^[A-Z0-9_]+$", options: .regularExpression) != nil {
+                if status == 403 && ["ACCESS_DENIED", "DEVICE_REQUIRED", "PERSONAL_ACCOUNT_REQUIRED",
+                                     "PRIMARY_REQUIRED", "STEP_UP_REQUIRED", "VERIFIED_ACCOUNT_REQUIRED"].contains(failure.error) {
+                    throw Fault.denied
+                }
+                throw AgencySalesContract.Rejected(status: status, code: failure.error)
+            }
+            // A malformed error is not evidence that the mutation was rejected.
+            throw Fault.unavailable
+        }
         switch (response as? HTTPURLResponse)?.statusCode {
-        case 200: return try JSONDecoder().decode(T.self, from: data)
+        case 200:
+            do { return try JSONDecoder().decode(T.self, from: data) } catch { throw Fault.unavailable }
         case 401: throw Fault.login
         case 403: throw Fault.denied
         case 400, 413, 422: throw Fault.invalid
@@ -152,31 +191,37 @@ struct KeplerOrganizations {
         let plan: T
         let validation: BusinessServerDepartureValidation?
     }
-    private struct RemotePlanWrite<T: Encodable>: Encodable {
-        let expectedRevision: Int
-        let plan: T
+    private func planningAllowed(_ organization: Organization) -> Bool {
+        AgencyPlanningContract.canEdit(role: organization.role.rawValue, legal: organization.legal)
     }
     func remotePlans(in organization: Organization) async throws -> RemotePlans {
-        guard organization.role != .viewer else { throw Fault.denied }
+        guard planningAllowed(organization) else { throw Fault.denied }
         let reply: RemotePlans = try await send("GET", ["organizations", organization.id, "planning"])
-        guard reply.ok else { throw Fault.unavailable }
+        guard reply.ok, AgencyPlanningContract.validSnapshot(products: reply.products, departures: reply.departures)
+        else { throw Fault.unavailable }
         return reply
     }
     func saveProductPlan(_ plan: BusinessTourPlan, in organization: Organization) async throws -> BusinessTourPlan {
-        guard organization.role != .viewer, plan.revision >= 0, plan.revision < 1_000_000_000 else { throw Fault.denied }
+        guard planningAllowed(organization) else { throw Fault.denied }
+        let body: Data
+        do { body = try AgencyPlanningContract.encodeProduct(plan) } catch { throw Fault.invalid }
         let result: RemotePlanReceipt<BusinessTourPlan> = try await send("PUT",
-            ["organizations", organization.id, "planning", "product", plan.id.uuidString],
-            JSONEncoder().encode(RemotePlanWrite(expectedRevision: plan.revision, plan: plan)))
-        guard result.ok, result.plan.id == plan.id, result.plan.revision == plan.revision + 1 else { throw Fault.conflict }
+            ["organizations", organization.id, "planning", "product", plan.id.uuidString], body)
+        guard result.ok, result.validation == nil, AgencyPlanningContract.validProduct(result.plan),
+              AgencyPlanningContract.matchesReceipt(submitted: .product(plan), saved: .product(result.plan))
+        else { throw Fault.unavailable }
         return result.plan
     }
     func saveDeparturePlan(_ plan: BusinessDeparturePlan, in organization: Organization) async throws -> RemotePlanReceipt<BusinessDeparturePlan> {
-        guard organization.role != .viewer, plan.revision >= 0, plan.revision < 1_000_000_000 else { throw Fault.denied }
+        guard planningAllowed(organization) else { throw Fault.denied }
+        let body: Data
+        do { body = try AgencyPlanningContract.encodeDeparture(plan) } catch { throw Fault.invalid }
         let result: RemotePlanReceipt<BusinessDeparturePlan> = try await send("PUT",
-            ["organizations", organization.id, "planning", "departure", plan.id.uuidString],
-            JSONEncoder().encode(RemotePlanWrite(expectedRevision: plan.revision, plan: plan)))
-        guard result.ok, result.plan.id == plan.id, result.plan.revision == plan.revision + 1,
-              let validation = result.validation, !validation.bookingAllowed else { throw Fault.conflict }
+            ["organizations", organization.id, "planning", "departure", plan.id.uuidString], body)
+        guard result.ok, AgencyPlanningContract.validDeparture(result.plan),
+              AgencyPlanningContract.matchesReceipt(submitted: .departure(plan), saved: .departure(result.plan)),
+              AgencyPlanningContract.validationIsSafe(result.validation, for: result.plan)
+        else { throw Fault.unavailable }
         return result
     }
     /// Import copies rather than deleting or overwriting any local plan. A
@@ -204,14 +249,18 @@ struct KeplerOrganizations {
     }
     func organizations() async throws -> [Organization] {
         let values: [Organization] = try await list(["organizations"])
-        guard Set(values.map(\.id)).count == values.count else { throw Fault.unavailable }
+        guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
+            !$0.id.isEmpty && $0.version > 0
+        }) else { throw Fault.unavailable }
         return values
     }
     func create(_ value: Creation) async throws {
+        guard AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug) else { throw Fault.invalid }
         _ = try await write("POST", ["organizations"], value)
     }
     func edit(_ org: Organization, name: String, slug: String) async throws {
         guard org.role == .owner || org.role == .admin else { throw Fault.denied }
+        guard AgencyIdentityPolicy.validCompany(name: name, slug: slug) else { throw Fault.invalid }
         _ = try await write("PATCH", ["organizations", org.id], Edit(version: org.version, name: name, slug: slug), id: org.id, after: org.version)
     }
     private func owned(_ org: Organization, _ action: String) throws -> [String] {
@@ -220,7 +269,9 @@ struct KeplerOrganizations {
     }
     func team(_ org: Organization) async throws -> [Member] {
         let values: [Member] = try await list(owned(org, "team"))
-        guard Set(values.map(\.id)).count == values.count else { throw Fault.unavailable }
+        guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
+            !$0.id.isEmpty && $0.version > 0
+        }) else { throw Fault.unavailable }
         return values
     }
     func draft(_ org: Organization) async throws -> Draft? {
@@ -233,11 +284,12 @@ struct KeplerOrganizations {
         _ = try await write("PUT", owned(org, "draft"), Save(version: version, draft: Transfer(profile)), after: version)
     }
     func invite(_ org: Organization, email: String, role: Role) async throws -> String {
-        guard role != .owner, let token = try await write("POST", owned(org, "invites"),
-              ["email": email, "role": role.rawValue], role: role), !token.isEmpty else { throw Fault.unavailable }
+        guard role != .owner, StaffRecoveryInput.isValidEmail(email), let token = try await write("POST", owned(org, "invites"),
+              ["email": email, "role": role.rawValue], role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
         return token
     }
     func accept(_ token: String) async throws {
+        guard AgencyIdentityPolicy.validSecret(token) else { throw Fault.invalid }
         _ = try await write("POST", ["accept"], ["token": token])
     }
     func update(_ member: Member, in org: Organization, role: Role?) async throws {
@@ -245,5 +297,182 @@ struct KeplerOrganizations {
         let path = try owned(org, "team") + [member.id] + (role == nil ? ["revoke"] : [])
         _ = try await write(role == nil ? "POST" : "PATCH", path, Update(version: member.version, role: role),
                             id: member.id, after: member.version, role: role)
+    }
+}
+
+// Business03/04 Rust workspace. The separate release bit remains false in
+// distributed configuration. No clients, prices or bookings cross into Root.
+extension KeplerOrganizations {
+    typealias Sales = AgencySalesContract
+    static var agencySalesEnabled: Bool {
+        let config = Bundle.main.url(forResource: "EndpointConfig", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }
+        return Sales.enabled(config: config, identityEnabled: AgencyIdentityPolicy.isEnabled)
+    }
+
+    private enum SalesRead: String { case overview, groups, clients, offers, bookings }
+    private func salesRead<T: Decodable>(_ kind: SalesRead, in org: Organization) async throws -> Sales.Envelope<T> {
+        guard Self.agencySalesEnabled, Sales.canRead(role: org.role.rawValue, legal: org.legal),
+              org.role != .viewer || kind == .overview else { throw Fault.denied }
+        do { return try await send("GET", ["organizations", org.id, "ops", kind.rawValue], operations: true) }
+        catch let error as Sales.Rejected where error.status == 403 { throw Fault.denied }
+    }
+
+    func salesSnapshot(in org: Organization) async throws -> Sales.Snapshot {
+        guard Self.agencySalesEnabled else { throw Fault.denied }
+        if org.role == .viewer {
+            let summary: Sales.Envelope<Sales.Overview> = try await salesRead(.overview, in: org)
+            guard let value = Sales.Snapshot.viewerSnapshot(summary) else { throw Fault.unavailable }
+            return value
+        }
+        // Rust revisions are organization-wide; concurrent reads are accepted
+        // only if their revision, clock and inventory projection agree.
+        async let summary: Sales.Envelope<Sales.Overview> = salesRead(.overview, in: org)
+        async let groups: Sales.Envelope<[Sales.Group]> = salesRead(.groups, in: org)
+        async let people: Sales.Envelope<[Sales.Person]> = salesRead(.clients, in: org)
+        async let offers: Sales.Envelope<[Sales.Offer]> = salesRead(.offers, in: org)
+        async let bookings: Sales.Envelope<[Sales.Booking]> = salesRead(.bookings, in: org)
+        let values = try await (summary, groups, people, offers, bookings)
+        try Task.checkCancellation()
+        guard let result = Sales.Snapshot.assemble(values.0, values.1, values.2, values.3, values.4) else {
+            throw Fault.conflict
+        }
+        return result
+    }
+
+    /// Body is generated once before the initial request. Retrying an uncertain
+    /// result must use the same command, revision, requestID and exact bytes.
+    func submitSales(_ command: Sales.Command, revision: Int, requestID: String, body: Data,
+                     in org: Organization) async throws -> Sales.Receipt {
+        guard Self.agencySalesEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+              (command.action != .groups || Sales.manager(org.role.rawValue)),
+              (command.action != .transition || command.targetID != nil),
+              (try command.encode(revision: revision, requestID: requestID)) == body else { throw Fault.denied }
+        if case .confirm = command {
+            guard Sales.manager(org.role.rawValue), org.legal == "verified" else { throw Fault.denied }
+        }
+        let result: Sales.Receipt = try await send("POST", ["organizations", org.id, "ops", command.action.rawValue],
+                                                   body, operations: true)
+        guard result.matches(revision: revision, command: command) else { throw Fault.unavailable }
+        return result
+    }
+}
+
+// Group operations are independently gated. All data and file reads use the
+// same ephemeral, redirect-free, actor-bound transport as sales.
+extension KeplerOrganizations {
+    typealias GroupOps = AgencyGroupContract
+    static var agencyGroupEnabled: Bool {
+        let config = Bundle.main.url(forResource: "EndpointConfig", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }
+        return GroupOps.enabled(config: config, salesEnabled: agencySalesEnabled)
+    }
+    private func groupRead<T: Decodable>(_ path: [String], in org: Organization) async throws -> T {
+        guard Self.agencyGroupEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+              Sales.id(org.id), path.allSatisfy(Sales.id) else { throw Fault.denied }
+        do { return try await send("GET", ["organizations", org.id, "ops"] + path, operations: true) }
+        catch let error as Sales.Rejected where error.status == 403 { throw Fault.denied }
+    }
+    private func groupActivity(in org: Organization, enabled: Bool) async throws -> Sales.Envelope<[AgencyConnectContract.Activity]>? {
+        guard enabled else { return nil }
+        return try await groupRead(["notifications"], in: org)
+    }
+    func groupSnapshot(id: String, person: String?, in org: Organization) async throws -> GroupOps.Snapshot {
+        guard Self.agencyGroupEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+              Sales.id(id) else { throw Fault.denied }
+        let sales = try await salesSnapshot(in: org)
+        guard sales.group(id) != nil else { throw Fault.conflict }
+        if let person {
+            guard Sales.id(person), sales.bookings.contains(where: { $0.group == id && $0.people.contains(person) }) else { throw Fault.denied }
+        }
+        async let roster: Sales.Envelope<[GroupOps.Member]> = groupRead(["roster", id], in: org)
+        async let tasks: Sales.Envelope<[GroupOps.GroupTask]> = groupRead(["tasks"], in: org)
+        let includeActivity = Self.agencyConnectEnabled
+        async let activity = groupActivity(in: org, enabled: includeActivity)
+        let documents: Sales.Envelope<[GroupOps.Document]>?
+        if let person { documents = try await groupRead(["documents", person], in: org) }
+        else { documents = nil }
+        let values = try await (roster, tasks, activity)
+        try Task.checkCancellation()
+        guard let result = GroupOps.Snapshot.assemble(organizationID: org.id, sales: sales, groupID: id, roster: values.0,
+            tasks: values.1, selectedClient: person, documents: documents, activity: values.2) else { throw Fault.conflict }
+        return result
+    }
+    func groupFile(_ document: GroupOps.Document, in state: GroupOps.Snapshot, organization org: Organization) async throws -> Data {
+        guard state.organizationID == org.id, state.document(document.id) == document, document.file != nil else { throw Fault.denied }
+        let result: GroupOps.File = try await groupRead(["files", document.id], in: org)
+        guard let bytes = result.verified(for: document, revision: state.revision) else { throw Fault.conflict }
+        return bytes
+    }
+    func submitGroup(_ command: GroupOps.Command, revision: Int, requestID: String, body: Data,
+                     in org: Organization) async throws -> GroupOps.WriteReply {
+        guard Self.agencyGroupEnabled, !command.isConnect || Self.agencyConnectEnabled, !command.isCompletion || Self.agencyManagementEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+              (try command.encode(revision: revision, requestID: requestID)) == body else { throw Fault.denied }
+        if command.action == "review" || command.action == "transition" {
+            guard Sales.manager(org.role.rawValue) else { throw Fault.denied }
+        }
+        let receipt: GroupOps.WriteReply = try await send("POST", ["organizations", org.id, "ops", command.action], body, operations: true)
+        guard receipt.valid(for: command, revision: revision) else { throw Fault.unavailable }
+        return receipt
+    }
+}
+
+// Existing Business05 read-only sandbox gateway projection. The provider API
+// has no group revision, so it is never used to derive service readiness.
+extension KeplerOrganizations {
+    static var agencyLogisticsEnabled: Bool {
+        let config = Bundle.main.url(forResource: "EndpointConfig", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }
+        return AgencyLogisticsContract.enabled(config: config, groupEnabled: agencyGroupEnabled)
+    }
+    func logisticsProviders(bookingID: String, in snapshot: GroupOps.Snapshot,
+                            organization org: Organization) async throws -> AgencyLogisticsContract.ProviderRead {
+        guard Self.agencyLogisticsEnabled, snapshot.organizationID == org.id,
+              snapshot.booking(bookingID)?.status.occupies == true else { throw Fault.denied }
+        let reply: AgencyLogisticsContract.Reply = try await groupRead(["providers", bookingID], in: org)
+        guard reply.valid else { throw Fault.unavailable }
+        return .init(organizationID: org.id, groupID: snapshot.group.id, bookingID: bookingID,
+                     groupRevision: snapshot.revision, jobs: reply.data, receivedAt: Date())
+    }
+}
+
+// Group Connect release is independent of logistics and off by default.
+extension KeplerOrganizations {
+    static var agencyConnectEnabled: Bool {
+        let config = Bundle.main.url(forResource: "EndpointConfig", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }
+        return AgencyConnectContract.enabled(config: config, groupEnabled: agencyGroupEnabled)
+    }
+}
+
+// Management reads are isolated from the sales mutation lane and require
+// a current matching workspace snapshot. Unknown responses are never empty.
+extension KeplerOrganizations {
+    static var agencyManagementEnabled: Bool {
+        let config = Bundle.main.url(forResource: "EndpointConfig", withExtension: "json")
+            .flatMap { try? Data(contentsOf: $0) }
+        return AgencyManagementContract.enabled(config: config, groupEnabled: agencyGroupEnabled)
+    }
+
+    func managementSchedule(in org: Organization, sales: Sales.Snapshot) async throws -> AgencyManagementContract.Schedule {
+        guard Self.agencyManagementEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+              !sales.overviewOnly else { throw Fault.denied }
+        async let calendar: Sales.Envelope<[AgencyManagementContract.Event]> = groupRead(["calendar"], in: org)
+        async let tasks: Sales.Envelope<[GroupOps.GroupTask]> = groupRead(["tasks"], in: org)
+        let values = try await (calendar, tasks)
+        try Task.checkCancellation()
+        guard let schedule = AgencyManagementContract.Schedule.assemble(organizationID: org.id, sales: sales,
+              calendar: values.0, tasks: values.1) else { throw Fault.conflict }
+        return schedule
+    }
+
+    func managementMargin(offer: Sales.Offer, in org: Organization, sales: Sales.Snapshot) async throws -> AgencyManagementContract.MarginReply {
+        guard Self.agencyManagementEnabled, Sales.manager(org.role.rawValue),
+              Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+              !sales.overviewOnly, sales.offer(offer.id) == offer else { throw Fault.denied }
+        let reply: AgencyManagementContract.MarginReply = try await groupRead(["margin", offer.id], in: org)
+        try Task.checkCancellation()
+        guard reply.verified(offer: offer, sales: sales, role: org.role.rawValue) else { throw Fault.conflict }
+        return reply
     }
 }

@@ -566,12 +566,15 @@ private struct ZiyaratAdminImage: View {
         }
         .clipped()
         .task(id: path) {
-            guard let path, let url = AppConfig.absoluteURL(path) else { return }
+            image = nil
+            guard let path else { return }
             do {
-                let (data, response) = try await APIClient.shared.perform(from: url)
-                try await APIClient.shared.validate(response, data: data)
+                let data = try await APIClient.shared.privateMedia(path: path)
+                try Task.checkCancellation()
                 image = UIImage(data: data)
-            } catch { image = nil }
+            } catch {
+                if !Task.isCancelled { image = nil }
+            }
         }
     }
 }

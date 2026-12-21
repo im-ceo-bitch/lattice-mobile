@@ -1,0 +1,109 @@
+{
+  "reference_archive": "kepler-backend-main 3.zip",
+  "sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "source_sha256": {
+    "src/operations.rs": "a3742c95d48a430c3fdd39417e6c5f69aa72014eed7281bda630821bec7d32ea",
+    "src/organization_http.rs": "f2ddbc81e645476cc4100c5939a53f4a83e0058b80378c74491bb1a3639f61f8",
+    "src/business_http.rs": "2d83a884daf352b6ad686fad11dc8f62c70488e83502b6b3ca282194ad69de40",
+    "src/gateway.rs": "15712bebb74a467ba02737c560f013091f1a7613863ac37bc37de0cc26570c11",
+    "crates/pricing/src/business.rs": "4eff78535090c1d0ee28b859e98d0a24c220585764e73f65b231f97217beda9b",
+    "migrations/business03.sql": "c2a96a8f0b6e8a4729e7038529f3d6800afeea0953603a23cdc1608f3a14d353",
+    "migrations/business04.sql": "1b4859d0f720c77c8f8620e8fd4967f33e0df3129ad6776b59cf917d10208d6d",
+    "migrations/business05.sql": "a8eccbf620d66710b92242f8a12230137b0f44392f58feee79cd27578f4c13fb",
+    "contracts/business03/CONTRACT_03.md": "11c29639277136458ff9d8944346cc9a8e2768287c97ec0d139904c2203ccaae",
+    "contracts/business03/CONTRACT_04.md": "aed764793ff216a605774b7de248aff487796728ec0534d37f2cd058cd2c1bc4",
+    "contracts/business03/openapi.yaml": "c6bb2064bacb28f8de7e1ec09fa15f1cead10b3b88b947986bcd9c94729c8a99",
+    "docs/business03.md": "58868f71fe38692ffbba4e3ccb694a7905e0d328bcfef8b5cd1537c7d9fcb4a3",
+    "docs/business05.md": "39ec0cf1ce5a29c6b6104b6facbeeaf53c65651f6f8ffee459e07513f8acad14",
+    "scripts/smoke_business03.py": "40092fae3d9eb89259f8039ce8138353a37ae76ecd3b209f0938dd8d03b2b33f",
+    "scripts/smoke_business04.py": "f3111b29057e1b54178f1722d4e4ab06c38a953ece432e12ca608681b4dace8e",
+    "scripts/test_business03_sql.py": "5ac45ff01cc7ec128232a111b446e21584477676a2f7cb2183dab5a43cb23bae",
+    "scripts/test_business04_sql.py": "63bb184a0540da97c4261aa83daf16d37812dfb8fe512b08090c556a9457b536"
+  },
+  "related_review_candidate": {
+    "name": "kepler-backend-rust-01-03-review-only.zip",
+    "sha256": "473e45d852f5e590dda3a976835c9d130647564423f2f9bfcc831de0418fb67b",
+    "overlapping_reference_paths": [
+      "src/business_http.rs"
+    ],
+    "accepted_as_deployed": false
+  },
+  "production_accepted": false,
+  "fixture_flags": {
+    "KEPLER_IDENTITY_FIXTURE_MODE": "local-fixtures-v1",
+    "KEPLER_BUSINESS_FIXTURE_MODE": "local-fixtures-v1"
+  },
+  "workspace_prefix": "/api/business/v1/organizations/{org}/ops/",
+  "reads": [
+    "overview",
+    "groups",
+    "clients",
+    "offers",
+    "bookings"
+  ],
+  "writes": [
+    "groups",
+    "clients",
+    "offers",
+    "bookings",
+    "void-offer",
+    "transition"
+  ],
+  "write_roles": [
+    "owner",
+    "admin",
+    "operator"
+  ],
+  "group_create_roles": [
+    "owner",
+    "admin"
+  ],
+  "viewer": [
+    "overview"
+  ],
+  "transition_confirm": {
+    "roles": [
+      "owner",
+      "admin"
+    ],
+    "legal": "verified",
+    "server_evidence_required": true
+  },
+  "envelope": {
+    "read": [
+      "ok",
+      "revision",
+      "asOf",
+      "updatedAt",
+      "data"
+    ],
+    "command": [
+      "requestID",
+      "revision",
+      "action-specific fields"
+    ],
+    "receipt": [
+      "ok",
+      "id",
+      "revision",
+      "replayed"
+    ]
+  },
+  "quota": {
+    "workspace_json_bytes": 900000,
+    "request_bytes": 16384,
+    "max_party": 100,
+    "max_individual_party": 5,
+    "server_group_capacity_max": 10000,
+    "max_quote_held_seconds": 900
+  },
+  "not_supported": [
+    "waitlist",
+    "channel management",
+    "capacity/terms edit",
+    "supplier confirmation outside fixture adapter",
+    "production payment evidence",
+    "server linkage from planning UUID/revision to ops group",
+    "customer OCR/import"
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "reference_archive": "kepler-backend-main 2(1).zip",
+  "sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "source_sha256": {
+    "src/organization_http.rs": "f2ddbc81e645476cc4100c5939a53f4a83e0058b80378c74491bb1a3639f61f8",
+    "src/business_http.rs": "2d83a884daf352b6ad686fad11dc8f62c70488e83502b6b3ca282194ad69de40",
+    "src/login.rs": "fbca8d3fbeef93fb4c74f4a3993c2d715d828c4e5aee285bb255a2c6a084c119",
+    "src/registration_http.rs": "0295293f56697cfb545d30af0ed577d7b2164b69fd78db38d8010d179f82ec7b",
+    "src/identity_http.rs": "e6abcee0598e9b10e4d50a4ef4510a648faf3e3d97e2eba1436c5f98b6bbb536",
+    "crates/identity/src/lib.rs": "fbcedf7200a02e4b047eb0cb31346e6df4d9cdd5d9ce9d71c63ca4740f28523e",
+    "contracts/business03/CONTRACT_02.md": "03f33efea5110179960f277e946587339f02f7e1803fbccadec1874c75e76455",
+    "migrations/business02.sql": "26c4b9ff238290a7a51b095a9b489c90459367f8f61f028190fb4c18d8dfe499"
+  },
+  "production_accepted": false,
+  "required_local_flags": {
+    "KEPLER_IDENTITY_FIXTURE_MODE": "local-fixtures-v1",
+    "KEPLER_BUSINESS_FIXTURE_MODE": "local-fixtures-v1"
+  },
+  "identity_routes": [
+    "/api/package/client/account/login",
+    "/api/package/client/account/register/email/start",
+    "/api/package/client/account/register/email/confirm",
+    "/api/business/v1/access",
+    "/api/package/client/account/logout"
+  ],
+  "roles": [
+    "owner",
+    "admin",
+    "operator",
+    "viewer"
+  ],
+  "scope": "Personal credentials, verified email, primary device and password step-up. Not independent MFA. No production migration, DNS, live delivery or commercial permission.",
+  "organization_routes": {
+    "list_create": "/api/business/v1/organizations",
+    "update": "/api/business/v1/organizations/{org}",
+    "team": "/api/business/v1/organizations/{org}/team",
+    "draft": "/api/business/v1/organizations/{org}/draft",
+    "invite": "/api/business/v1/organizations/{org}/invites",
+    "accept": "/api/business/v1/accept"
+  }
+}

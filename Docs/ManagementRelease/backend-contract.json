@@ -1,0 +1,35 @@
+{
+  "reference_archive": "kepler-backend-main 3.zip",
+  "sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "production_accepted": false,
+  "reference_source_sha256": {
+    "src/operations.rs": "a3742c95d48a430c3fdd39417e6c5f69aa72014eed7281bda630821bec7d32ea",
+    "crates/pricing/src/business.rs": "4eff78535090c1d0ee28b859e98d0a24c220585764e73f65b231f97217beda9b",
+    "contracts/business03/CONTRACT_03.md": "11c29639277136458ff9d8944346cc9a8e2768287c97ec0d139904c2203ccaae",
+    "src/organization_http.rs": "f2ddbc81e645476cc4100c5939a53f4a83e0058b80378c74491bb1a3639f61f8",
+    "migrations/business03.sql": "c2a96a8f0b6e8a4729e7038529f3d6800afeea0953603a23cdc1608f3a14d353"
+  },
+  "routes": {
+    "reads": [
+      "GET ops/overview",
+      "GET ops/calendar",
+      "GET ops/tasks",
+      "GET ops/margin/{offer}"
+    ],
+    "writes": [
+      "POST ops/transition (traveling -> completed)"
+    ],
+    "scope": "/api/business/v1/organizations/{org}/",
+    "viewer": "overview only",
+    "margin": "owner/admin only; quote estimate; not ledger",
+    "completion": "owner/admin, traveling, server clock >= frozen end; revision/requestID/id/status; observed read-back"
+  },
+  "missing_contracts": [
+    "financial actuals / ledger / recognition / close / settlement",
+    "global lifecycle of groups and bulk change sets",
+    "provider exception links and dates/time zones",
+    "real client integration and official announcement delivery",
+    "authoritative logistics assignments, attendance and guide role"
+  ],
+  "release_flags_all_false": true
+}

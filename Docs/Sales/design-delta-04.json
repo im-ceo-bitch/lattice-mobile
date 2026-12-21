@@ -1,0 +1,16 @@
+{
+  "prior_existing_view": {
+    "path": "Sources/Views/PersonalOrganizationsView.swift",
+    "before_sha256": "4da3bd4c9fb8a944f52865ed7e6bbb384d104bf3261297223d3b553d29a93337",
+    "after_sha256": "b08846364120244386c85357c62ff3e773b863243595e8adbe9fb840d776bcd5",
+    "purpose": "Standalone organization sales workspace entry, separate closed flag. Existing staff branch unchanged."
+  },
+  "new_views": {
+    "Sources/Views/AgencySalesView.swift": "143ac54554f8359f302cfd6e677e6ba46841bd98fe9305b47de8a4d3b769b088",
+    "Sources/Views/AgencySalesForms.swift": "a03d16827c708047b9b49f80f9fd0dc20196f084491333d4cab24bb85bc23ace",
+    "Sources/Views/AgencySalesPresentation.swift": "6a105778e77be9067fbb9a3fcaa4d5b53603cf118b07c78d40aa2b1f531bf21e"
+  },
+  "protected_original_files_unchanged": 275,
+  "prior_explicit_design_delta_count": 1,
+  "new_protected_original_file_changes": 0
+}

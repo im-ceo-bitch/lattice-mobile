@@ -1,0 +1,55 @@
+{
+  "reference_archive": "kepler-backend-main 3.zip",
+  "sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "production_accepted": false,
+  "workspace_prefix": "/api/business/v1/organizations/{org}/ops/",
+  "source_sha256": {
+    "src/operations.rs": "a3742c95d48a430c3fdd39417e6c5f69aa72014eed7281bda630821bec7d32ea",
+    "migrations/business03.sql": "c2a96a8f0b6e8a4729e7038529f3d6800afeea0953603a23cdc1608f3a14d353",
+    "contracts/business03/CONTRACT_03.md": "11c29639277136458ff9d8944346cc9a8e2768287c97ec0d139904c2203ccaae",
+    "contracts/business03/openapi.yaml": "c6bb2064bacb28f8de7e1ec09fa15f1cead10b3b88b947986bcd9c94729c8a99",
+    "docs/business03.md": "58868f71fe38692ffbba4e3ccb694a7905e0d328bcfef8b5cd1537c7d9fcb4a3"
+  },
+  "reads": [
+    "roster/{groupID}",
+    "tasks",
+    "documents/{clientID}",
+    "files/{documentID}"
+  ],
+  "also_reads": [
+    "overview",
+    "groups",
+    "clients",
+    "offers",
+    "bookings"
+  ],
+  "writes": [
+    "documents",
+    "upload",
+    "review",
+    "tasks",
+    "complete",
+    "transition"
+  ],
+  "write_roles": [
+    "owner",
+    "admin",
+    "operator"
+  ],
+  "manager_only": [
+    "review",
+    "transition:documents_ready",
+    "transition:traveling"
+  ],
+  "upload_max_bytes": 196608,
+  "file_encoding": "canonical base64url unpadded",
+  "fixture_only": true,
+  "missing": [
+    "ZIP batch endpoint",
+    "OCR/MRZ identity match",
+    "cross-session deduplication",
+    "document publication to Client",
+    "historical file version access",
+    "production storage audit and retention"
+  ]
+}

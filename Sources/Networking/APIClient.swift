@@ -9,6 +9,8 @@ actor APIClient {
     private var chatHistoryCache = BusinessSessionMemoryCache<BusinessChatHistorySnapshot>(maxEntries: 12, maxCost: 8 * 1024 * 1024, ttl: 300)
     private var chatImageCache = BusinessSessionMemoryCache<Data>(maxEntries: 40, maxCost: 24 * 1024 * 1024, ttl: 120)
     private var catalogCache = BusinessSessionMemoryCache<[HotelListItem]>(maxEntries: 1, maxCost: 4 * 1024 * 1024, ttl: 60)
+    private var requestEpoch = UUID()
+    private var closingSession = false
     private var cacheGeneration = UUID()
     private var catalogGeneration = UUID()
 
@@ -29,7 +31,7 @@ actor APIClient {
     }
 
     func saveChatHistory(_ snapshot: BusinessChatHistorySnapshot, conversationID: String, sessionToken: String) {
-        guard BusinessSessionVault.sessionToken == sessionToken,
+        guard !closingSession, BusinessSessionVault.sessionToken == sessionToken,
               snapshot.messages.count <= 2_000,
               let data = try? encoder.encode(snapshot) else { return }
         chatHistoryCache.insert(snapshot, for: conversationID, token: sessionToken, cost: data.count)
@@ -38,7 +40,7 @@ actor APIClient {
     // Only immutable chat attachments use this short-lived memory cache. Never cache
     // passports, payment receipts, session endpoints, or arbitrary remote URLs here.
     func privateChatImage(path: String) async throws -> Data {
-        guard let url = AppConfig.absoluteURL(path), let routed = AppConfig.routedAPIURL(url),
+        guard !closingSession, let url = AppConfig.absoluteURL(path), let routed = AppConfig.routedAPIURL(url),
               routed.host == AppConfig.apiBaseURL.host, routed.query == nil,
               routed.path.split(separator: "/").count == 7,
               routed.path.hasPrefix("/api/admin/hotels/chats/"),
@@ -68,6 +70,8 @@ actor APIClient {
     }
 
     func login(login: String, password: String) async throws -> SessionUser {
+        guard !closingSession else { throw CancellationError() }
+        requestEpoch = UUID()
         discardPerformanceCaches()
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/auth/staff/login"))
         request.httpMethod = "POST"
@@ -103,27 +107,36 @@ actor APIClient {
     }
 
     func sessionUser() async throws -> SessionUser {
+        guard !closingSession else { throw CancellationError() }
         let user = try await verifiedStaffUser()
         _ = try await ensureBusinessSession(reauthenticated: false)
         return user
     }
 
     func logout() async {
+        guard !closingSession else { return }
+        closingSession = true
+        defer { closingSession = false }
+        requestEpoch = UUID()
         discardPerformanceCaches()
         if BusinessSessionVault.sessionToken != nil {
             var sessionRequest = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/security/sessions/current"))
             sessionRequest.httpMethod = "DELETE"
+            sessionRequest.timeoutInterval = 8
             _ = try? await perform(sessionRequest)
         }
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/auth/staff/logout"))
         request.httpMethod = "POST"
+        request.timeoutInterval = 8
         _ = try? await perform(request)
         BusinessSessionVault.clearSessionToken()
         BusinessStaffAuthPersistence.clearStaffCookies()
+        requestEpoch = UUID()
         discardPerformanceCaches()
     }
 
     func clearLocalBusinessSession() {
+        requestEpoch = UUID()
         discardPerformanceCaches()
         BusinessSessionVault.clearSessionToken()
     }
@@ -547,19 +560,26 @@ actor APIClient {
     }
 
     func privateMedia(path: String) async throws -> Data {
-        let url: URL
-        if let direct = URL(string: path), direct.scheme != nil {
-            url = direct
-        } else if let relative = URL(string: path, relativeTo: AppConfig.apiBaseURL)?.absoluteURL {
-            // Preserve query strings such as ?v=<updated_at>. URL.appending(path:) would
-            // treat the question mark as path text and break protected media URLs.
-            url = relative
+        guard AppConfig.isAPIConfigured else { throw APIError.server("API_CONFIGURATION_INVALID") }
+        guard !closingSession, let token = BusinessSessionVault.sessionToken else { throw APIError.unauthorized }
+        guard let url = AppConfig.absoluteURL(path) else { throw APIError.invalidURL }
+        let epoch = requestEpoch
+        // Some media responses contain public/signed CDN links. Never attach
+        // staff cookies or the Business session header to those links.
+        let result: (Data, URLResponse)
+        if let trusted = AppConfig.routedAPIURL(url) {
+            result = try await perform(from: trusted)
         } else {
-            throw APIError.invalidURL
+            // resourceURL already rejects malformed first-party API routes and
+            // retired Worker aliases. Public website/CDN media, including
+            // signed HTTPS links, is still usable without staff credentials.
+            guard url.fragment == nil else { throw APIError.invalidURL }
+            result = try await BusinessPublicTransport.shared.data(for: URLRequest(url: url))
         }
-        let (data, response) = try await perform(from: url)
-        try validate(response, data: data)
-        return data
+        try Task.checkCancellation()
+        guard epoch == requestEpoch, token == BusinessSessionVault.sessionToken else { throw CancellationError() }
+        try validate(result.1, data: result.0)
+        return result.0
     }
 
     func deleteBooking(id: String) async throws {
@@ -687,12 +707,14 @@ actor APIClient {
         try validate(response, data: data)
     }
 
-    func registerPushDevice(token: String, environment: String = "production") async throws -> PushDeviceRegistrationResponse {
+    func registerPushDevice(token: String, environment: String = "production", soundMode: String? = nil,
+                            expectedSessionToken: String? = nil) async throws -> PushDeviceRegistrationResponse {
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/push/devices"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        guard BusinessSessionVault.sessionToken != nil else { throw APIError.unauthorized }
-        request.httpBody = try encoder.encode(PushDeviceRegistrationPayload(deviceToken: token, environment: environment, soundMode: IumrahNotificationSound.mode))
+        guard let session = BusinessSessionVault.sessionToken else { throw APIError.unauthorized }
+        if let expectedSessionToken, expectedSessionToken != session { throw CancellationError() }
+        request.httpBody = try encoder.encode(PushDeviceRegistrationPayload(deviceToken: token, environment: environment, soundMode: soundMode ?? IumrahNotificationSound.mode))
         let (data, response) = try await perform(request)
         try validate(response, data: data)
         return try decoder.decode(PushDeviceRegistrationResponse.self, from: data)
@@ -914,6 +936,8 @@ actor APIClient {
     }
 
     func uploadHotelImage(hotelID: String, candidate: HotelImageCandidate, position: Int) async throws {
+        guard !closingSession, let token = BusinessSessionVault.sessionToken else { throw APIError.unauthorized }
+        let epoch = requestEpoch
         guard let sourceURL = URL(string: candidate.url) else { throw APIError.invalidURL }
         var sourceRequest = URLRequest(url: sourceURL)
         sourceRequest.timeoutInterval = 45
@@ -922,10 +946,14 @@ actor APIClient {
         sourceRequest.setValue("en-US,en;q=0.9", forHTTPHeaderField: "Accept-Language")
         sourceRequest.setValue(candidate.sourcePageURL, forHTTPHeaderField: "Referer")
 
-        let (imageData, sourceResponse) = try await perform(sourceRequest)
+        let (imageData, sourceResponse) = try await BusinessPublicTransport.shared.data(for: sourceRequest)
         guard let http = sourceResponse as? HTTPURLResponse, (200..<300).contains(http.statusCode), !imageData.isEmpty else {
             throw APIError.server("IMAGE_DOWNLOAD_FAILED")
         }
+        // Downloading public media suspends the actor. Never upload the
+        // result into a replacement login after that suspension.
+        guard epoch == requestEpoch, token == BusinessSessionVault.sessionToken else { throw CancellationError() }
+        try Task.checkCancellation()
         let optimized = try ImageOptimizer.jpegData(from: imageData)
 
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/\(hotelID)/images"))
@@ -1028,23 +1056,29 @@ actor APIClient {
     }
 
     func perform(_ original: URLRequest) async throws -> (Data, URLResponse) {
+        // This method is the authenticated transport. Unknown/invalid origins
+        // never fall through to the URLSession with staff cookies.
+        guard AppConfig.isAPIConfigured else { throw APIError.server("API_CONFIGURATION_INVALID") }
+        guard let originalURL = original.url, let url = AppConfig.routedAPIURL(originalURL) else {
+            throw APIError.invalidURL
+        }
+        // Only the two existing revocation calls may run during logout.
+        // UI tasks arriving after logout starts cannot make another mutation.
+        let revoking = (url.path == "/api/admin/hotels/security/sessions/current" && original.httpMethod == "DELETE") ||
+            (url.path == "/api/auth/staff/logout" && original.httpMethod == "POST")
+        guard !closingSession || revoking else { throw CancellationError() }
+        try Task.checkCancellation()
         var request = original
-        if let originalURL = request.url, let url = AppConfig.routedAPIURL(originalURL) {
-            request.url = url
-            let isPlatform = url.host?.lowercased() == AppConfig.apiBaseURL.host?.lowercased()
-            let isUnifiedAdmin = url.host?.lowercased() == AppConfig.unifiedBackendURL.host?.lowercased()
-                && AppConfig.isUnifiedModulePath(url.path) && url.path.hasPrefix("/api/admin/")
-            // Only the exact trusted Worker receives the legacy staff cookie until Core is moved.
-            if isUnifiedAdmin {
-                let cookies = (HTTPCookieStorage.shared.cookies(for: AppConfig.apiBaseURL) ?? []).filter { cookie in
-                    let name = cookie.name.lowercased()
-                    return !(name.hasPrefix("_ga") || name.hasPrefix("_gid") || name.hasPrefix("_fbp") || name.hasPrefix("cf_"))
-                }
-                if !cookies.isEmpty { request.setValue(HTTPCookie.requestHeaderFields(with: cookies)["Cookie"], forHTTPHeaderField: "Cookie") }
+        request.url = url
+        let epoch = requestEpoch
+        if url.path.hasPrefix("/api/admin/") {
+            let host = AppConfig.apiBaseURL.host?.lowercased()
+            let cookies = (HTTPCookieStorage.shared.cookies(for: url) ?? []).filter {
+                $0.name == "iumrah_staff_session" && $0.isSecure &&
+                $0.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")) == host
             }
-            if (isPlatform || isUnifiedAdmin), url.path.hasPrefix("/api/admin/"), let token = BusinessSessionVault.sessionToken {
-                request.setValue(token, forHTTPHeaderField: "X-Iumrah-Business-Session")
-            }
+            request.setValue(HTTPCookie.requestHeaderFields(with: cookies)["Cookie"], forHTTPHeaderField: "Cookie")
+            request.setValue(BusinessSessionVault.sessionToken, forHTTPHeaderField: "X-Iumrah-Business-Session")
         }
         let sentToken = request.value(forHTTPHeaderField: "X-Iumrah-Business-Session")
         // A write may change prices, media, or catalogue membership. Invalidate
@@ -1064,15 +1098,20 @@ actor APIClient {
         if deletesBooking { discardPerformanceCaches() }
         defer { if deletesBooking { discardPerformanceCaches() } }
         let (data, response) = try await session.data(for: request)
-        // Do not deliver a late authorized response into a replacement session.
+        // Even a response without a session header must not cross login/logout.
+        try Task.checkCancellation()
+        guard epoch == requestEpoch else { throw CancellationError() }
         if let sentToken, sentToken != BusinessSessionVault.sessionToken { throw CancellationError() }
-        if let http = response as? HTTPURLResponse, http.statusCode == 401,
+        if !closingSession, let http = response as? HTTPURLResponse, http.statusCode == 401,
            let url = request.url, url.host == AppConfig.apiBaseURL.host,
            url.path.hasPrefix("/api/admin/"), url.path != "/api/admin/hotels/security/sessions/register",
            let sentToken,
            let code = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String,
            ["BUSINESS_SESSION_REQUIRED", "SESSION_REAUTH_REQUIRED", "UNAUTHORIZED"].contains(code) {
-            if BusinessSessionVault.sessionToken == sentToken { discardPerformanceCaches() }
+            if BusinessSessionVault.sessionToken == sentToken {
+                requestEpoch = UUID()
+                discardPerformanceCaches()
+            }
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .iumrahBusinessSessionInvalidated, object: sentToken)
             }
@@ -1105,7 +1144,8 @@ private final class BusinessAPIOriginDelegate: NSObject, URLSessionTaskDelegate 
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         guard let source = response.url, let target = request.url,
               source.scheme == "https", target.scheme == "https", source.host == target.host,
-              source.port == target.port, target.user == nil, target.password == nil else { completionHandler(nil); return }
+              source.port == target.port, target.user == nil, target.password == nil,
+              AppConfig.routedAPIURL(target) == target else { completionHandler(nil); return }
         completionHandler(request)
     }
 }
@@ -1127,6 +1167,7 @@ enum APIError: LocalizedError {
         case .hotelAlreadyExists(let hotel): return "Этот отель уже есть в базе: \(hotel.name)."
         case .server(let value):
             switch value {
+            case "API_CONFIGURATION_INVALID": return "Конфигурация сервера недоступна. Обновите приложение."
             case "INVALID_CREDENTIALS": return "Неверный логин или пароль."
             case "AUTH_NOT_CONFIGURED": return "Авторизация администратора не настроена на сервере."
             case "AUTH_SERVICE_UNAVAILABLE", "CORE_CUTOVER_PENDING": return "Сервис авторизации временно недоступен. Повторите попытку."

@@ -1,0 +1,50 @@
+{
+  "reference_archive": "kepler-backend-main 3.zip",
+  "sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "production_accepted": false,
+  "reference_source_sha256": {
+    "src/operations.rs": "a3742c95d48a430c3fdd39417e6c5f69aa72014eed7281bda630821bec7d32ea",
+    "src/gateway.rs": "15712bebb74a467ba02737c560f013091f1a7613863ac37bc37de0cc26570c11",
+    "src/operator_planning_http.rs": "6b7a1d6330755dd1f838486bded14d54c15b91ba29cfd85d0ac73e0e8c6c8366",
+    "src/operator_boundary.rs": "a9317dc96b964a824e1d26c1280bfd1dfe413c030eb60150361dcdc4af6e2c31",
+    "migrations/business05.sql": "a8eccbf620d66710b92242f8a12230137b0f44392f58feee79cd27578f4c13fb",
+    "contracts/business03/CONTRACT_05_06.md": "aefa0bfee6f8861442b459d8d329d07d4c1805ad7902a9a4c53c742d74409327",
+    "contracts/business03/openapi.yaml": "c6bb2064bacb28f8de7e1ec09fa15f1cead10b3b88b947986bcd9c94729c8a99"
+  },
+  "related_candidate": {
+    "name": "kepler-backend-rust-01-04-review-only.zip",
+    "sha256": "b613664c014b8a374201f3a123aa05852dbff76872bf3da18079f198e65f5d98",
+    "review_only": true,
+    "accepted_as_deployed": false
+  },
+  "read_route": "GET /api/business/v1/organizations/{org}/ops/providers/{booking}",
+  "roles": [
+    "owner",
+    "admin",
+    "operator"
+  ],
+  "environment": "sandbox",
+  "requires_backend_gate": "KEPLER_GATEWAY=sandbox-v1",
+  "envelope": {
+    "ok": "bool",
+    "environment": "sandbox",
+    "data": [
+      {
+        "service": "enum",
+        "provider": "fixture adapter",
+        "state": "ready|leased|ok|failed|expired|review",
+        "attempt": "0..4",
+        "valid_until": "nullable unix seconds"
+      }
+    ]
+  },
+  "provider_projection_has_revision": false,
+  "new_write_routes": [],
+  "missing": [
+    "room inventory/assignment/confirmation",
+    "vehicle assignment and supplier confirmation",
+    "guide assignment/grants",
+    "cross-group resource conflicts",
+    "client publication"
+  ]
+}

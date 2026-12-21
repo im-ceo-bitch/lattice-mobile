@@ -984,7 +984,7 @@ final class HotelImportCoordinator: NSObject, ObservableObject, WKNavigationDele
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
 
         do {
-            let (_, response) = try await URLSession.shared.data(for: request)
+            let (_, response) = try await BusinessPublicTransport.shared.data(for: request)
             let finalURL = response.url ?? url
             return Provider.booking.isLikelyHotelDetailURL(finalURL) ? finalURL : nil
         } catch {

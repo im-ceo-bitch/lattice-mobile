@@ -1,0 +1,251 @@
+import SwiftUI
+
+/// The agency workspace is reached only from the currently selected company.
+/// The existing staff Tours tab and its local drafts remain independent.
+@MainActor
+struct AgencyPlanningView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
+    @StateObject private var store: AgencyPlanningStore
+    @State private var section = BusinessTourPlanningSection.groups
+    @State private var search = ""
+    @State private var editor: AgencyPlanningRecord?
+    @State private var chooseProduct = false
+    @State private var pendingProduct: BusinessTourPlan?
+
+    init(client: KeplerOrganizations, org: KeplerOrganizations.Organization, expiresAt: Date,
+         valid: @escaping @MainActor () -> Bool) {
+        _store = StateObject(wrappedValue: AgencyPlanningStore(client: client, organization: org,
+                                                              expiresAt: expiresAt, valid: valid))
+    }
+    private var active: Bool { phase == .active && store.scopeIsCurrent }
+    private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 0) {
+                BusinessHeaderPills(labels: BusinessTourPlanningSection.labels, selected: section.rawValue) {
+                    if let next = BusinessTourPlanningSection(rawValue: $0) { section = next; search = "" }
+                }
+                ScrollView {
+                    VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
+                        companyHeader
+                        if !active || store.status == .closed {
+                            ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield")
+                        } else if store.status == .loading || store.status == .idle {
+                            ProgressView("Загружаем планы…").frame(maxWidth: .infinity, minHeight: 150)
+                        } else if store.status != .ready {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Label(store.status == .denied ? "Нет доступа к планам" : "Не удалось загрузить планы",
+                                      systemImage: "exclamationmark.circle").font(.headline)
+                                if let notice = store.notice { Text(notice).font(.subheadline).foregroundStyle(BusinessDesign.muted) }
+                                Button("Обновить", action: reload).buttonStyle(BusinessActionStyle(primary: false))
+                                    .disabled(store.busy)
+                            }.padding(BusinessDesign.Size.controlInset).businessCard()
+                        } else {
+                            searchField
+                            switch section {
+                            case .groups: groupContent
+                            case .products: productContent
+                            case .archive: archiveContent
+                            }
+                        }
+                    }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
+                }
+                .refreshable { if active && editor == nil { try? await store.refresh() } }
+                .scrollDismissesKeyboard(.interactively)
+            }
+            .background(BusinessDesign.background).privacySensitive()
+            .navigationTitle("Туры и выезды").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Закрыть", action: close) }
+                ToolbarItem(placement: .primaryAction) {
+                    Button(action: reload) { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Обновить планы")
+                        .disabled(store.busy || !active || editor != nil)
+                }
+            }
+            .interactiveDismissDisabled(editor != nil || store.busy)
+            .task { if active { try? await store.refresh() } }
+            .task(id: store.expiresAt) {
+                do {
+                    try await Task.sleep(for: .seconds(max(0, store.expiresAt.timeIntervalSinceNow)))
+                    guard !Task.isCancelled else { return }
+                    close()
+                } catch {}
+            }
+            .onChange(of: active) { _, isActive in if !isActive { close() } }
+            .onDisappear { store.close() }
+            .sheet(isPresented: $chooseProduct, onDismiss: openPendingProduct) { picker }
+            .sheet(item: $editor, onDismiss: openPendingProduct) { record in
+                AgencyPlanEditor(store: store, initial: record) { product in
+                    pendingProduct = product
+                }
+                .id(record.id)
+            }
+        }
+    }
+
+    private var companyHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(store.organization.name).font(.subheadline.weight(.semibold)).foregroundStyle(BusinessDesign.muted)
+            Text(section == .groups ? "Выезды" : section == .products ? "Продукты" : "Архив")
+                .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
+            Text("Планы организации. Бронирования, остатки, публикация и оплата здесь не активируются.")
+                .font(.footnote).foregroundStyle(BusinessDesign.muted)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(BusinessDesign.muted)
+            TextField("Поиск по названию и городу", text: $search)
+            if !search.isEmpty {
+                Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.plain).accessibilityLabel("Очистить поиск")
+            }
+        }.businessInputSurface()
+    }
+
+    private func matches(_ name: String) -> Bool { query.isEmpty || name.localizedCaseInsensitiveContains(query) }
+
+    private var groupContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                if store.eligibleProducts.isEmpty {
+                    section = .products; search = ""
+                    if store.products.filter({ !$0.archived }).isEmpty && store.hasRoom { editor = .product(BusinessTourPlan()) }
+                } else { chooseProduct = true }
+            } label: {
+                Text(store.eligibleProducts.isEmpty ? "Подготовить продукт" : "Спланировать выезд")
+            }.buttonStyle(BusinessActionStyle()).disabled(!store.canWrite || !store.hasRoom)
+            if !store.hasRoom { quotaNotice }
+            let list = store.departures.filter { !$0.archived && matches($0.displayName + " " + $0.product.displayName + " " + $0.product.origin) }
+            if list.isEmpty {
+                ContentUnavailableView(query.isEmpty ? "Нет планов выезда" : "Ничего не найдено",
+                                       systemImage: "calendar")
+            }
+            ForEach(list) { item in departureRow(item) }
+        }
+    }
+    private var productContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button("Создать продукт") { editor = .product(BusinessTourPlan()) }
+                .buttonStyle(BusinessActionStyle()).disabled(!store.canWrite || !store.hasRoom)
+            if !store.hasRoom { quotaNotice }
+            let list = store.products.filter { !$0.archived && matches($0.displayName + " " + $0.origin + " " + $0.category) }
+            if list.isEmpty {
+                ContentUnavailableView(query.isEmpty ? "Нет продуктов" : "Ничего не найдено", systemImage: "square.stack")
+            }
+            ForEach(list) { item in productRow(item) }
+        }
+    }
+
+    private var archiveContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            let products = store.products.filter { $0.archived && matches($0.displayName + " " + $0.origin) }
+            let departures = store.departures.filter { $0.archived && matches($0.displayName + " " + $0.product.displayName) }
+            if products.isEmpty && departures.isEmpty {
+                ContentUnavailableView(query.isEmpty ? "Архив пуст" : "Ничего не найдено", systemImage: "archivebox")
+            }
+            ForEach(departures) { item in departureRow(item) }
+            ForEach(products) { item in productRow(item) }
+        }
+    }
+    private var quotaNotice: some View {
+        Text("Достигнут предел 500 черновиков, включая архив. Архивирование не освобождает место.")
+            .font(.footnote).foregroundStyle(BusinessDesign.muted)
+    }
+
+    private func productRow(_ item: BusinessTourPlan) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            Button { editor = .product(item) } label: {
+                VStack(alignment: .leading, spacing: 7) {
+                    BusinessOperatorRow(title: item.displayName, subtitle: item.category + " · " + String(item.nights) + " ноч. · " + item.source.title,
+                                        symbol: "square.stack", chevron: false)
+                    if let price = item.price, item.currency == "USD" {
+                        Text("План на человека " + price.formatted(.currency(code: "USD"))).font(.subheadline)
+                            .foregroundStyle(BusinessDesign.ink)
+                    }
+                    let departures = store.departures.filter { $0.product.id == item.id && !$0.archived }.count
+                    Text("Выездов по плану: " + String(departures)).font(.caption).foregroundStyle(BusinessDesign.muted)
+                    Text(item.archived ? "В архиве" : AgencyPlanningContract.canStartDeparture(item) ? "Поля заполнены · не опубликован" : "Черновик · требуется заполнение")
+                        .font(.caption).foregroundStyle(BusinessDesign.muted)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }.buttonStyle(.plain)
+            if !item.archived {
+                Menu {
+                    Button("Новый выезд") {
+                        if store.eligibleProducts.contains(item) && store.hasRoom { editor = .departure(BusinessDeparturePlan(product: item)) }
+                    }.disabled(!AgencyPlanningContract.canStartDeparture(item) || !store.hasRoom)
+                    Button("Дублировать продукт") { editor = .product(item.duplicate()) }
+                        .disabled(!store.hasRoom)
+                } label: {
+                    Image(systemName: "ellipsis").frame(width: 44, height: 44)
+                }.accessibilityLabel("Действия с продуктом").disabled(!store.canWrite)
+            }
+        }.padding(BusinessDesign.Size.controlInset).businessCard()
+    }
+    private func departureRow(_ item: BusinessDeparturePlan) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            Button { editor = .departure(item) } label: {
+                VStack(alignment: .leading, spacing: 7) {
+                    BusinessOperatorRow(title: item.displayName, subtitle: BusinessPlanningRules.dateText(item.startDate) + " — " + BusinessPlanningRules.dateText(item.endDate),
+                                        symbol: "person.3", chevron: false)
+                    Text(item.product.displayName + " · версия " + String(item.product.revision)).font(.subheadline)
+                    Text("План: " + String(item.minimum) + "–" + String(item.maximum) + " мест").font(.subheadline.weight(.medium))
+                    Text(departureLabel(item)).font(.caption).foregroundStyle(BusinessDesign.muted)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }.buttonStyle(.plain)
+            if !item.archived {
+                Menu {
+                    Button("Повторить выезд") {
+                        if let current = store.eligibleProducts.first(where: { $0.id == item.product.id }),
+                           let copy = AgencyPlanningContract.duplicateDeparture(item, latest: current), store.hasRoom {
+                            editor = .departure(copy)
+                        }
+                    }.disabled(!store.eligibleProducts.contains { $0.id == item.product.id } || !store.hasRoom)
+                } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
+                    .accessibilityLabel("Действия с выездом").disabled(!store.canWrite)
+            }
+        }.padding(BusinessDesign.Size.controlInset).businessCard()
+    }
+    private func departureLabel(_ item: BusinessDeparturePlan) -> String {
+        if item.archived { return "В архиве" }
+        if let validation = store.validation(for: item) {
+            return validation.readyForReview ? "План проверен · продажи закрыты" : "Требуется проверка условий"
+        }
+        return "Готовность не подтверждена · продажи закрыты"
+    }
+    private var picker: some View {
+        NavigationStack {
+            List(store.eligibleProducts) { item in
+                Button {
+                    pendingProduct = item; chooseProduct = false
+                } label: {
+                    BusinessOperatorRow(title: item.displayName, subtitle: item.category + " · " + String(item.nights) + " ноч.", symbol: "square.stack")
+                }.buttonStyle(.plain)
+            }
+            .listStyle(.plain)
+            .navigationTitle("Выберите продукт").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрыть") { chooseProduct = false } } }
+        }
+        .privacySensitive()
+    }
+    private func openPendingProduct() {
+        guard let product = pendingProduct else { return }
+        pendingProduct = nil
+        guard active, store.canWrite, store.hasRoom, store.eligibleProducts.contains(product) else {
+            section = .products; return
+        }
+        section = .groups; search = ""
+        editor = .departure(BusinessDeparturePlan(product: product))
+    }
+    private func reload() {
+        guard active, !store.busy, editor == nil else { return }
+        Task { try? await store.refresh() }
+    }
+    private func close() {
+        pendingProduct = nil; editor = nil; chooseProduct = false; search = ""
+        store.close(); dismiss()
+    }
+}

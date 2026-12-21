@@ -1,0 +1,14 @@
+{
+  "modified_previous_view": {
+    "path": "Sources/Views/AgencyGroupWorkspaceView.swift",
+    "before_sha256": "6f45b16c860b463e2c1e461b6e84b96515c2ff8d4c809dd4468481f013e8daa4",
+    "after_sha256": "e51af2c2824308d80ae5ae01609e01b0db316a7812b2dffc6584cdaee520c53d",
+    "purpose": "Closed-gate Connect entry and internal subpage state. Existing global design unchanged."
+  },
+  "new_views": {
+    "Sources/Views/AgencyConnectView.swift": "1ab3af826811d6d788fd2b6794bd1e2e1d5f4142ac9946bca647d009bf09b5d0"
+  },
+  "protected_original_files_unchanged": 275,
+  "prior_explicit_design_delta_count": 1,
+  "new_protected_original_file_changes": 0
+}

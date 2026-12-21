@@ -1,0 +1,466 @@
+{
+  "title": "iUmrah Business — cumulative update 01–06",
+  "baseline_archive": "lattice-mobile-main 3(20261221-100244).zip",
+  "baseline_sha256": "0eac0a7403e745a90fd0006a2d155ed1d5631bdf048698769e5aa7f51cd893bc",
+  "previous_block_zip_sha256": "2bf4b7432765e4e3a59b41b7c336b0c5b954dd4a2500875ccec7075cca81a466",
+  "backend_reference_sha256": "37d65bb5b9f50c602499503cca90f39a4a0e63a2372e783c7452c5a24289c8ae",
+  "source_check_result": {
+    "passed": 173,
+    "skipped": 18,
+    "failed": 0
+  },
+  "native_build_verified": false,
+  "native_logistics_checks_executed": false,
+  "backend_end_to_end_verified": false,
+  "agency_release_enabled": false,
+  "agency_sales_enabled": false,
+  "agency_group_enabled": false,
+  "agency_logistics_enabled": false,
+  "backend_production_accepted": false,
+  "protected_design_original_unchanged": 275,
+  "explicit_design_deltas": 1,
+  "overlay_only": true,
+  "manifest_self_hash_excluded": true,
+  "files": [
+    {
+      "path": "ClientConfigurator/Sources/Core/AppConfig.swift",
+      "before_sha256": "50bc59b74ea3565aacbc7f787308e0899d0ba67f9950c8f55c0b3317735655d3",
+      "after_sha256": "ef6aba921dd928e940309c62f6c29c1f80114054b10c8f630d87005f670de4bd"
+    },
+    {
+      "path": "Docs/GroupLogistics/BLOCK_06_RU.md",
+      "before_sha256": null,
+      "after_sha256": "f402913dedc9a66eea515e1143207a946836bf2397bc0c8c9ebc460ce697618a"
+    },
+    {
+      "path": "Docs/GroupLogistics/backend-contract.json",
+      "before_sha256": null,
+      "after_sha256": "3085db94c25c40a46497fcdd8ea69144310d47cc3f0379720d9efd9def462689"
+    },
+    {
+      "path": "Docs/GroupLogistics/design-delta-06.json",
+      "before_sha256": null,
+      "after_sha256": "0f6f5da0e27f9af4b876186ff2a4170f694d0c748f238864612a933554027cff"
+    },
+    {
+      "path": "Docs/GroupWorkspace/BLOCK_05_RU.md",
+      "before_sha256": null,
+      "after_sha256": "9728f78d8c035739f27a2ef5ad1f1f2c3806b0e0c918660b2e860a6cd1eecbd2"
+    },
+    {
+      "path": "Docs/GroupWorkspace/backend-contract.json",
+      "before_sha256": null,
+      "after_sha256": "b7f4ae4c1fa1279d9e8bd7a596def39b50b63c537164445f1f5f31d3ee23d394"
+    },
+    {
+      "path": "Docs/GroupWorkspace/cumulative-manifest-01-05.json",
+      "before_sha256": null,
+      "after_sha256": "fdf91e7cf39adc5887890e9ac12b639b30bc785cec4b05e6dc368c4cfe812b09"
+    },
+    {
+      "path": "Docs/GroupWorkspace/design-delta-05.json",
+      "before_sha256": null,
+      "after_sha256": "a45663ef138fc190e5c67a944a3a3fe2c79c2bfa90eeaad4056b5881c5fa4e17"
+    },
+    {
+      "path": "Docs/IdentityOrganization/BLOCK_02_RU.md",
+      "before_sha256": null,
+      "after_sha256": "2618bd6af3372a0d00b4ff3566daa748f607037228566bce42f898e813f7b5a4"
+    },
+    {
+      "path": "Docs/IdentityOrganization/backend-contract.json",
+      "before_sha256": null,
+      "after_sha256": "1cf9d8640de8394ac1b964006e966c9885b25fd58523858d6b712530d7404159"
+    },
+    {
+      "path": "Docs/IdentityOrganization/cumulative-manifest-01-02.json",
+      "before_sha256": null,
+      "after_sha256": "4193c51ea0c7052353500e856bc8cbd25d9797b176a0eb7fe211353c911ede73"
+    },
+    {
+      "path": "Docs/IdentityOrganization/design-delta-02.json",
+      "before_sha256": null,
+      "after_sha256": "d07fc9569ce78a493e351e55e97d142ec68ca10acf270358fb0e6ecd6ba092eb"
+    },
+    {
+      "path": "Docs/Planning/BLOCK_03_RU.md",
+      "before_sha256": null,
+      "after_sha256": "aafaed26356e7d1095e3fb1a65d77059a601fb677833878c042f05ce2cda9d94"
+    },
+    {
+      "path": "Docs/Planning/backend-contract.json",
+      "before_sha256": null,
+      "after_sha256": "7ad03aeb3e09e3661f0a23b5aee678d03b84b43c300974a99a7af05e8a8a2959"
+    },
+    {
+      "path": "Docs/Planning/cumulative-manifest-01-03.json",
+      "before_sha256": null,
+      "after_sha256": "13c0bb91be76e50f56eabd996c2f7ba0ba70a53a90db5799a1227df7baf7a252"
+    },
+    {
+      "path": "Docs/Planning/design-delta-03.json",
+      "before_sha256": null,
+      "after_sha256": "e3aec654b7cf92af24f2086106171312a9bc9339963d5da87c045ba563447363"
+    },
+    {
+      "path": "Docs/Sales/BLOCK_04_RU.md",
+      "before_sha256": null,
+      "after_sha256": "2296d2a9cc860022dd75b29f85de42aa22431e30842c718cec443f7a1cda78b9"
+    },
+    {
+      "path": "Docs/Sales/KEPLER_HANDOFF_RU.md",
+      "before_sha256": null,
+      "after_sha256": "b35181507849cb58c9d0a4921bd92b75874b4c5f211adaf40a1a90d4d5fcafb7"
+    },
+    {
+      "path": "Docs/Sales/backend-contract.json",
+      "before_sha256": null,
+      "after_sha256": "3a2227438e1af6bc666c1ba4fb2e9e484b76b783221da1d98f82536d95271eaf"
+    },
+    {
+      "path": "Docs/Sales/cumulative-manifest-01-04.json",
+      "before_sha256": null,
+      "after_sha256": "7ac1a8be1e3839e4c62e52c03d2b33517eb79b97d1619b1b15ff471e653768ed"
+    },
+    {
+      "path": "Docs/Sales/design-delta-04.json",
+      "before_sha256": null,
+      "after_sha256": "42bd9f946e2dbb6e086391bd9ec092919854158e1a8f8f7e621c29efe79bc2ff"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/BLOCK_01_RU.md",
+      "before_sha256": null,
+      "after_sha256": "6be18d2537449cdddd48a8fb8a07bec41e6f0e972573c23d9825d50d24916886"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/design-baseline.sha256.json",
+      "before_sha256": null,
+      "after_sha256": "86523f83d983e0520194a8cb9908f617d5842a624bd6ae582dbd109d15262256"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/ios-root-testflight.yml.proposed",
+      "before_sha256": null,
+      "after_sha256": "a81bb9850c500ad08bf0f14a538af31572fb666264259ce1d8012f70ac6c562d"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/legacy-signing-cleanup.json",
+      "before_sha256": null,
+      "after_sha256": "61772ae10afedef026d3a5a68c36510e6510a791afeb383ef77142a3c7445f50"
+    },
+    {
+      "path": "Docs/TechnicalFoundation/update-manifest-01.json",
+      "before_sha256": null,
+      "after_sha256": "57cf910c0ec570c690b35798e8a9bc9c18d517fc79b910f955ead3be12919c77"
+    },
+    {
+      "path": "Resources/EndpointConfig.json",
+      "before_sha256": "e425aa2469bdcd74e43d1e8f73c909571e58c5b3c5f06ab5f09f2ba1a510d392",
+      "after_sha256": "94bcbf8f6f7b1585a8cbce5b6c20d52d00e9f681b743e8f9e5c9ec8fbb7e0add"
+    },
+    {
+      "path": "Shared/KeplerEndpointPolicy.swift",
+      "before_sha256": null,
+      "after_sha256": "eedea152ae54c26951046a92b281a4765e63aba74f358faabd87b3e4203537d4"
+    },
+    {
+      "path": "Sources/App/AgencyGroupStore.swift",
+      "before_sha256": null,
+      "after_sha256": "07e9d19ac67184be6c545eee6578ce65e39fff302e0cc6fd9c13a5e0292c45a4"
+    },
+    {
+      "path": "Sources/App/AgencyIdentityStore.swift",
+      "before_sha256": null,
+      "after_sha256": "ee0e0524d71806affab47371a29d2de04512eefc788a04c7b953a01bf800f1a0"
+    },
+    {
+      "path": "Sources/App/AgencyPlanningStore.swift",
+      "before_sha256": null,
+      "after_sha256": "c7fb7dd7a5ad958c76996e89260f1e0d48f428db7a1e69bf3168b332cf650614"
+    },
+    {
+      "path": "Sources/App/AgencySalesStore.swift",
+      "before_sha256": null,
+      "after_sha256": "43ec11eaa763afe53c27e0dc85d431c797da913e7eaabdeb66a254ea0fceb082"
+    },
+    {
+      "path": "Sources/App/BusinessScenePrivacyShield.swift",
+      "before_sha256": null,
+      "after_sha256": "f5a38b8926c912381613270c1b78f74230ca2405c1f3be0ecf42d306629df13c"
+    },
+    {
+      "path": "Sources/App/IumrahBusinessApp.swift",
+      "before_sha256": "051895b9fe1d933fea3138aba39b77b0a681cf1b9f9ca340655c1f90b56bc942",
+      "after_sha256": "d716f930d24cadbd7bd01c5575c2588fd0ffa2bef05fad0c6fbe37509a34e1d1"
+    },
+    {
+      "path": "Sources/Core/AgencyIdentityPolicy.swift",
+      "before_sha256": null,
+      "after_sha256": "3afb6c116a3c68b3b8207eadb37de86052f62608fa1795817b47706f84a75dec"
+    },
+    {
+      "path": "Sources/Core/AgencyInstallationVault.swift",
+      "before_sha256": null,
+      "after_sha256": "0d6ca1998723fbcf0c3dd213c002b1e175787a3159124fd19f4b385d914e4f60"
+    },
+    {
+      "path": "Sources/Core/AppConfig.swift",
+      "before_sha256": "680624b109134e64419f1657ee205c4d8405937f9fff9cb424deb9ca61b3cfe7",
+      "after_sha256": "b1144fa22730fc9b354436fe14683f3d5856275c1570bcf769ac303c0d47ba7b"
+    },
+    {
+      "path": "Sources/Core/BusinessAppLock.swift",
+      "before_sha256": "224802fff2de4a9bc1fa83f486eb1f1a05505601c8a929ed79cb1c29b7b07001",
+      "after_sha256": "acccfb6e9cfd02a1656610309655496e8fd4d6fc3be756f0464181d2cdca9215"
+    },
+    {
+      "path": "Sources/Core/BusinessNotifications.swift",
+      "before_sha256": "f878341ce991c7f27859271841fa67bb5e0b2821a41defaf63b20d7047e416c0",
+      "after_sha256": "ea7a85fb554c387a8bf089a5345754816ce2a84d2d2782006ece1f76fab33f9f"
+    },
+    {
+      "path": "Sources/Hotels/HotelImportCoordinator.swift",
+      "before_sha256": "56d41cab7e2c7e3e6a2ad906a41f147dd81623a646c99094953586f5d5b59a2a",
+      "after_sha256": "cd0374013b93668650a4210e333ecfe8939879f86872149b35a50ddf668236cf"
+    },
+    {
+      "path": "Sources/Models/AgencyDocumentImport.swift",
+      "before_sha256": null,
+      "after_sha256": "cb40d4a83fc7d0e5ece7956747124d595830e6cc4994390c76bc36cd4167a009"
+    },
+    {
+      "path": "Sources/Models/AgencyGroupContract.swift",
+      "before_sha256": null,
+      "after_sha256": "954f84ac885962d3c402a5df7e3801fbbcfbfe27b4c1eaaf841bfded288bb605"
+    },
+    {
+      "path": "Sources/Models/AgencyLogisticsContract.swift",
+      "before_sha256": null,
+      "after_sha256": "0aef43e94a7f2b7fb3b708c5ed76e0d9b639186d0e9d03b46d4c3f2cdde058ed"
+    },
+    {
+      "path": "Sources/Models/AgencyLogisticsDraft.swift",
+      "before_sha256": null,
+      "after_sha256": "b0312676f2d1060555a2539da097633c00875918f8f0efbf5ec471663ded8797"
+    },
+    {
+      "path": "Sources/Models/AgencyPlanningContract.swift",
+      "before_sha256": null,
+      "after_sha256": "2ea1bb5a3b87a378a1fc556fea3a773c24d9fa860443f55f8a7e5a8a20c2ab1e"
+    },
+    {
+      "path": "Sources/Models/AgencySalesContract.swift",
+      "before_sha256": null,
+      "after_sha256": "64b66af08c988d5d871ce21a5b20a344d5fedcafe0e84a9c158542c0278a9ad2"
+    },
+    {
+      "path": "Sources/Networking/APIClient.swift",
+      "before_sha256": "4a43cfffa832193f98e30028fc9d625f8104175b1e5b2640e723d17a719a157a",
+      "after_sha256": "029b73f7febebe517b45906f10b0564dfccea0f7ab93b85c0496dfed4ba30504"
+    },
+    {
+      "path": "Sources/Networking/AgencyIdentityTransport.swift",
+      "before_sha256": null,
+      "after_sha256": "c42d39517c78117e668e7b08099d745341d4d1f50e9c4409eb2c0a3453f45b0b"
+    },
+    {
+      "path": "Sources/Networking/BusinessPublicTransport.swift",
+      "before_sha256": null,
+      "after_sha256": "43b51e3e9fdf445e328c957a4dbe970984382ab7a062514723ece7538ab40282"
+    },
+    {
+      "path": "Sources/Networking/KeplerOrganizations.swift",
+      "before_sha256": "25fa62a84f5de31bfe628a97b9ea85183223e41fd5fd243fd4a7972af2b80cd2",
+      "after_sha256": "8a4bf316c9348260d9261235ed68db9f3f27f52f2144d130cb30d1081e83a61b"
+    },
+    {
+      "path": "Sources/Views/AgencyCompanyDraftEditor.swift",
+      "before_sha256": null,
+      "after_sha256": "a85b3887bccf8aae05d35e4283fd32d6306ae1b325c7c62ba9cc47fff84b6fbb"
+    },
+    {
+      "path": "Sources/Views/AgencyEntryView.swift",
+      "before_sha256": null,
+      "after_sha256": "a832cacff3084a7e91bb394817e5b3ed5d3c6208d60bd4318a40244f15c7986d"
+    },
+    {
+      "path": "Sources/Views/AgencyGroupWorkspaceView.swift",
+      "before_sha256": null,
+      "after_sha256": "6f45b16c860b463e2c1e461b6e84b96515c2ff8d4c809dd4468481f013e8daa4"
+    },
+    {
+      "path": "Sources/Views/AgencyLogisticsView.swift",
+      "before_sha256": null,
+      "after_sha256": "5cd67d6320c2bf18d4479f6d4f196c6a42a34b1e28c70d22608dcddcee0d1def"
+    },
+    {
+      "path": "Sources/Views/AgencyPlanEditor.swift",
+      "before_sha256": null,
+      "after_sha256": "4a04aee9ca6a13e904305f6582d2e872cd2356523e656193f420164b6234984a"
+    },
+    {
+      "path": "Sources/Views/AgencyPlanningForms.swift",
+      "before_sha256": null,
+      "after_sha256": "ad7d5c0b4e5b884fffd190b225807f9014e1a56078ee9148c8a2de2117dc95b3"
+    },
+    {
+      "path": "Sources/Views/AgencyPlanningView.swift",
+      "before_sha256": null,
+      "after_sha256": "690178aa162de15cd6fffdb62b8a1924b25f70fed21b5957254fcfcce8dc25b2"
+    },
+    {
+      "path": "Sources/Views/AgencySalesForms.swift",
+      "before_sha256": null,
+      "after_sha256": "a03d16827c708047b9b49f80f9fd0dc20196f084491333d4cab24bb85bc23ace"
+    },
+    {
+      "path": "Sources/Views/AgencySalesPresentation.swift",
+      "before_sha256": null,
+      "after_sha256": "6a105778e77be9067fbb9a3fcaa4d5b53603cf118b07c78d40aa2b1f531bf21e"
+    },
+    {
+      "path": "Sources/Views/AgencySalesView.swift",
+      "before_sha256": null,
+      "after_sha256": "273ddbd44b7d94b17bdeeb5f43f147a4715af9204b102f7339310ed8fe544b7a"
+    },
+    {
+      "path": "Sources/Views/FlightHubMonitorView.swift",
+      "before_sha256": "d8d2f26b71069773a52b863948d20d92fc0190b21a461487722f985a2c010bf5",
+      "after_sha256": "c1524ac872cea8dc1c9bfee251452c101f67101162cafb5cc359b2b13ca9247f"
+    },
+    {
+      "path": "Sources/Views/FlightHubPriceHistoryView.swift",
+      "before_sha256": "a77c1fe70ac26c8f2b49f7b3d4ba822af67fc31e0b7291f3c30ff470c7636b45",
+      "after_sha256": "5c5e52cc7e4fa3a0e940aacea892527ab17e389d174d967400b14a679ffce12e"
+    },
+    {
+      "path": "Sources/Views/LoginView.swift",
+      "before_sha256": "5431906d1dc3fb13c1c26e95f23e7e5615520879e5c97d4c50da7194f4e4649f",
+      "after_sha256": "72170f6d2867802e2d6cffcfbbe9adbe6e769af3aaf6d11c2dbc04bf94a7a551"
+    },
+    {
+      "path": "Sources/Views/OperatorDiagnostics.swift",
+      "before_sha256": "5b3f8623d4307b2fba39529b491232a2e276a028ad6cecb3f31cd84e8318f5d9",
+      "after_sha256": "868fa273de45ce1725fa978cfeda7effbd732f74a44721082fcc98a7c475eb74"
+    },
+    {
+      "path": "Sources/Views/PersonalOrganizationsView.swift",
+      "before_sha256": "cf8ded40d9b8ff2ca1e39803975ebb64b690e2979b04c8a388813e602c7ba865",
+      "after_sha256": "b08846364120244386c85357c62ff3e773b863243595e8adbe9fb840d776bcd5"
+    },
+    {
+      "path": "Sources/Views/RootView.swift",
+      "before_sha256": "b78e21bfb853ec8892b67179385456ab24514cac5e2f19db71ae55126ba2892e",
+      "after_sha256": "58cb1c8206d21d67d9d1a9f2673ef6481c36fcbb07bc67cbde7c91618225e761"
+    },
+    {
+      "path": "Sources/Views/ZiyaratsView.swift",
+      "before_sha256": "9ee73ba058e55cd57daf41686caaeedbaeccace53f398fa7dbee4f9bbcefec2f",
+      "after_sha256": "d21650a34e5415c5f63bdf86b6da1cdb81c69578fa14e0448c072a8ed18980a2"
+    },
+    {
+      "path": "Tests/AgencyGroup/AgencyGroupChecks.swift",
+      "before_sha256": null,
+      "after_sha256": "7c96c8139a9cbfe6c31368df7f528572fe3e90eb25c84b10ed7436e134307d35"
+    },
+    {
+      "path": "Tests/AgencyLogistics/AgencyLogisticsChecks.swift",
+      "before_sha256": null,
+      "after_sha256": "56ce7e2ff0a661229bd493cd94480f0fafb91feea78c8527f87ca6e0bf1543a9"
+    },
+    {
+      "path": "Tests/AgencyPlanning/AgencyPlanningChecks.swift",
+      "before_sha256": null,
+      "after_sha256": "190c16a088fde25ba4f3aec8e07e96006ebabf61c9eb3d8b768c66b0183b0c6a"
+    },
+    {
+      "path": "Tests/AgencySales/AgencySalesChecks.swift",
+      "before_sha256": null,
+      "after_sha256": "24cbc676a44ef47f05c29fc97c68530bdf22dcbd3cfabd0e8b6c632c3cda658a"
+    },
+    {
+      "path": "Tests/Architecture/test_agency_group_05.py",
+      "before_sha256": null,
+      "after_sha256": "68154cd8ec35eb55fffa386417ec4cbd6cd7d6a6c4f7f8b633d86cb8275e58a8"
+    },
+    {
+      "path": "Tests/Architecture/test_agency_logistics_06.py",
+      "before_sha256": null,
+      "after_sha256": "c103924ed13c03c744d84f31f28c0d0060ecfb9bfd118fd3a848446e8455bba6"
+    },
+    {
+      "path": "Tests/Architecture/test_agency_planning_03.py",
+      "before_sha256": null,
+      "after_sha256": "4ec70247f75a44193394937490d2ffc49ed8a38b2184d1b31a5b58854251f329"
+    },
+    {
+      "path": "Tests/Architecture/test_agency_sales_04.py",
+      "before_sha256": null,
+      "after_sha256": "cffbb3bceb9e1893851ca9e806263e53422118faaf7a8f187ec152e99971c34d"
+    },
+    {
+      "path": "Tests/Architecture/test_identity_organization_02.py",
+      "before_sha256": null,
+      "after_sha256": "ff91603a929e9fc6859bab18a6ce777e2aaa9b8cd211673bf9f10b8043581881"
+    },
+    {
+      "path": "Tests/Architecture/test_technical_foundation_01.py",
+      "before_sha256": null,
+      "after_sha256": "1f7f4e04f122c0357302f2ee25cea5b4efe184c90fe93f1c303df862845328e8"
+    },
+    {
+      "path": "Tests/IdentityOrganization/AgencyIdentityChecks.swift",
+      "before_sha256": null,
+      "after_sha256": "efe846353273df58cac3414f5bc91a2b633625b52f740f0a265498051aeff63d"
+    },
+    {
+      "path": "Tests/TechnicalFoundation/EndpointPolicyChecks.swift",
+      "before_sha256": null,
+      "after_sha256": "9099dd13875604fd2ad7b861deef5a69e0ad801781c083a0dbbe075f882ca042"
+    },
+    {
+      "path": "Tests/TechnicalFoundationNative/AgencyIdentityNativeTests.swift",
+      "before_sha256": null,
+      "after_sha256": "db12a48aeae37d992e8f60ebcb758259c2a0e92f15e5a7f084b2265ef98b3cef"
+    },
+    {
+      "path": "Tests/TechnicalFoundationNative/BusinessTechnicalFoundationTests.swift",
+      "before_sha256": null,
+      "after_sha256": "45c44055f384e21a12de22ef77c5f65e4ad70930133b9e6f7c3c5fc85a30f7fc"
+    },
+    {
+      "path": "Tests/run_agency_planning_checks.py",
+      "before_sha256": null,
+      "after_sha256": "73fcea42792c689d8cf61df1174081c06c9b59e5805cdd0a8a87425baf3ee0a1"
+    },
+    {
+      "path": "Tests/verify_foundation_01.sh",
+      "before_sha256": "f75e3d9bff1db3e8ddfe24c02137fbe585a574122235505f12df19dd5e9caf74",
+      "after_sha256": "c867b53ddb0b8ab01bb439362cee52f298c66c206de75fc03bfd99a4900e5079"
+    },
+    {
+      "path": "Tests/verify_operator_04.sh",
+      "before_sha256": "46ffac2768bfaa064c434a36a3f238749dfe4cc5582604519da75f3454694e51",
+      "after_sha256": "e1b420dde962dc416ec56571e3798c4acde77f2d47f03df043f389938c443bd7"
+    },
+    {
+      "path": "project.yml",
+      "before_sha256": "3406a99b39f6f6ba676646bd415a3adb14bdbd5ff32e4dc4e5bc0289a2971b71",
+      "after_sha256": "98eafabf9b69ec4f7b6575b1fb5e426aea6d1b6cfb64bdc4e7ee06bf40db79a7"
+    },
+    {
+      "path": "scripts/review_legacy_signing.py",
+      "before_sha256": null,
+      "after_sha256": "17bf72994e21887e46aae08fbfd0846bd8a06c377cadfc4a92c399d6bd6a9449"
+    },
+    {
+      "path": "scripts/verify_business_brand.py",
+      "before_sha256": null,
+      "after_sha256": "7a68eb157d86a6ae0324a37a70521ed3ed762147320fa5d40d5783f311b6dee2"
+    },
+    {
+      "path": "scripts/verify_business_foundation.sh",
+      "before_sha256": null,
+      "after_sha256": "ee6026a2496debae7ea13235e8057efcb22b7fb60c900308c4edd990fd131b4f"
+    }
+  ]
+}
