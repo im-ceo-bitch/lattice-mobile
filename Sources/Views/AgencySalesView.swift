@@ -405,7 +405,9 @@ struct AgencySalesView: View {
 
     @ViewBuilder private func offerDetail(_ o: Sales.Offer, in s: Sales.Snapshot) -> some View {
         Text(o.state.title).font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
-        Text((s.group(o.group)?.name ?? "Выезд") + " · предложение v" + String(o.version) + " · тариф v" + String(o.rateVersion))
+        let groupName: String = s.group(o.group)?.name ?? "Выезд"
+        let versionSummary: String = "\(groupName) · предложение v\(o.version) · тариф v\(o.rateVersion)"
+        Text(verbatim: versionSummary)
             .font(.subheadline).foregroundStyle(BusinessDesign.muted)
         AgencyPriceCard(price: o.price)
         if store.managementEnabled && store.isManager { AgencyMarginCard(store: store, offer: o).id(o.id) }

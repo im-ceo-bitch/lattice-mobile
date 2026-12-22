@@ -362,7 +362,8 @@ private struct AgencyLogisticsGuestPicker: View {
                             Text(guest.name).font(.subheadline.weight(.medium))
                             Text(guest.kind.title + " · " + guest.client).font(.caption).foregroundStyle(BusinessDesign.muted)
                             if let tier = guest.tier, let m = guest.makkahNights, let d = guest.madinahNights {
-                                Text(tier.title + " · Мекка " + String(m) + " / Медина " + String(d) + " ноч.").font(.caption)
+                                let staySummary: String = "\(tier.title) · Мекка \(m) / Медина \(d) ноч."
+                                Text(verbatim: staySummary).font(.caption)
                             }
                             let note = detail(guest)
                             if !note.isEmpty { Text(note).font(.caption).foregroundStyle(BusinessDesign.muted) }

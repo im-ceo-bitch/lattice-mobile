@@ -88,7 +88,9 @@ struct AgencyManagementView: View {
                             BusinessOperatorRow(title: group.name, subtitle: group.code + " · " + AgencySalesPresentation.moment(group.start), symbol: "airplane.departure")
                             AgencySeatsCard(group: group, breakdown: snapshot.seats(group), compact: true)
                             let active = snapshot.bookings.filter { $0.group == group.id && $0.status.occupies }
-                            Text("Документы готовы: " + String(active.filter(\.documentsReady).count) + " / " + String(active.count) + " броней")
+                            let readyCount: Int = active.filter { $0.documentsReady }.count
+                            let documentsSummary: String = "Документы готовы: \(readyCount) / \(active.count) броней"
+                            Text(verbatim: documentsSummary)
                                 .font(.caption).foregroundStyle(BusinessDesign.muted)
                         }.padding(BusinessDesign.Size.controlInset).businessCard()
                     }.buttonStyle(.plain)
