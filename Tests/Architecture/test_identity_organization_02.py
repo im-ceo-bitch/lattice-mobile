@@ -45,7 +45,9 @@ class AgencyIdentityOrganization(unittest.TestCase):
             self.assertNotIn(term, transport)
         self.assertIn('"PRIMARY_REQUIRED"', transport)
         self.assertIn('case 429: throw Failure.limited', transport)
-        self.assertEqual(transport.count('session.data(for:'), 1)
+        self.assertEqual(transport.count('session.bytes(for:'), 1)
+        self.assertEqual(transport.count('BusinessBoundedResponse.read(session:'), 1)
+        self.assertNotIn('session.data(for:', transport)
 
     def test_established_uid_is_server_minted(self):
         store = read("Sources/App/AgencyIdentityStore.swift")

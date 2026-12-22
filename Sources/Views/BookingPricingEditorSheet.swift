@@ -15,10 +15,31 @@ struct BookingPricingEditorSheet: View {
         self.bookingID = bookingID
         self.report = report
         self.onSaved = onSaved
-        _amounts = State(initialValue: Dictionary(uniqueKeysWithValues: report.components.map { ($0.code, Self.number($0.supplierCostUsd)) }))
+        // Invalid reports are rendered as read-only errors, never merged by code.
+        let initial = report.hasEditablePricingSnapshot
+            ? Dictionary(uniqueKeysWithValues: report.components.map { ($0.code, Self.number($0.supplierCostUsd)) })
+            : [:]
+        _amounts = State(initialValue: initial)
     }
 
     var body: some View {
+        Group {
+            if report.hasEditablePricingSnapshot {
+                editor
+            } else {
+                ContentUnavailableView("Цена недоступна", systemImage: "exclamationmark.triangle",
+                    description: Text("Сервер вернул противоречивые данные цены. Обновите бронирование. Изменения не отправлены."))
+            }
+        }
+        .background(BusinessDesign.background)
+        .navigationTitle("Редактор цены")
+        .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { Button("Закрыть") { dismiss() }.foregroundStyle(BusinessDesign.headerInk) }
+        }
+    }
+
+    private var editor: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
@@ -134,16 +155,10 @@ struct BookingPricingEditorSheet: View {
             .padding(18)
             .padding(.bottom, 24)
         }
-        .background(BusinessDesign.background)
-        .navigationTitle("Редактор цены")
-        .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) { Button("Закрыть") { dismiss() }.foregroundStyle(BusinessDesign.headerInk) }
-        }
     }
 
     private var travelerCount: Int {
-        max(1, report.context.travelers.adults + report.context.travelers.children + report.context.travelers.infants)
+        max(1, report.safeTravelerCount ?? 1)
     }
 
     // These rates come from the original package pricing snapshot and are intentionally
@@ -160,6 +175,7 @@ struct BookingPricingEditorSheet: View {
     private var publicTotal: Double { publicPerPilgrim * Double(travelerCount) }
 
     private var parsedComponents: [BookingPricingComponent]? {
+        guard report.hasEditablePricingSnapshot else { return nil }
         var output: [BookingPricingComponent] = []
         for component in report.components {
             let raw = (amounts[component.code] ?? "")
@@ -168,6 +184,11 @@ struct BookingPricingEditorSheet: View {
             guard let value = Double(raw), value >= 0, value <= 1_000_000 else { return nil }
             output.append(.init(code: component.code, label: component.label, supplierCostUsd: value))
         }
+        // Bound the result of the unchanged price formula before enabling commit.
+        let sum = output.reduce(0.0) { $0 + $1.supplierCostUsd }
+        let selling = (sum + sum * markupRate) / max(0.51, 1 - feeRate)
+        let perTraveler = max(5, (selling / Double(travelerCount) / 5).rounded() * 5)
+        guard sum.isFinite, selling.isFinite, (perTraveler * Double(travelerCount)).isFinite else { return nil }
         return output
     }
 
@@ -179,7 +200,7 @@ struct BookingPricingEditorSheet: View {
         HStack {
             Text(title).font(.subheadline.weight(.semibold))
             Spacer()
-            Text("\(Int((rate * 100).rounded()))%")
+            Text(BusinessStabilityValidation.percentageInteger(rate).map { "\($0)%" } ?? "—")
                 .font(.headline.monospacedDigit())
             Image(systemName: "lock.fill")
                 .font(.caption)
@@ -234,7 +255,7 @@ struct BookingPricingEditorSheet: View {
 
     @MainActor
     private func save() async {
-        guard let components = parsedComponents else { return }
+        guard !saving, let components = parsedComponents else { return }
         saving = true
         defer { saving = false }
         do {
@@ -253,7 +274,7 @@ struct BookingPricingEditorSheet: View {
     }
 
     private static func number(_ value: Double) -> String {
-        if value.rounded() == value { return String(Int(value)) }
+        if let integer = Int(exactly: value) { return String(integer) }
         return String(format: "%.2f", value)
     }
 }

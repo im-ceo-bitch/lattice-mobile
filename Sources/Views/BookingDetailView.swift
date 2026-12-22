@@ -1098,50 +1098,55 @@ struct BookingDetailView: View {
 
     @ViewBuilder
     private func pricingReportView(_ report: BookingPricingReport) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if let selection = report.selection {
-                Text("ЧТО ВЫБРАЛ ГЕНЕРАТОР").font(.caption2.bold()).tracking(1.2).foregroundStyle(.secondary)
-                if let flight = selection.outbound { pricingSelectionRow(icon: "airplane.departure", title: "Перелёт туда", name: pricingFlightDisplayName(flight), subtitle: "\(flight.origin) → \(flight.destination)") }
-                if let flight = selection.inbound { pricingSelectionRow(icon: "airplane.arrival", title: "Перелёт обратно", name: pricingFlightDisplayName(flight), subtitle: "\(flight.origin) → \(flight.destination)") }
-                if let hotel = selection.makkahHotel { pricingSelectionRow(icon: "building.2.fill", title: "Отель Мекки", name: hotel.hotelName, subtitle: [hotel.roomName, hotel.roomCategory].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) }
-                if let hotel = selection.madinahHotel { pricingSelectionRow(icon: "moon.stars.fill", title: "Отель Медины", name: hotel.hotelName, subtitle: [hotel.roomName, hotel.roomCategory].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) }
-                Divider()
-            }
-
-            Text("ИСТОЧНИКИ ЦЕНЫ").font(.caption2.bold()).tracking(1.2).foregroundStyle(.secondary)
-            if let journeyFare = report.selectedPricingInputs.journeyFare {
-                fareAuditRow(report.context.tripType == "oneWay" ? "Авиабилет в одну сторону" : "Полный билет туда и обратно", journeyFare, currency: report.currency)
-            } else {
-                if let outbound = report.selectedPricingInputs.outbound { fareAuditRow("Перелёт туда", outbound, currency: report.currency) }
-                if let inbound = report.selectedPricingInputs.inbound { fareAuditRow("Перелёт обратно", inbound, currency: report.currency) }
-            }
-            hotelAuditRow("Отель Мекки", report.selectedPricingInputs.makkahHotel, currency: report.currency)
-            if let madinah = report.selectedPricingInputs.madinahHotel { hotelAuditRow("Отель Медины", madinah, currency: report.currency) }
-
-            Divider()
-            Text("СЕБЕСТОИМОСТЬ КОМПОНЕНТОВ").font(.caption2.bold()).tracking(1.2).foregroundStyle(.secondary)
-            ForEach(report.components) { component in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(russianPricingComponentLabel(code: component.code, fallback: component.label)).font(.subheadline)
-                    Spacer(minLength: 10)
-                    Text(component.supplierCostUsd, format: .currency(code: report.currency).precision(.fractionLength(0...2))).font(.subheadline.bold()).monospacedDigit()
+        if !report.hasValidPricingSnapshot {
+            Label("Сервер вернул противоречивую цену. Обновите бронирование.", systemImage: "exclamationmark.triangle")
+                .font(.subheadline).foregroundStyle(.secondary)
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                if let selection = report.selection {
+                    Text("ЧТО ВЫБРАЛ ГЕНЕРАТОР").font(.caption2.bold()).tracking(1.2).foregroundStyle(.secondary)
+                    if let flight = selection.outbound { pricingSelectionRow(icon: "airplane.departure", title: "Перелёт туда", name: pricingFlightDisplayName(flight), subtitle: "\(flight.origin) → \(flight.destination)") }
+                    if let flight = selection.inbound { pricingSelectionRow(icon: "airplane.arrival", title: "Перелёт обратно", name: pricingFlightDisplayName(flight), subtitle: "\(flight.origin) → \(flight.destination)") }
+                    if let hotel = selection.makkahHotel { pricingSelectionRow(icon: "building.2.fill", title: "Отель Мекки", name: hotel.hotelName, subtitle: [hotel.roomName, hotel.roomCategory].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) }
+                    if let hotel = selection.madinahHotel { pricingSelectionRow(icon: "moon.stars.fill", title: "Отель Медины", name: hotel.hotelName, subtitle: [hotel.roomName, hotel.roomCategory].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")) }
+                    Divider()
                 }
-            }
 
-            Divider()
-            pricingTotalRow("Себестоимость", report.totals.supplierCostUsd, currency: report.currency)
-            pricingTotalRow("Наценка \(Int((report.totals.markupRate * 100).rounded()))%", report.totals.markupAmountUsd, currency: report.currency)
-            pricingTotalRow("После наценки", report.totals.subtotalAfterMarkupUsd, currency: report.currency)
-            pricingTotalRow("Комиссия \(Int((report.totals.paymentFeeRate * 100).rounded()))%", report.totals.paymentFeeAmountUsd, currency: report.currency)
-            pricingTotalRow("Расчёт до округления", report.totals.calculatedSellingPriceUsd, currency: report.currency)
-            if abs(report.totals.roundingDifferenceUsd) > 0.001 { pricingTotalRow("Округление", report.totals.roundingDifferenceUsd, currency: report.currency) }
-            pricingTotalRow("ИТОГО КЛИЕНТУ", report.totals.publicTotalUsd, currency: report.currency, emphasized: true)
-            pricingTotalRow("На паломника", report.totals.publicPricePerPilgrimUsd, currency: report.currency, emphasized: true)
+                Text("ИСТОЧНИКИ ЦЕНЫ").font(.caption2.bold()).tracking(1.2).foregroundStyle(.secondary)
+                if let journeyFare = report.selectedPricingInputs.journeyFare {
+                    fareAuditRow(report.context.tripType == "oneWay" ? "Авиабилет в одну сторону" : "Полный билет туда и обратно", journeyFare, currency: report.currency)
+                } else {
+                    if let outbound = report.selectedPricingInputs.outbound { fareAuditRow("Перелёт туда", outbound, currency: report.currency) }
+                    if let inbound = report.selectedPricingInputs.inbound { fareAuditRow("Перелёт обратно", inbound, currency: report.currency) }
+                }
+                hotelAuditRow("Отель Мекки", report.selectedPricingInputs.makkahHotel, currency: report.currency)
+                if let madinah = report.selectedPricingInputs.madinahHotel { hotelAuditRow("Отель Медины", madinah, currency: report.currency) }
 
-            HStack {
-                Text("Quote \(report.quoteId.prefix(8)) · \(report.pricingVersion)").font(.caption2.monospaced()).foregroundStyle(.tertiary)
-                Spacer()
-                Text("Маржа ≈ \(report.totals.estimatedProfitUsd, format: .currency(code: report.currency).precision(.fractionLength(0...2)))").font(.caption.bold()).foregroundStyle(.secondary)
+                Divider()
+                Text("СЕБЕСТОИМОСТЬ КОМПОНЕНТОВ").font(.caption2.bold()).tracking(1.2).foregroundStyle(.secondary)
+                ForEach(report.components) { component in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(russianPricingComponentLabel(code: component.code, fallback: component.label)).font(.subheadline)
+                        Spacer(minLength: 10)
+                        Text(component.supplierCostUsd, format: .currency(code: report.currency).precision(.fractionLength(0...2))).font(.subheadline.bold()).monospacedDigit()
+                    }
+                }
+
+                Divider()
+                pricingTotalRow("Себестоимость", report.totals.supplierCostUsd, currency: report.currency)
+                pricingTotalRow("Наценка \(BusinessStabilityValidation.percentageInteger(report.totals.markupRate).map { String($0) + "%" } ?? "—")", report.totals.markupAmountUsd, currency: report.currency)
+                pricingTotalRow("После наценки", report.totals.subtotalAfterMarkupUsd, currency: report.currency)
+                pricingTotalRow("Комиссия \(BusinessStabilityValidation.percentageInteger(report.totals.paymentFeeRate).map { String($0) + "%" } ?? "—")", report.totals.paymentFeeAmountUsd, currency: report.currency)
+                pricingTotalRow("Расчёт до округления", report.totals.calculatedSellingPriceUsd, currency: report.currency)
+                if abs(report.totals.roundingDifferenceUsd) > 0.001 { pricingTotalRow("Округление", report.totals.roundingDifferenceUsd, currency: report.currency) }
+                pricingTotalRow("ИТОГО КЛИЕНТУ", report.totals.publicTotalUsd, currency: report.currency, emphasized: true)
+                pricingTotalRow("На паломника", report.totals.publicPricePerPilgrimUsd, currency: report.currency, emphasized: true)
+
+                HStack {
+                    Text("Quote \(report.quoteId.prefix(8)) · \(report.pricingVersion)").font(.caption2.monospaced()).foregroundStyle(.tertiary)
+                    Spacer()
+                    Text("Маржа ≈ \(report.totals.estimatedProfitUsd, format: .currency(code: report.currency).precision(.fractionLength(0...2)))").font(.caption.bold()).foregroundStyle(.secondary)
+                }
             }
         }
     }

@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-22",
+  "architecture": {"total": 216, "passed": 198, "skipped": 18, "failed": 0},
+  "design": {"unchanged_protected": 273, "existing_explicit_deltas": 3},
+  "native": {"swift_typecheck": "not_run", "xcode_build": "not_run", "xctest": "not_run", "testflight": "not_run", "reason": "Linux without Xcode or iOS Simulator"},
+  "deployed_worker_read_only": {"worker": "iumrah-backend", "client_login_literal_found": true, "business_v1_prefix_literal_found": false, "business_access_literal_found": false, "fixture_flag_literal_found": false, "limit": "Content string inspection only; no live registration or authenticated request."},
+  "production_auth_accepted": false,
+  "workflow_changes": 0
+}

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import OSLog
 
 /// A personal identity is not a SessionUser; never pass its token to APIClient.
 /// The lease exposes credentials only for this exact server-established uid.
@@ -7,15 +8,20 @@ import SwiftUI
     private var credential: AgencyIdentityTransport.Credentials?
     private let uid: String
     private let expiry: Date
+    private let monotonicDeadline: ContinuousClock.Instant
     init(credential: AgencyIdentityTransport.Credentials, uid: String, expiry: Date) {
         self.credential = credential
         self.uid = uid
         self.expiry = expiry
+        self.monotonicDeadline = ContinuousClock.now.advanced(by: .seconds(max(0, expiry.timeIntervalSinceNow)))
     }
     func identity() throws -> KeplerOrganizations.Identity {
-        guard let credential, expiry > Date() else { throw KeplerOrganizations.Fault.login }
+        guard let credential, expiry > Date(), ContinuousClock.now < monotonicDeadline else { throw KeplerOrganizations.Fault.login }
         return .init(uid: uid, bearer: credential.bearer, deviceID: credential.device.installationID,
                      deviceSecret: credential.device.secret)
+    }
+    func isCurrent(now: Date = Date()) -> Bool {
+        credential != nil && now < expiry && ContinuousClock.now < monotonicDeadline
     }
     func close() -> AgencyIdentityTransport.Credentials? {
         defer { credential = nil }
@@ -35,30 +41,51 @@ import SwiftUI
     @Published private(set) var busy = false
     @Published private(set) var error: String?
     @Published private(set) var registrationCompleted = false
-    private let transport = AgencyIdentityTransport()
+    private let transport: any AgencyIdentityServing
+    private let enabled: Bool
+    private let deviceProvider: @MainActor () throws -> AgencyIdentityTransport.Device
+    private let diagnostics = Logger(subsystem: "com.iumrah.root", category: "public-auth")
+
+    init() {
+        transport = AgencyIdentityTransport()
+        enabled = AgencyIdentityPolicy.isEnabled
+        deviceProvider = { try AgencyInstallationVault.device() }
+    }
+
+    #if DEBUG
+    // Test-only injection, absent from the distribution build. No UI launch
+    // argument, environment variable or runtime switch opens this path.
+    init(testTransport: any AgencyIdentityServing, deviceProvider: @escaping @MainActor () throws -> AgencyIdentityTransport.Device) {
+        transport = testTransport
+        enabled = true
+        self.deviceProvider = deviceProvider
+    }
+    #endif
     private var generation = UUID()
     private var job: Task<Void, Never>?
     private var expiryJob: Task<Void, Never>?
     private var challengeEmail: String?
+    private enum Operation: Equatable { case login, registerStart, registerConfirm }
+    private var activeOperation: Operation?
 
     func login(email: String, password: String) {
-        guard StaffRecoveryInput.isValidEmail(email), AgencyIdentityPolicy.validPassword(password) else { return }
+        guard !busy, session == nil, AgencyIdentityPolicy.validEmail(email), AgencyIdentityPolicy.validPassword(password) else { return }
         registrationCompleted = false
-        run { key in
-            let device = try AgencyInstallationVault.device()
+        run(.login) { key in
+            let device = try self.deviceProvider()
             let result: AgencyIdentityTransport.LoginReply = try await self.transport.send(.login,
                 payload: AgencyIdentityTransport.LoginPayload(identifier: email, password: password, device: device))
-            try await self.establish(result, device: device, password: password, key: key)
+            try await self.establish(result, device: device, password: password, expectedEmail: email, key: key)
         }
     }
 
     func startRegistration(email: String) {
-        guard StaffRecoveryInput.isValidEmail(email), challenge == nil else { return }
-        run { key in
+        guard AgencyIdentityPolicy.validEmail(email), challenge == nil else { return }
+        run(.registerStart) { key in
             let result: AgencyIdentityTransport.Challenge = try await self.transport.send(.registerStart,
                 payload: AgencyIdentityTransport.RegistrationStart(email: email, locale: Locale.current.identifier))
             guard self.generation == key, !Task.isCancelled else { return }
-            guard result.ok, !result.challengeID.isEmpty, result.challengeID.utf8.count <= 100,
+            guard result.ok, AgencyIdentityPolicy.validIdentityID(result.challengeID),
                   let expiry = AgencyIdentityPolicy.serverDate(result.expiresAt), expiry > Date(),
                   expiry <= Date().addingTimeInterval(615) else { throw AgencyIdentityTransport.Failure.unconfirmed }
             self.challengeEmail = email
@@ -67,26 +94,36 @@ import SwiftUI
     }
 
     func confirmRegistration(email: String, code: String, first: String, last: String, password: String) {
-        guard let challenge, challengeEmail == email,
-              let expiry = AgencyIdentityPolicy.serverDate(challenge.expiresAt), expiry > Date(),
-              AgencyIdentityPolicy.validCode(code), AgencyIdentityPolicy.validName(first),
+        guard !busy, session == nil, let challenge, challengeEmail == email else { return }
+        guard let expiry = AgencyIdentityPolicy.serverDate(challenge.expiresAt), expiry > Date() else {
+            self.challenge = nil; challengeEmail = nil
+            error = "Код истёк. Запросите новый."
+            return
+        }
+        guard AgencyIdentityPolicy.validCode(code), AgencyIdentityPolicy.validName(first),
               AgencyIdentityPolicy.validName(last), AgencyIdentityPolicy.validPassword(password) else { return }
-        run { key in
-            let device = try AgencyInstallationVault.device()
+        run(.registerConfirm) { key in
+            let device = try self.deviceProvider()
             let result: AgencyIdentityTransport.LoginReply = try await self.transport.send(.registerConfirm,
                 payload: AgencyIdentityTransport.RegistrationConfirm(challengeID: challenge.challengeID, code: code,
                     firstName: first, lastName: last, password: password, device: device))
-            if self.generation == key, result.ok { self.challenge = nil; self.challengeEmail = nil; self.registrationCompleted = true }
-            try await self.establish(result, device: device, password: password, key: key)
+            if self.generation == key, !Task.isCancelled, result.ok,
+               AgencyIdentityPolicy.matchesEmail(result.account.email, expected: email) {
+                self.challenge = nil; self.challengeEmail = nil; self.registrationCompleted = true
+            }
+            try await self.establish(result, device: device, password: password, expectedEmail: email, key: key)
         }
     }
 
     private func establish(_ result: AgencyIdentityTransport.LoginReply, device: AgencyIdentityTransport.Device,
-                           password: String, key: UUID) async throws {
+                           password: String, expectedEmail: String, key: UUID) async throws {
         guard result.ok, AgencyIdentityPolicy.validSecret(result.session.token) else { throw AgencyIdentityTransport.Failure.unconfirmed }
         let credentials = AgencyIdentityTransport.Credentials(bearer: result.session.token, device: device)
         do {
-            guard !result.account.iumrahID.isEmpty,
+            guard AgencyIdentityPolicy.validIdentityID(result.account.iumrahID),
+                  AgencyIdentityPolicy.matchesEmail(result.account.email, expected: expectedEmail),
+                  result.account.displayName.utf8.count <= 512,
+                  !result.account.displayName.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }),
                   let sessionExpiry = AgencyIdentityPolicy.serverDate(result.session.expiresAt), sessionExpiry > Date() else {
                 throw AgencyIdentityTransport.Failure.unconfirmed
             }
@@ -96,7 +133,7 @@ import SwiftUI
                 payload: ["password": password], credentials: credentials)
             try Task.checkCancellation()
             guard generation == key, reply.ok,
-                  !reply.account.uid.isEmpty, reply.account.uid.utf8.count <= 100,
+                  AgencyIdentityPolicy.validIdentityID(reply.account.uid),
                   let end = AgencyIdentityPolicy.accessExpiry(until: reply.account.until_s, sessionExpiry: sessionExpiry)
             else { throw AgencyIdentityTransport.Failure.denied }
             // uid is minted by /access, NOT the personal pilgrim ID or staff login.
@@ -106,6 +143,7 @@ import SwiftUI
                                              identity: { try await lease.identity() })
             session = Session(client: client, lease: lease, email: result.account.email,
                               displayName: result.account.displayName, expiry: end)
+            diagnostics.notice("Personal session established")
             challenge = nil; challengeEmail = nil
             expiryJob?.cancel()
             expiryJob = Task { [weak self] in
@@ -124,17 +162,23 @@ import SwiftUI
         }
     }
 
-    private func run(_ operation: @escaping @MainActor (UUID) async throws -> Void) {
-        guard AgencyIdentityPolicy.isEnabled, !busy, session == nil else { return }
+    private func run(_ kind: Operation, _ operation: @escaping @MainActor (UUID) async throws -> Void) {
+        guard enabled, !busy, session == nil else { return }
+        // Each request has its own generation; an earlier completion (including
+        // a best-effort logout acknowledgement) cannot modify a new attempt.
+        generation = UUID()
         let key = generation
+        activeOperation = kind
+        diagnostics.notice("Personal identity request started")
         error = nil; busy = true
         job = Task { @MainActor in
-            defer { if generation == key { busy = false; job = nil } }
+            defer { if generation == key { busy = false; job = nil; activeOperation = nil } }
             do { try await operation(key) }
             catch {
                 guard generation == key, !Task.isCancelled else { return }
                 let message = (error as? AgencyIdentityTransport.Failure)?.localizedDescription
                     ?? "Не удалось подтвердить результат. Проверьте соединение."
+                diagnostics.notice("Personal identity request failed")
                 self.error = self.registrationCompleted ? "Аккаунт создан. " + message : message
             }
         }
@@ -145,11 +189,38 @@ import SwiftUI
         challenge = nil; challengeEmail = nil; error = nil; registrationCompleted = false
     }
 
+    /// Don't let a password-bearing task open a workspace while the app is in the
+    /// background. Keeping a registration-start challenge permits checking Mail.
+    func suspendInteractiveAuthentication() {
+        guard session == nil, let activeOperation, activeOperation != .registerStart else { return }
+        generation = UUID()
+        job?.cancel(); job = nil
+        self.activeOperation = nil
+        busy = false
+        // A confirm may have reached the server: never automatically resend.
+        if activeOperation == .registerConfirm {
+            challenge = nil; challengeEmail = nil
+            error = "Результат регистрации не подтверждён. Попробуйте войти с созданным паролем или запросите новый код."
+        } else {
+            error = "Вход прерван. Повторите попытку."
+        }
+    }
+
+    /// ContinuousClock sleeps can resume late after suspension. Always re-check
+    /// the server deadline when foreground returns, without extending privileges.
+    func validateForegroundSession(now: Date = Date()) {
+        if let session, session.expiry <= now || !session.lease.isCurrent(now: now) {
+            close(notice: "Время доступа истекло. Войдите снова.")
+        }
+    }
+
     func close(notice: String? = nil) {
         generation = UUID()
         job?.cancel(); job = nil
+        activeOperation = nil
         expiryJob?.cancel(); expiryJob = nil
         let previous = session
+        if previous != nil { diagnostics.notice("Personal session closed") }
         session = nil; challenge = nil; challengeEmail = nil; busy = false; error = notice; registrationCompleted = false
         if let credentials = previous?.lease.close() {
             let key = generation

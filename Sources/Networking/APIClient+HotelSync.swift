@@ -57,6 +57,10 @@ extension APIClient {
         // Direct JSON pricing mode: hotel_id + a usable price are enough.
         // provider/source/property/confidence/old_nightly_usd are informational only
         // and never block an operator-confirmed update.
+        guard BusinessStabilityValidation.uniqueNonEmptyIDs(currentHotels.map(\.id)),
+              BusinessStabilityValidation.uniqueNonEmptyIDs(document.hotels.map(\.hotelID)) else {
+            throw APIError.server("Повторяющиеся или пустые идентификаторы отелей. Обновите каталог и проверьте JSON.")
+        }
         let currentByID = Dictionary(uniqueKeysWithValues: currentHotels.map { ($0.id, $0) })
         let items = document.hotels.map { update -> BusinessHotelPricePreviewItem in
             guard let hotel = currentByID[update.hotelID] else {
@@ -99,6 +103,11 @@ extension APIClient {
         _ document: BusinessHotelPriceUpdateDocument,
         selectedHotelIDs: Set<String>
     ) async throws -> BusinessHotelSyncApplyResponse {
+        guard BusinessStabilityValidation.uniqueNonEmptyIDs(document.hotels.map(\.hotelID)),
+              !selectedHotelIDs.isEmpty,
+              selectedHotelIDs.isSubset(of: Set(document.hotels.map(\.hotelID))) else {
+            throw APIError.server("Проверьте идентификаторы отелей и выберите корректные обновления.")
+        }
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/operations/chatgpt-hotels/apply"))
         request.httpMethod = "POST"
         request.timeoutInterval = 60

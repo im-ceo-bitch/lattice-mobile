@@ -255,6 +255,8 @@ struct FlightCurationView: View {
     @State private var expandedBatchSearchIDs: Set<String> = []
     @State private var selectedBatchResultKeys: Set<String> = []
     @State private var isBatchSearching = false
+    @State private var batchGeneration = UUID()
+    @State private var batchTask: Task<Void, Never>?
     @State private var isBatchPublishing = false
     @State private var charterJSON = ""
     @State private var charterResults: [BusinessFlightCurationItinerary] = []
@@ -344,9 +346,11 @@ struct FlightCurationView: View {
             await loadPublished()
         }
         .onChange(of: scenePhase) { _, phase in
+            if phase == .background { cancelBatchSearch() }
             guard phase == .active else { return }
             Task { await loadPublished() }
         }
+        .onDisappear { cancelBatchSearch() }
         .onChange(of: searchMode) { _, _ in
             results = []
             hasSearched = false
@@ -542,6 +546,7 @@ struct FlightCurationView: View {
 
                 if !bulkJSON.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     Button("Очистить") {
+                        cancelBatchSearch()
                         bulkJSON = ""
                         batchSearches = []
                         expandedBatchSearchIDs = []
@@ -578,7 +583,7 @@ struct FlightCurationView: View {
             .background(BusinessDesign.secondarySurface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
 
             Button {
-                Task { await startBatchSearch() }
+                startBatchSearch()
             } label: {
                 Text((isBatchSearching ? "Выполняем поиски…" : "Начать массовый поиск") + (batchSearches.isEmpty ? "" : " · " + String(batchSearches.count)))
             }.buttonStyle(BusinessActionStyle())
@@ -1489,7 +1494,7 @@ struct FlightCurationView: View {
 
             if failed > 0 && !isBatchSearching {
                 Button {
-                    Task { await retryFailedBatchSearches() }
+                    retryFailedBatchSearches()
                 } label: {
                     Text("Повторить только ошибки (\(failed))")
                         .font(.subheadline.weight(.semibold))
@@ -1736,36 +1741,65 @@ struct FlightCurationView: View {
     }
 
     @MainActor
-    private func startBatchSearch() async {
+    private func startBatchSearch() {
+        guard !isBatchSearching, !isBatchPublishing else { return }
         do {
             let parsed = try parseBatchJSON()
             batchSearches = parsed
             expandedBatchSearchIDs = []
             selectedBatchResultKeys = []
-            await executeBatch(indices: Array(batchSearches.indices))
+            beginBatchSearch(ids: parsed.map(\.id))
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
     @MainActor
-    private func retryFailedBatchSearches() async {
-        let failedIndices = batchSearches.indices.filter { batchSearches[$0].status == .failed }
-        guard !failedIndices.isEmpty else { return }
-        await executeBatch(indices: Array(failedIndices))
+    private func retryFailedBatchSearches() {
+        guard !isBatchSearching, !isBatchPublishing else { return }
+        beginBatchSearch(ids: batchSearches.filter { $0.status == .failed }.map(\.id))
     }
 
     @MainActor
-    private func executeBatch(indices: [Int]) async {
-        guard !indices.isEmpty else { return }
-        isBatchSearching = true
+    private func beginBatchSearch(ids: [String]) {
+        guard !ids.isEmpty, !isBatchSearching, !isBatchPublishing else { return }
+        batchGeneration = UUID()
+        let generation = batchGeneration
+        isBatchSearching = true // set synchronously, before creating the task
         errorMessage = nil
         let frozenAdults = adults
         let frozenAirlines = selectedAirlines.sorted()
-        defer { isBatchSearching = false }
+        batchTask = Task { @MainActor in
+            await executeBatch(ids: ids, generation: generation, frozenAdults: frozenAdults, frozenAirlines: frozenAirlines)
+        }
+    }
 
-        for index in indices {
-            guard batchSearches.indices.contains(index) else { continue }
+    @MainActor
+    private func cancelBatchSearch() {
+        guard isBatchSearching || batchTask != nil else { return }
+        batchGeneration = UUID()
+        batchTask?.cancel()
+        batchTask = nil
+        isBatchSearching = false
+        // Unfinished work stays retryable; no partial result is published.
+        for index in batchSearches.indices where batchSearches[index].status == .searching || batchSearches[index].status == .pending {
+            batchSearches[index].status = .failed
+            batchSearches[index].error = "Поиск прерван. Повторите запрос."
+        }
+    }
+
+    @MainActor
+    private func executeBatch(ids: [String], generation: UUID, frozenAdults: Int, frozenAirlines: [String]) async {
+        defer {
+            if batchGeneration == generation {
+                isBatchSearching = false
+                batchTask = nil
+            }
+        }
+
+        for (offset, id) in ids.enumerated() {
+            guard !Task.isCancelled, batchGeneration == generation else { return }
+            guard let index = batchSearches.firstIndex(where: { $0.id == id }) else { continue }
             let item = batchSearches[index]
             batchSearches[index].status = .searching
             batchSearches[index].error = nil
@@ -1793,25 +1827,32 @@ struct FlightCurationView: View {
 
             do {
                 let response = try await api.searchFlightsForCuration(request)
+                // The list may have changed across await. Resolve the immutable ID
+                // again, and drop completions belonging to a canceled generation.
+                guard !Task.isCancelled, batchGeneration == generation else { return }
+                guard let current = batchSearches.firstIndex(where: { $0.id == id }) else { continue }
                 let sorted = response.itineraries.sorted { lhs, rhs in
                     if lhs.price.amount == rhs.price.amount {
                         return lhs.observedAt > rhs.observedAt
                     }
                     return lhs.price.amount < rhs.price.amount
                 }
-                batchSearches[index].results = sorted
-                batchSearches[index].providerRequests = response.diagnostics?.providerRequests
-                batchSearches[index].status = sorted.isEmpty ? .noResults : .found
+                batchSearches[current].results = sorted
+                batchSearches[current].providerRequests = response.diagnostics?.providerRequests
+                batchSearches[current].status = sorted.isEmpty ? .noResults : .found
                 if !sorted.isEmpty {
-                    expandedBatchSearchIDs.insert(item.id)
+                    expandedBatchSearchIDs.insert(id)
                 }
             } catch {
-                batchSearches[index].status = .failed
-                batchSearches[index].error = error.localizedDescription
+                guard !Task.isCancelled, batchGeneration == generation else { return }
+                guard let current = batchSearches.firstIndex(where: { $0.id == id }) else { continue }
+                batchSearches[current].status = .failed
+                batchSearches[current].error = error.localizedDescription
             }
 
-            if index != indices.last! {
-                try? await Task.sleep(nanoseconds: 180_000_000)
+            if offset + 1 < ids.count {
+                do { try await Task.sleep(nanoseconds: 180_000_000) }
+                catch { return }
             }
         }
     }

@@ -16,6 +16,7 @@ final class AirportMapDiscoveryStore: ObservableObject {
     private var search: MKLocalSearch?
     private var pendingTask: Task<Void, Never>?
     private var lastRequestKey: String?
+    private var requestGeneration = UUID()
 
     init() {
         restoreCache()
@@ -23,23 +24,38 @@ final class AirportMapDiscoveryStore: ObservableObject {
 
 
     func update(region: MKCoordinateRegion, cameraDistance: CLLocationDistance) {
+        guard CLLocationCoordinate2DIsValid(region.center),
+              region.span.latitudeDelta.isFinite, region.span.longitudeDelta.isFinite,
+              (0...180).contains(region.span.latitudeDelta), (0...360).contains(region.span.longitudeDelta),
+              cameraDistance.isFinite, cameraDistance >= 0 else { cancelDiscovery(); return }
         publishCached(in: region)
-
-        pendingTask?.cancel()
         guard shouldDiscover(region: region, cameraDistance: cameraDistance) else {
-            isDiscovering = false
+            cancelDiscovery()
             return
         }
 
         let requestKey = quantizedKey(for: region)
+        // Repeated camera updates in the same cell must not cancel the one
+        // scheduled task; the old order could starve discovery indefinitely.
         guard requestKey != lastRequestKey else { return }
+        cancelDiscovery()
         lastRequestKey = requestKey
-
+        let generation = requestGeneration
         pendingTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(380))
-            guard !Task.isCancelled, let self else { return }
-            await self.discover(region: region)
+            do { try await Task.sleep(for: .milliseconds(380)) } catch { return }
+            guard !Task.isCancelled, let self, self.requestGeneration == generation else { return }
+            await self.discover(region: region, generation: generation)
         }
+    }
+
+    private func cancelDiscovery() {
+        requestGeneration = UUID()
+        pendingTask?.cancel()
+        pendingTask = nil
+        search?.cancel()
+        search = nil
+        lastRequestKey = nil
+        isDiscovering = false
     }
 
     func rememberResolved(_ point: AirportMapPoint, airport: Airport) {
@@ -50,7 +66,7 @@ final class AirportMapDiscoveryStore: ObservableObject {
     }
 
     func resetRequestThrottle() {
-        lastRequestKey = nil
+        cancelDiscovery()
     }
 
     private func shouldDiscover(region: MKCoordinateRegion, cameraDistance: CLLocationDistance) -> Bool {
@@ -59,10 +75,17 @@ final class AirportMapDiscoveryStore: ObservableObject {
             region.span.longitudeDelta <= Self.discoveryLongitudeSpan
     }
 
-    private func discover(region: MKCoordinateRegion) async {
+    private func discover(region: MKCoordinateRegion, generation: UUID) async {
+        guard requestGeneration == generation, !Task.isCancelled else { return }
         search?.cancel()
         isDiscovering = true
-        defer { isDiscovering = false }
+        defer {
+            if requestGeneration == generation {
+                isDiscovering = false
+                pendingTask = nil
+                search = nil
+            }
+        }
 
         let request = MKLocalPointsOfInterestRequest(coordinateRegion: sanitized(region))
         request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.airport])
@@ -72,7 +95,7 @@ final class AirportMapDiscoveryStore: ObservableObject {
 
         do {
             let response = try await start(search)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, requestGeneration == generation else { return }
 
             let discovered = response.mapItems.compactMap(Self.point(from:))
             merge(discovered)
@@ -107,10 +130,10 @@ final class AirportMapDiscoveryStore: ObservableObject {
         }
 
         if cachedByID.count > Self.maxCachedPoints {
-            let resolved = cachedByID.values.filter { $0.airport != nil }
-            let unresolved = cachedByID.values.filter { $0.airport == nil }
-            let keepUnresolved = unresolved.suffix(max(0, Self.maxCachedPoints - resolved.count))
-            cachedByID = Dictionary(uniqueKeysWithValues: (resolved + Array(keepUnresolved)).map { ($0.id, $0) })
+            let resolved = cachedByID.values.filter { $0.airport != nil }.sorted { $0.id < $1.id }
+            let unresolved = cachedByID.values.filter { $0.airport == nil }.sorted { $0.id < $1.id }
+            let kept = (resolved + unresolved).prefix(Self.maxCachedPoints)
+            cachedByID = Dictionary(kept.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         }
     }
 
@@ -137,8 +160,14 @@ final class AirportMapDiscoveryStore: ObservableObject {
     }
 
     private func restoreCache() {
-        guard let data = UserDefaults.standard.data(forKey: Self.cacheKey),
-              let decoded = try? JSONDecoder().decode([AirportMapPoint].self, from: data) else {
+        guard let data = UserDefaults.standard.data(forKey: Self.cacheKey) else { return }
+        guard data.count <= 8 * 1024 * 1024,
+              let decoded = try? JSONDecoder().decode([AirportMapPoint].self, from: data),
+              decoded.count <= Self.maxCachedPoints,
+              Set(decoded.map(\.id)).count == decoded.count,
+              decoded.allSatisfy({ !$0.id.isEmpty && CLLocationCoordinate2DIsValid($0.coordinate) }) else {
+            // A local discovery cache is reconstructible, unlike financial data.
+            UserDefaults.standard.removeObject(forKey: Self.cacheKey)
             return
         }
         cachedByID = Dictionary(uniqueKeysWithValues: decoded.map { ($0.id, $0) })

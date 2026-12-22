@@ -112,6 +112,7 @@ targets:
       - path: Sources/Networking/BusinessPublicTransport.swift
       - path: Sources/Networking/BusinessSessionMemoryCache.swift
       - path: Sources/Core/AgencyIdentityPolicy.swift
+      - path: Sources/Core/BusinessStabilityValidation.swift
       - path: Sources/Networking/AgencyIdentityTransport.swift
       - path: Tests/TechnicalFoundationNative
     settings:
@@ -126,3 +127,52 @@ targets:
         DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
         "MACOSX_DEPLOYMENT_TARGET[sdk=macosx*]": "14.0"
         SKIP_INSTALL: YES
+
+  BusinessStabilityHostedTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: Tests/StabilityHosted
+    dependencies:
+      - target: iumrahBusiness
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.root.stabilityhostedtests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/iumrahRootBiz.app/iumrahRootBiz"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+  BusinessStabilityUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: Tests/StabilityUI
+    dependencies:
+      - target: iumrahBusiness
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.iumrah.root.stabilityuitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: iumrahBusiness
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
+schemes:
+  BusinessStabilityQA:
+    build:
+      targets:
+        iumrahBusiness: all
+    test:
+      config: Debug
+      targets:
+        - BusinessTechnicalFoundationTests
+        - BusinessStabilityHostedTests
+        - BusinessStabilityUITests
+  BusinessStabilityLaunchQA:
+    build:
+      targets:
+        iumrahBusiness: all
+    test:
+      config: Release
+      targets:
+        - BusinessStabilityUITests

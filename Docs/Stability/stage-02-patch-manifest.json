@@ -1,0 +1,302 @@
+{
+  "format": "iumrah-business-stability-patch-v2",
+  "cumulative_stages": [
+    1,
+    2
+  ],
+  "file_count": 42,
+  "files": {
+    "ClientConfigurator/Sources/Services/AirportMapDiscoveryStore.swift": {
+      "sha256": "f770d1a3479af885c299722f78cd458d820572cb4ecd098e8acf61f01bf759dd",
+      "accepted_preimages": [
+        "c9b05e72b0807cc28970165707755249e2baeb4a090a4a88fbf8af0dacb93f96",
+        "f770d1a3479af885c299722f78cd458d820572cb4ecd098e8acf61f01bf759dd"
+      ]
+    },
+    "Docs/IdentityOrganization/PUBLIC-AUTH-01-RU.md": {
+      "sha256": "4008956f204a9571cf48c3c59c0b72a2fddbfdd39530a5dc8911f2305fc84bf1",
+      "accepted_preimages": [
+        null,
+        "4008956f204a9571cf48c3c59c0b72a2fddbfdd39530a5dc8911f2305fc84bf1"
+      ]
+    },
+    "Docs/Stability/STAGE-01-RU.md": {
+      "sha256": "ceddd5eb2c4aade4e4fedc9d97f02c1f6f6d42f377a7d5057d24ef96287417fb",
+      "accepted_preimages": [
+        null,
+        "ceddd5eb2c4aade4e4fedc9d97f02c1f6f6d42f377a7d5057d24ef96287417fb"
+      ]
+    },
+    "Docs/Stability/stage-01-design-delta.json": {
+      "sha256": "1e2dee572300624165a21c72dfafe75ec58c508cbd3ba121452242f755d41c0d",
+      "accepted_preimages": [
+        null,
+        "1e2dee572300624165a21c72dfafe75ec58c508cbd3ba121452242f755d41c0d"
+      ]
+    },
+    "Docs/Stability/stage-01-patch-manifest.json": {
+      "sha256": "42733f62aed26872254cd3df92950d6fd0699b053b59a6882ee7ef332bb77e62",
+      "accepted_preimages": [
+        null,
+        "42733f62aed26872254cd3df92950d6fd0699b053b59a6882ee7ef332bb77e62"
+      ]
+    },
+    "Docs/Stability/stage-02-release-gate.md": {
+      "sha256": "f54599c74cb8c77561464d86f86cb5ebcf58342fba9fbed211678841bbee3ae3",
+      "accepted_preimages": [
+        null
+      ]
+    },
+    "Docs/Stability/stage-02-verification.json": {
+      "sha256": "42b14dc4a8f846e4774c3146e6ae7cc61c6ba12865e862af08ab3b0d99f00482",
+      "accepted_preimages": [
+        null
+      ]
+    },
+    "Sources/App/AgencyIdentityStore.swift": {
+      "sha256": "4e85d0b91459d8df08180a5cf8b3d2ff424d3bdad7e951b0ef2fb0f1fa029f65",
+      "accepted_preimages": [
+        "6b7611c4729f94c312b2dc36d5606193bace30cf17c921ee33462a7514f7468e",
+        "ee0e0524d71806affab47371a29d2de04512eefc788a04c7b953a01bf800f1a0"
+      ]
+    },
+    "Sources/App/AuthStore.swift": {
+      "sha256": "0b9d81f6c21811838542459c8cab100ec236bd878164672dfa9230d08a602a07",
+      "accepted_preimages": [
+        "0b9d81f6c21811838542459c8cab100ec236bd878164672dfa9230d08a602a07",
+        "e54d6c4e13d3f78fa14904535976f8feec87aedfebe68cb039cac50b4d64478d"
+      ]
+    },
+    "Sources/App/IumrahBusinessApp.swift": {
+      "sha256": "c34f227d083532b62942b12d198aacfec91d5d447a9d5596cdb05377be24ab8e",
+      "accepted_preimages": [
+        "c34f227d083532b62942b12d198aacfec91d5d447a9d5596cdb05377be24ab8e",
+        "d716f930d24cadbd7bd01c5575c2588fd0ffa2bef05fad0c6fbe37509a34e1d1"
+      ]
+    },
+    "Sources/Core/AgencyCreationJournal.swift": {
+      "sha256": "51ba9356a2c76d8873c07aee92ec1b8b79d05646334cd8e3654214cefa4e04a6",
+      "accepted_preimages": [
+        null
+      ]
+    },
+    "Sources/Core/AgencyIdentityPolicy.swift": {
+      "sha256": "0b3eb0fed816e674400ccba6298dcdc3e2487d9305b25135c8447b760709fbfd",
+      "accepted_preimages": [
+        "3afb6c116a3c68b3b8207eadb37de86052f62608fa1795817b47706f84a75dec",
+        "9a485a09759a1b8d5410daeffbb9a732ff6a21cd607c1db975f982e19ccb6f93"
+      ]
+    },
+    "Sources/Core/BusinessStabilityValidation.swift": {
+      "sha256": "cce02e2b67bd19f4733d5679186bb35a935182c5219628eb0483e7272ddda34b",
+      "accepted_preimages": [
+        null,
+        "cce02e2b67bd19f4733d5679186bb35a935182c5219628eb0483e7272ddda34b"
+      ]
+    },
+    "Sources/Models/GroupOperationsDraft.swift": {
+      "sha256": "014118a0f2dc0f58ab229d17496d29d921f266783d579baea6ea306f1ec61def",
+      "accepted_preimages": [
+        "014118a0f2dc0f58ab229d17496d29d921f266783d579baea6ea306f1ec61def",
+        "65e7f7e6d76a90b9e110bb2f696493415d031b0e9ecee852a0c02d2af576b885"
+      ]
+    },
+    "Sources/Models/OperationsModels.swift": {
+      "sha256": "5fb02820e5c19f095366537aa5e0dae8e082d46679959795e5c58a220bb9ac21",
+      "accepted_preimages": [
+        "02f9e77021d30cd3997d230d16ffb7415701c37ca58ca3e14710c414568fd38a",
+        "5fb02820e5c19f095366537aa5e0dae8e082d46679959795e5c58a220bb9ac21"
+      ]
+    },
+    "Sources/Networking/APIClient+HotelSync.swift": {
+      "sha256": "d66c713810edc9423c289fde7a610aff81afa67c7061c4b12e9e37502076acd0",
+      "accepted_preimages": [
+        "36c28f2c53bb660d20cbaacfbf8d9c5ec765c91d904fa5d1e29463b7cd4b630e",
+        "d66c713810edc9423c289fde7a610aff81afa67c7061c4b12e9e37502076acd0"
+      ]
+    },
+    "Sources/Networking/APIClient.swift": {
+      "sha256": "2d320beeafb5bfdc90fe8f322bb60f367ffc4ac57a9bced548157be01bc5ab95",
+      "accepted_preimages": [
+        "029b73f7febebe517b45906f10b0564dfccea0f7ab93b85c0496dfed4ba30504",
+        "2d320beeafb5bfdc90fe8f322bb60f367ffc4ac57a9bced548157be01bc5ab95"
+      ]
+    },
+    "Sources/Networking/AgencyIdentityTransport.swift": {
+      "sha256": "ea17ef51597f2adb1afd3f293686c74ae3151e9dcb1fa0e0099a3b8585205c10",
+      "accepted_preimages": [
+        "4318b2895d0ec71dd4b685137e105b7ae88cde18369fa51280624eedd1fd6c9f",
+        "c42d39517c78117e668e7b08099d745341d4d1f50e9c4409eb2c0a3453f45b0b"
+      ]
+    },
+    "Sources/Networking/KeplerOrganizations.swift": {
+      "sha256": "65c19195485748e32c2baafe1878fb8fd6ed3b3d5852ffb84a6341b22b7a1f29",
+      "accepted_preimages": [
+        "0b60409b887d8c078ca682c005557f0d5950b667b8a9889b018f27453487f3e5",
+        "2879aac0561b8ce45de79349a0d63a2b09124a9df48e21e2424bb525d252ffe6",
+        "30a542f7bf2bdc30631942c5cb655c236372f943e4b16ecbe8552136885cb204"
+      ]
+    },
+    "Sources/Views/AgencyEntryView.swift": {
+      "sha256": "8bb59f5d68b370ed25069656ff97620ea5070858ca441efb555f9ff2705a568e",
+      "accepted_preimages": [
+        "097d956d97696de64b91c60e50ed19c9e287852f39839f7eacc50d5d007dc7fd",
+        "3f2d354109d38c3a1569309f5dd23b17f10b269a7b81dd30af42a224edc7857c",
+        "80b484797495a2f8117ef9953899ee5c7c9d712d7a7da58afd587915bb0c0eef",
+        "a832cacff3084a7e91bb394817e5b3ed5d3c6208d60bd4318a40244f15c7986d"
+      ]
+    },
+    "Sources/Views/AgencyLogisticsView.swift": {
+      "sha256": "70811f77ab5615952696a39fe2fdcb3cdf0851a2717924ceb34a5299d2ef0867",
+      "accepted_preimages": [
+        "5cd67d6320c2bf18d4479f6d4f196c6a42a34b1e28c70d22608dcddcee0d1def",
+        "70811f77ab5615952696a39fe2fdcb3cdf0851a2717924ceb34a5299d2ef0867"
+      ]
+    },
+    "Sources/Views/AgencyManagementView.swift": {
+      "sha256": "e4dc2a821711f57416298c8b9edc080b0c5009f91f1ad2929720866615dc828d",
+      "accepted_preimages": [
+        "d699cc2795b402157d2a8d1940e23d085004fdd81a2c00a0db9fea671f0ac082",
+        "e4dc2a821711f57416298c8b9edc080b0c5009f91f1ad2929720866615dc828d"
+      ]
+    },
+    "Sources/Views/AgencySalesView.swift": {
+      "sha256": "e2fb38706d882d27dd6e494118c741c0e6e5396f1e6fd653b5ab965dc9ea03dc",
+      "accepted_preimages": [
+        "13cd0ca5fea56c530e30b60860ca672e6b84c874ac930228400a310cdee7de95",
+        "e2fb38706d882d27dd6e494118c741c0e6e5396f1e6fd653b5ab965dc9ea03dc"
+      ]
+    },
+    "Sources/Views/BookingDetailView.swift": {
+      "sha256": "c380d96a166d98d690c74429a2e32e9a8d82de87cd8e0b5119253ec8a791e7a3",
+      "accepted_preimages": [
+        "59d80b65a4359b294872f7b0b75ae2358f493129748df71b7eeb8f603ba82a18",
+        "c380d96a166d98d690c74429a2e32e9a8d82de87cd8e0b5119253ec8a791e7a3"
+      ]
+    },
+    "Sources/Views/BookingItineraryEditor.swift": {
+      "sha256": "826acb8da76a22d228a5d3f7b6f689e8eccc5bc9fb16c0ebe2af35a6af929ac4",
+      "accepted_preimages": [
+        "3522538107cbf14fb439d25c9dff8d1c89f534f23946f834185797132d5b4429",
+        "826acb8da76a22d228a5d3f7b6f689e8eccc5bc9fb16c0ebe2af35a6af929ac4"
+      ]
+    },
+    "Sources/Views/BookingPricingEditorSheet.swift": {
+      "sha256": "65899a29e02a9938697b927806776323480bc98909447c788d6487c21afd72a5",
+      "accepted_preimages": [
+        "19ed79f03c00a2390f9e0635659ca8c7719ae18fb66a1f4d8a280d285f69c5fe",
+        "65899a29e02a9938697b927806776323480bc98909447c788d6487c21afd72a5"
+      ]
+    },
+    "Sources/Views/FlightCurationView.swift": {
+      "sha256": "021f6122ea3d7ca4d573cb106d1de64c2af41f7232af35e51792b33bd9be1562",
+      "accepted_preimages": [
+        "021f6122ea3d7ca4d573cb106d1de64c2af41f7232af35e51792b33bd9be1562",
+        "9d286c37493b24be8c1950bcb6ed19088b9e630f7d89f8b9de22f0c3e0046226"
+      ]
+    },
+    "Sources/Views/PersonalOrganizationsView.swift": {
+      "sha256": "b21ec39f6e0a0f75b342b101fd66303c8d9ac7c01a3dcaf9c8bc8e8fd3116b04",
+      "accepted_preimages": [
+        "6b65ac431a35773f31b22e9137217def7f7b2caa22ab5ccb433cb1bdce992ed0",
+        "6cb2cebef00269aaa69da04be3a891da3562d6bcd9d78dcbd235a8b8a144a791",
+        "bd45243a7c5af7cc149bc0fe7811230b559d32757251ba3e02c613228e04592d"
+      ]
+    },
+    "Sources/Views/RootView.swift": {
+      "sha256": "3a3ba2adbff56c05103d6eb5589458b31f202aa692a31a9b54984ff7a493efed",
+      "accepted_preimages": [
+        "06f574ba97e84f5b7d31c5fafa4ed778f1bcf1933d58d6d04078bf86c1f46a79",
+        "3a3ba2adbff56c05103d6eb5589458b31f202aa692a31a9b54984ff7a493efed",
+        "58cb1c8206d21d67d9d1a9f2673ef6481c36fcbb07bc67cbde7c91618225e761"
+      ]
+    },
+    "Tests/Architecture/test_identity_organization_02.py": {
+      "sha256": "c744e1e32928b2ac21685d16ad8cda17c8dbb908da725a5175efb11a4eb39d46",
+      "accepted_preimages": [
+        "b2ffdcf3f110c9de2699b540753ade918c3dd99ebcfd5e3bdc7fccafe501c194",
+        "c744e1e32928b2ac21685d16ad8cda17c8dbb908da725a5175efb11a4eb39d46",
+        "ff91603a929e9fc6859bab18a6ce777e2aaa9b8cd211673bf9f10b8043581881"
+      ]
+    },
+    "Tests/Architecture/test_operator_company.py": {
+      "sha256": "4f942cba8b4a50e72224964f90862831127d1c3216c6c350dcfd3e7c763a4ee3",
+      "accepted_preimages": [
+        "4f942cba8b4a50e72224964f90862831127d1c3216c6c350dcfd3e7c763a4ee3",
+        "918eec000f9c3b0c7bf7da35d33cc9cdd43587dba16412e9e02af22aeb6dca8c"
+      ]
+    },
+    "Tests/Architecture/test_stability_stage_01.py": {
+      "sha256": "7da33bd5b96f2e8c1458652a2268b0b753abe51a8ebfa540a0c3123e13ab47f5",
+      "accepted_preimages": [
+        null,
+        "7da33bd5b96f2e8c1458652a2268b0b753abe51a8ebfa540a0c3123e13ab47f5"
+      ]
+    },
+    "Tests/Architecture/test_stability_stage_02.py": {
+      "sha256": "bec0cba5e3f2f818b7e95bc0b064c65f9c705789431739d9aab387c2ef287dfb",
+      "accepted_preimages": [
+        null
+      ]
+    },
+    "Tests/StabilityHosted/AgencyIdentityLifecycleTests.swift": {
+      "sha256": "2f3be7c579bb7cb9da67be6afd8db5c38533edf3b45be1b00167dbea338aa74d",
+      "accepted_preimages": [
+        null
+      ]
+    },
+    "Tests/StabilityUI/BusinessLaunchUITests.swift": {
+      "sha256": "6360d96a34a790a7ace3b65c843b7782c2d8ef5c1798193b0d28d49ac5ecffc0",
+      "accepted_preimages": [
+        null
+      ]
+    },
+    "Tests/TechnicalFoundationNative/AgencyIdentityNativeTests.swift": {
+      "sha256": "bf864c54f2d43456772c772aa81c37594bf889f6534a21c03b4989e81f6c90ae",
+      "accepted_preimages": [
+        "db12a48aeae37d992e8f60ebcb758259c2a0e92f15e5a7f084b2265ef98b3cef"
+      ]
+    },
+    "Tests/TechnicalFoundationNative/BusinessStabilityNativeTests.swift": {
+      "sha256": "dbeff5edcc764e989067a3c6bb72b4dfc4db19ed6d13ee203e0a09924d89cf4a",
+      "accepted_preimages": [
+        null,
+        "dbeff5edcc764e989067a3c6bb72b4dfc4db19ed6d13ee203e0a09924d89cf4a"
+      ]
+    },
+    "project.yml": {
+      "sha256": "34a5d3ee2da4659b4da33858bf8ca5177b51d1c26f0616bd7132d27a241c428d",
+      "accepted_preimages": [
+        "08301d0b36a34b803bb3d78283dcf5d2356a85cff6dc5df785b1e9df92622cfd",
+        "98eafabf9b69ec4f7b6575b1fb5e426aea6d1b6cfb64bdc4e7ee06bf40db79a7"
+      ]
+    },
+    "scripts/verify_business_brand.py": {
+      "sha256": "0f728a6fd617f572849fe62067ddf6fcb93eb86c1547f3611e2a4ad9e3f20996",
+      "accepted_preimages": [
+        "0f728a6fd617f572849fe62067ddf6fcb93eb86c1547f3611e2a4ad9e3f20996",
+        "7a68eb157d86a6ae0324a37a70521ed3ed762147320fa5d40d5783f311b6dee2"
+      ]
+    },
+    "scripts/verify_business_stability_apple.sh": {
+      "sha256": "c0e6a781d1a5d9fd9f1498f12dc85c30d09d5d4335b23800824b6b0f95786cb3",
+      "accepted_preimages": [
+        null
+      ]
+    },
+    "scripts/verify_stability_patch.py": {
+      "sha256": "ff35205d334b733343a872b391786cdfc28925c7c91a9895bada2c35beb57690",
+      "accepted_preimages": [
+        null,
+        "20056b067b5cb7b389a59ad34558cd841c31f999f0ef10a3a72bc8c741908de1"
+      ]
+    }
+  },
+  "unchanged_anchors": {
+    "Resources/EndpointConfig.json": "4cd5e65e64bf518912040e84c23a4d839a58e2a5b1598eb0e82883124b5ddac3",
+    "Docs/TechnicalFoundation/design-baseline.sha256.json": "86523f83d983e0520194a8cb9908f617d5842a624bd6ae582dbd109d15262256",
+    "Docs/IdentityOrganization/design-delta-02.json": "d07fc9569ce78a493e351e55e97d142ec68ca10acf270358fb0e6ecd6ba092eb"
+  },
+  "workflow_policy": "No workflow entries; user-specific workflow changes are not preflight anchors.",
+  "production_auth_accepted": false
+}

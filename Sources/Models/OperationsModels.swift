@@ -231,6 +231,26 @@ struct BookingPricingReport: Codable, Hashable {
     let totals: BookingPricingTotals
     let selection: BookingGeneratorSelection?
     var tripSummaryReport: TripSummaryFinancialReport? = nil
+
+    var safeTravelerCount: Int? {
+        BusinessStabilityValidation.nonnegativeSum([context.travelers.adults, context.travelers.children, context.travelers.infants])
+    }
+
+    /// Fail closed on ambiguous component identifiers or invalid arithmetic.
+    /// Do not choose one of two competing price lines or silently alter rates.
+    var hasValidPricingSnapshot: Bool {
+        guard BusinessStabilityValidation.uniqueNonEmptyIDs(components.map(\.code)),
+              safeTravelerCount != nil,
+              BusinessStabilityValidation.percentageInteger(totals.markupRate) != nil,
+              BusinessStabilityValidation.percentageInteger(totals.paymentFeeRate) != nil,
+              components.allSatisfy({ $0.supplierCostUsd.isFinite && $0.supplierCostUsd >= 0 }) else { return false }
+        return [totals.supplierCostUsd, totals.markupAmountUsd, totals.subtotalAfterMarkupUsd,
+                totals.paymentFeeAmountUsd, totals.calculatedSellingPriceUsd, totals.publicPricePerPilgrimUsd,
+                totals.publicTotalUsd, totals.roundingDifferenceUsd, totals.estimatedProfitUsd].allSatisfy(\.isFinite)
+    }
+    var hasEditablePricingSnapshot: Bool {
+        hasValidPricingSnapshot && !components.isEmpty && (0...0.49).contains(totals.paymentFeeRate)
+    }
 }
 
 struct BookingPricingContext: Codable, Hashable {

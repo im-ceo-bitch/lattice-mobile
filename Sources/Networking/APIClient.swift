@@ -372,10 +372,16 @@ actor APIClient {
         let url = AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/operations/bookings/\(bookingID)/itinerary")
         let (data, response) = try await perform(from: url)
         try validate(response, data: data)
-        return try decoder.decode(BookingItineraryResponse.self, from: data).items
+        return try validatedItinerary(decoder.decode(BookingItineraryResponse.self, from: data).items, bookingID: bookingID)
     }
 
     func saveBookingPricing(bookingID: String, components: [BookingPricingComponent], markupRate: Double, paymentFeeRate: Double) async throws -> BookingPricingOverride {
+        guard !components.isEmpty, BusinessStabilityValidation.uniqueNonEmptyIDs(components.map(\.code)),
+              components.allSatisfy({ $0.supplierCostUsd.isFinite && (0...1_000_000).contains($0.supplierCostUsd) }),
+              BusinessStabilityValidation.percentageInteger(markupRate) != nil,
+              (0...0.49).contains(paymentFeeRate) else {
+            throw APIError.server("Некорректные или повторяющиеся компоненты цены. Обновите бронирование.")
+        }
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/operations/bookings/\(bookingID)/pricing"))
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -385,14 +391,23 @@ actor APIClient {
         return try decoder.decode(BookingPricingOverrideResponse.self, from: data).pricing
     }
 
+    private func validatedItinerary(_ items: [BookingItineraryItem], bookingID: String) throws -> [BookingItineraryItem] {
+        guard BusinessStabilityValidation.uniqueNonEmptyIDs(items.map(\.id)),
+              items.allSatisfy({ $0.bookingID == bookingID }) else {
+            throw APIError.server("Противоречивые данные маршрута. Обновите бронирование перед изменениями.")
+        }
+        return items
+    }
+
     func saveBookingItinerary(bookingID: String, items: [BookingItineraryItem]) async throws -> [BookingItineraryItem] {
+        _ = try validatedItinerary(items, bookingID: bookingID)
         var request = URLRequest(url: AppConfig.apiBaseURL.appending(path: "/api/admin/hotels/operations/bookings/\(bookingID)/itinerary"))
         request.httpMethod = "PUT"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try encoder.encode(BookingItineraryUpdatePayload(items: items))
         let (data, response) = try await perform(request)
         try validate(response, data: data)
-        return try decoder.decode(BookingItineraryResponse.self, from: data).items
+        return try validatedItinerary(decoder.decode(BookingItineraryResponse.self, from: data).items, bookingID: bookingID)
     }
 
     func bookingESIMs(bookingID: String) async throws -> [BookingESIMProfile] {
@@ -481,7 +496,7 @@ actor APIClient {
         request.httpBody = try encoder.encode(["state": state])
         let (data, response) = try await perform(request)
         try validate(response, data: data)
-        return try decoder.decode(BookingItineraryResponse.self, from: data).items
+        return try validatedItinerary(decoder.decode(BookingItineraryResponse.self, from: data).items, bookingID: bookingID)
     }
 
     func savePaymentInstructions(bookingID: String, payload: BusinessPaymentInstructionsPayload) async throws -> BusinessCheckout {

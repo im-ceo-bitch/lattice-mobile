@@ -2,8 +2,20 @@ import Foundation
 
 /// Exact Kepler identity wire contract. This transport never reads or sends
 /// staff cookies, staff session tokens or payment credentials.
-struct AgencyIdentityTransport: Sendable {
-    enum Route: String {
+protocol AgencyIdentityServing: Sendable {
+    func send<T: Decodable & Sendable, Payload: Encodable & Sendable>(_ route: AgencyIdentityTransport.Route, payload: Payload,
+                                               credentials: AgencyIdentityTransport.Credentials?) async throws -> T
+    func logout(_ credentials: AgencyIdentityTransport.Credentials) async -> Bool
+}
+
+extension AgencyIdentityServing {
+    func send<T: Decodable & Sendable, Payload: Encodable & Sendable>(_ route: AgencyIdentityTransport.Route, payload: Payload) async throws -> T {
+        try await send(route, payload: payload, credentials: nil)
+    }
+}
+
+struct AgencyIdentityTransport: AgencyIdentityServing {
+    enum Route: String, Sendable {
         case login = "/api/package/client/account/login"
         case registerStart = "/api/package/client/account/register/email/start"
         case registerConfirm = "/api/package/client/account/register/email/confirm"
@@ -47,14 +59,14 @@ struct AgencyIdentityTransport: Sendable {
         let ok: Bool
         let account: AccessAccount
     }
-    struct Receipt: Decodable { let ok: Bool }
+    struct Receipt: Decodable, Sendable { let ok: Bool }
     struct Credentials: Sendable {
         let bearer: String
         let device: Device
     }
-    struct LoginPayload: Encodable { let identifier, password: String; let device: Device }
-    struct RegistrationStart: Encodable { let email, locale: String }
-    struct RegistrationConfirm: Encodable {
+    struct LoginPayload: Encodable, Sendable { let identifier, password: String; let device: Device }
+    struct RegistrationStart: Encodable, Sendable { let email, locale: String }
+    struct RegistrationConfirm: Encodable, Sendable {
         let challengeID, code, firstName, lastName, password: String
         let device: Device
     }
@@ -109,7 +121,7 @@ struct AgencyIdentityTransport: Sendable {
         default: throw Failure.unconfirmed
         }
     }
-    func send<T: Decodable, Payload: Encodable>(_ route: Route, payload: Payload, credentials: Credentials? = nil) async throws -> T {
+    func send<T: Decodable & Sendable, Payload: Encodable & Sendable>(_ route: Route, payload: Payload, credentials: Credentials? = nil) async throws -> T {
         let body = try JSONEncoder().encode(payload)
         let request = try Self.request(route, body: body, credentials: credentials,
                                        policy: .bundled, enabled: AgencyIdentityPolicy.isEnabled)
@@ -121,9 +133,13 @@ struct AgencyIdentityTransport: Sendable {
         config.timeoutIntervalForResource = 30
         let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
-        let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, http.url == request.url else { throw Failure.unconfirmed }
-        return try Self.decode(T.self, data: data, status: http.statusCode)
+        do {
+            let (data, http) = try await BusinessBoundedResponse.read(session: session, request: request, maximumBytes: 128 * 1024)
+            guard http.url == request.url else { throw Failure.unconfirmed }
+            return try Self.decode(T.self, data: data, status: http.statusCode)
+        } catch is BusinessBoundedResponse.Rejected {
+            throw Failure.unconfirmed
+        }
     }
     func logout(_ credentials: Credentials) async -> Bool {
         do {
@@ -131,5 +147,43 @@ struct AgencyIdentityTransport: Sendable {
             return receipt.ok
         } catch Failure.login { return true }
         catch { return false }
+    }
+}
+
+
+/// Bounded response body: reject oversize Content-Length when present, then enforce
+/// the same cap on the actual stream (including chunked/decompressed responses).
+/// The caller owns the ephemeral session and invalidates it on every exit.
+enum BusinessBoundedResponse {
+    enum Rejected: Error { case tooLarge, unexpectedResponse }
+
+    struct Accumulator {
+        let maximumBytes: Int
+        private(set) var data = Data()
+
+        init(maximumBytes: Int, expectedLength: Int64) throws {
+            guard maximumBytes > 0, expectedLength <= Int64(maximumBytes) else { throw Rejected.tooLarge }
+            self.maximumBytes = maximumBytes
+            if expectedLength > 0 { data.reserveCapacity(Int(expectedLength)) }
+        }
+
+        mutating func append(_ byte: UInt8) throws {
+            guard data.count < maximumBytes else { throw Rejected.tooLarge }
+            data.append(byte)
+        }
+    }
+
+    static func read(session: URLSession, request: URLRequest, maximumBytes: Int) async throws -> (Data, HTTPURLResponse) {
+        try Task.checkCancellation()
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, http.url == request.url else { throw Rejected.unexpectedResponse }
+        var body = try Accumulator(maximumBytes: maximumBytes, expectedLength: http.expectedContentLength)
+        for try await byte in bytes {
+            // Do not accumulate more than the accepted payload limit.
+            try body.append(byte)
+            if body.data.count.isMultiple(of: 4096) { try Task.checkCancellation() }
+        }
+        try Task.checkCancellation()
+        return (body.data, http)
     }
 }

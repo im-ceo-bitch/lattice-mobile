@@ -56,7 +56,7 @@ struct KeplerOrganizations {
         let version: Int
         let payload: Contents
     }
-    struct Creation: Encodable {
+    struct Creation: Codable, Equatable {
         let name, slug: String
         let requestID: UUID
     }
@@ -134,14 +134,20 @@ struct KeplerOrganizations {
         let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         try Task.checkCancellation()
-        let (data, response) = try await session.data(for: request)
+        let received: (Data, HTTPURLResponse)
+        do {
+            received = try await BusinessBoundedResponse.read(session: session, request: request, maximumBytes: 2 * 1024 * 1024)
+        } catch is BusinessBoundedResponse.Rejected {
+            throw Fault.unavailable
+        }
+        let (data, response) = received
         try Task.checkCancellation()
         let refreshed = try await identity()
         try Task.checkCancellation()
-        guard refreshed == account, (response as? HTTPURLResponse)?.url == request.url else { throw Fault.login }
+        guard refreshed == account, response.url == request.url else { throw Fault.login }
         guard data.count <= 2 * 1024 * 1024 else { throw Fault.unavailable }
-        if operations, let status = (response as? HTTPURLResponse)?.statusCode,
-           [400, 403, 404, 409, 413, 422, 429].contains(status) {
+        let status = response.statusCode
+        if operations, [400, 403, 404, 409, 413, 422, 429].contains(status) {
             if let failure = try? JSONDecoder().decode(OpsFailure.self, from: data), !failure.ok,
                failure.error.utf8.count <= 80,
                failure.error.range(of: "^[A-Z0-9_]+$", options: .regularExpression) != nil {
@@ -154,7 +160,7 @@ struct KeplerOrganizations {
             // A malformed error is not evidence that the mutation was rejected.
             throw Fault.unavailable
         }
-        switch (response as? HTTPURLResponse)?.statusCode {
+        switch status {
         case 200:
             do { return try JSONDecoder().decode(T.self, from: data) } catch { throw Fault.unavailable }
         case 401: throw Fault.login
@@ -250,7 +256,7 @@ struct KeplerOrganizations {
     func organizations() async throws -> [Organization] {
         let values: [Organization] = try await list(["organizations"])
         guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
-            !$0.id.isEmpty && $0.version > 0
+            AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0
         }) else { throw Fault.unavailable }
         return values
     }
@@ -258,7 +264,7 @@ struct KeplerOrganizations {
         guard AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug) else { throw Fault.invalid }
         let reply: ListReply<Receipt> = try await send("POST", ["organizations"], JSONEncoder().encode(value))
         guard reply.ok, reply.items.count == 1, let item = reply.items.first,
-              item.version > 0, let id = item.id, !id.isEmpty else { throw Fault.unavailable }
+              item.version > 0, let id = item.id, AgencyIdentityPolicy.validIdentityID(id) else { throw Fault.unavailable }
         return id
     }
     func edit(_ org: Organization, name: String, slug: String) async throws {
@@ -273,7 +279,7 @@ struct KeplerOrganizations {
     func team(_ org: Organization) async throws -> [Member] {
         let values: [Member] = try await list(owned(org, "team"))
         guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
-            !$0.id.isEmpty && $0.version > 0
+            AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0
         }) else { throw Fault.unavailable }
         return values
     }
@@ -287,7 +293,7 @@ struct KeplerOrganizations {
         _ = try await write("PUT", owned(org, "draft"), Save(version: version, draft: Transfer(profile)), after: version)
     }
     func invite(_ org: Organization, email: String, role: Role) async throws -> String {
-        guard role != .owner, StaffRecoveryInput.isValidEmail(email), let token = try await write("POST", owned(org, "invites"),
+        guard role != .owner, AgencyIdentityPolicy.validEmail(email), let token = try await write("POST", owned(org, "invites"),
               ["email": email, "role": role.rawValue], role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
         return token
     }

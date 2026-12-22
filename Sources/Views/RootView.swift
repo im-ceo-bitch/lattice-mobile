@@ -6,17 +6,19 @@ struct RootView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        AgencyEntryView(rootPresentation: true)
+        ZStack {
+            // Do not construct the public entry underneath the launch animation.
+            if launchRevealing {
+                BusinessLaunchMark().transition(.opacity).zIndex(1)
+            } else {
+                AgencyEntryView(rootPresentation: true).transition(.opacity)
+            }
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { BusinessDesign.background.ignoresSafeArea() }
             .tint(BusinessDesign.ink)
             .allowsHitTesting(!launchRevealing)
             .accessibilityHidden(launchRevealing)
-            .overlay {
-                if launchRevealing {
-                    BusinessLaunchMark().transition(.opacity).zIndex(1)
-                }
-            }
             .task {
                 guard launchRevealing else { return }
                 if !reduceMotion { try? await Task.sleep(for: .seconds(1.28)) }

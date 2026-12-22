@@ -257,6 +257,10 @@ struct BusinessBookingItineraryEditor: View {
         let target = currentIndex + offset
         guard dayItems.indices.contains(target) else { return }
         dayItems.swapAt(currentIndex, target)
+        guard BusinessStabilityValidation.uniqueNonEmptyIDs(dayItems.map(\.id)) else {
+            errorMessage = "Повторяющиеся события. Обновите маршрут."
+            return
+        }
         let order = Dictionary(uniqueKeysWithValues: dayItems.enumerated().map { ($0.element.id, $0.offset) })
         for index in items.indices where items[index].dateLocal == day {
             items[index].sortOrder = order[items[index].id] ?? items[index].sortOrder
@@ -265,6 +269,10 @@ struct BusinessBookingItineraryEditor: View {
     }
 
     private func normalizeSortOrders() {
+        guard BusinessStabilityValidation.uniqueNonEmptyIDs(items.map(\.id)) else {
+            errorMessage = "Повторяющиеся события. Обновите маршрут."
+            return
+        }
         for day in Set(items.map(\.dateLocal)) {
             let sorted = items.filter { $0.dateLocal == day }.sorted {
                 if $0.sortOrder != $1.sortOrder { return $0.sortOrder < $1.sortOrder }
@@ -299,7 +307,7 @@ struct BusinessBookingItineraryEditor: View {
 
     @MainActor
     private func persist() async {
-        guard !saving else { return }
+        guard !saving, BusinessStabilityValidation.uniqueNonEmptyIDs(items.map(\.id)) else { return }
         saving = true
         defer { saving = false }
         do {

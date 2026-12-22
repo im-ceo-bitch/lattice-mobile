@@ -1,0 +1,15 @@
+{
+  "base": "Docs/IdentityOrganization/design-delta-02.json",
+  "allowed_changes": {
+    "ClientConfigurator/Sources/Services/AirportMapDiscoveryStore.swift": {
+      "before_sha256": "c9b05e72b0807cc28970165707755249e2baeb4a090a4a88fbf8af0dacb93f96",
+      "after_sha256": "f770d1a3479af885c299722f78cd458d820572cb4ecd098e8acf61f01bf759dd",
+      "reason": "Runtime stability: guard invalid wire data and cancellation; existing successful-state visual layout preserved."
+    },
+    "Sources/Views/BookingDetailView.swift": {
+      "before_sha256": "59d80b65a4359b294872f7b0b75ae2358f493129748df71b7eeb8f603ba82a18",
+      "after_sha256": "c380d96a166d98d690c74429a2e32e9a8d82de87cd8e0b5119253ec8a791e7a3",
+      "reason": "Runtime stability: guard invalid wire data and cancellation; existing successful-state visual layout preserved."
+    }
+  }
+}

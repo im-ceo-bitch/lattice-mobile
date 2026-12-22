@@ -18,6 +18,7 @@ struct PersonalOrganizationsView: View {
     var standalone = false
     var accountLabel = ""
     var onSignOut: (() -> Void)? = nil
+    var onSessionRejected: (() -> Void)? = nil
     @Environment(\.personalBusinessClient) private var current
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
@@ -30,6 +31,7 @@ struct PersonalOrganizationsView: View {
     @State private var members = [API.Member]()
     @State private var remote: API.Draft?
     @State private var pending: API.Creation?
+    @State private var journalAvailable = false
     @State private var name = ""
     @State private var slug = ""
     @State private var recipient = ""
@@ -134,7 +136,6 @@ struct PersonalOrganizationsView: View {
             }.disabled(job != nil).padding(18).businessAdaptiveReadableWidth()
         }.privacySensitive().background(BusinessDesign.background)
         .navigationTitle("Организации").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-        .toolbar(.visible, for: .navigationBar)
         .onChange(of: sessionValid) { _, value in if !value { reset() } }
         .onChange(of: phase) { _, next in
             if next == .background {
@@ -210,13 +211,17 @@ struct PersonalOrganizationsView: View {
             }
             if let pending {
                 Text("Проверьте, появилась ли «\(pending.name)» в списке. При необходимости повторите исходный запрос.")
-                action("Повторить запрос") { create(pending) }
-                Button("Удалить сохранённый запрос") { self.pending = nil }.frame(minHeight: 44)
-            } else {
+                action("Повторить запрос") { create(pending) }.disabled(!journalAvailable && standalone)
+                Button("Удалить сохранённый запрос") { discard(pending) }
+                    .frame(minHeight: 44).disabled(!journalAvailable && standalone)
+            } else if !standalone || journalAvailable {
                 DisclosureGroup("Новая организация") {
                     fields
                     action("Создать компанию") { create(API.Creation(name: name.trimmingCharacters(in: .whitespacesAndNewlines), slug: slug, requestID: UUID())) }.disabled(!validName)
                 }.padding(BusinessDesign.Size.controlInset).businessCard()
+            } else {
+                Text("Создание компании временно закрыто: не удалось проверить сохранённый запрос. Обновите список.")
+                    .font(.footnote).foregroundStyle(BusinessDesign.muted)
             }
             DisclosureGroup("Принять приглашение") {
                 SecureField("Код приглашения", text: $token).businessInputSurface()
@@ -327,7 +332,7 @@ struct PersonalOrganizationsView: View {
                 try Task.checkCancellation()
                 issued = code
             }
-        }.disabled(!StaffRecoveryInput.isValidEmail(recipient))
+        }.disabled(!AgencyIdentityPolicy.validEmail(recipient))
     }
 
     private func action(_ title: String, _ perform: @escaping () -> Void) -> some View {
@@ -343,20 +348,52 @@ struct PersonalOrganizationsView: View {
         }
     }
     private func create(_ value: API.Creation) {
+        guard valid, job == nil, let expiry, expiry > Date() else { return }
+        if standalone {
+            do { try AgencyCreationJournal.save(value, uid: client.uid) }
+            catch {
+                journalAvailable = false
+                notice = "Не удалось надёжно сохранить запрос. Обновите список прежде, чем повторить."
+                return
+            }
+        }
         pending = value
         run {
             let createdID = try await client.create(value)
             try Task.checkCancellation()
             let confirmed = try await client.organizations()
             try Task.checkCancellation()
-            guard valid, let org = confirmed.first(where: { $0.id == createdID && $0.role == .owner }) else {
+            guard valid, let org = confirmed.first(where: { $0.id == createdID && $0.role == .owner }),
+                  org.slug == value.slug else {
                 throw API.Fault.unavailable
             }
-            try await open(org)
-            try Task.checkCancellation()
+            // The receipt and directory now agree. Resolve before opening
+            // additional optional endpoints; a failed team fetch must not
+            // turn a confirmed creation into a new request.
+            if standalone { try AgencyCreationJournal.resolve(value, uid: client.uid) }
             organizations = confirmed
             loaded = true
             pending = nil
+            try await open(org)
+            try Task.checkCancellation()
+        }
+    }
+    private func discard(_ value: API.Creation) {
+        guard valid, job == nil, loaded else { return }
+        if standalone {
+            do { try AgencyCreationJournal.resolve(value, uid: client.uid) }
+            catch { journalAvailable = false; notice = "Не удалось закрыть сохранённый запрос. Обновите список."; return }
+        }
+        pending = nil
+    }
+    private func restoreCreation() {
+        guard standalone else { return }
+        do {
+            pending = try AgencyCreationJournal.load(uid: client.uid)
+            journalAvailable = true
+        } catch {
+            journalAvailable = false
+            notice = "Не удалось проверить сохранённый запрос. Создание компании приостановлено."
         }
     }
     @MainActor private func open(_ org: API.Organization) async throws {
@@ -364,9 +401,12 @@ struct PersonalOrganizationsView: View {
             let people = try await client.team(org)
             let draft = try await client.draft(org)
             try Task.checkCancellation()
+            guard valid, (expiry ?? .distantPast) > Date() else { throw API.Fault.login }
             members = people
             remote = draft
         }
+        try Task.checkCancellation()
+        guard valid, (expiry ?? .distantPast) > Date() else { throw API.Fault.login }
         selected = org
         name = org.name
         slug = org.slug
@@ -394,6 +434,7 @@ struct PersonalOrganizationsView: View {
         password = ""
         expiry = nil
         pending = nil
+        journalAvailable = false
         issued = nil
         loaded = false
         notice = nil
@@ -415,10 +456,12 @@ struct PersonalOrganizationsView: View {
                 guard valid, generation == key, issued == nil else { return }
                 if selected != nil && (opening || previous == nil) { return }
                 let values = try await client.organizations()
+                try Task.checkCancellation()
                 guard valid, generation == key else { return }
                 clearSelection()
                 organizations = values
                 loaded = true
+                restoreCreation()
                 if let org = values.first(where: { $0.id == previous }) { try await open(org) }
             } catch {
                 guard valid, generation == key else { return }
@@ -426,11 +469,17 @@ struct PersonalOrganizationsView: View {
                 organizations = []
                 loaded = false
                 switch error as? API.Fault {
-                case .login: reset(); notice = "Войдите снова в личный аккаунт."
-                case .denied: reset(); notice = "Проверьте права, почту и основное устройство. Подтвердите доступ заново."
+                case .login:
+                    reset()
+                    if standalone { (onSessionRejected ?? onSignOut)?() }
+                    else { notice = "Войдите снова в личный аккаунт." }
+                case .denied:
+                    reset()
+                    if standalone { (onSessionRejected ?? onSignOut)?() }
+                    else { notice = "Проверьте права, почту и основное устройство. Подтвердите доступ заново." }
                 case .limited: notice = "Лимит попыток. Дождитесь окончания ограничения."
-                case .conflict: pending = nil; notice = "Изменились данные или права. Обновите список и проверьте поддомен."
-                case .invalid: pending = nil; notice = "Проверьте введённые данные и обновите список."
+                case .conflict: notice = "Изменились данные или права. Обновите список и проверьте поддомен."
+                case .invalid: notice = "Проверьте введённые данные и обновите список."
                 default: notice = "Результат не подтверждён. Обновите список и проверьте команду перед повтором."
                 }
             }

@@ -49,6 +49,7 @@ struct GroupOperationsDraft {
 
     func roomIssues(city: City, units: [Unit], people: [DepartureParty.Member]) -> [String] {
         let stay = stays[city] ?? Stay()
+        guard Set(units.map(\.id)).count == units.count else { return ["Повторяющиеся номера. Проверьте план размещения."] }
         let valid = Dictionary(uniqueKeysWithValues: units.map { ($0.id, $0) })
         let grouped = Dictionary(grouping: people) { stay.assignments[$0.id] ?? "" }
         var issues = [String]()

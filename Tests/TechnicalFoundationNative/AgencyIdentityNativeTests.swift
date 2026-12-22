@@ -46,4 +46,23 @@ final class AgencyIdentityNativeTests: XCTestCase {
         XCTAssertNil(AgencyIdentityPolicy.accessExpiry(until: 999, sessionExpiry: now.addingTimeInterval(3600), now: now))
         XCTAssertNil(AgencyIdentityPolicy.accessExpiry(until: 3000, sessionExpiry: now.addingTimeInterval(3600), now: now))
     }
+
+    func testIdentityResponseValidationAndErrorMapping() {
+        XCTAssertTrue(AgencyIdentityPolicy.validEmail("test@example.com"))
+        XCTAssertFalse(AgencyIdentityPolicy.validEmail("test@example.com\n"))
+        XCTAssertTrue(AgencyIdentityPolicy.matchesEmail("TEST@example.com", expected: "test@example.com"))
+        XCTAssertFalse(AgencyIdentityPolicy.matchesEmail("other@example.com", expected: "test@example.com"))
+        XCTAssertFalse(AgencyIdentityPolicy.matchesEmail("test@example.com\n", expected: "test@example.com"))
+        XCTAssertTrue(AgencyIdentityPolicy.validIdentityID("uid-123"))
+        XCTAssertFalse(AgencyIdentityPolicy.validIdentityID("uid 123"))
+        XCTAssertFalse(AgencyIdentityPolicy.validIdentityID(String(repeating: "x", count: 101)))
+        for status in [400, 401, 403, 404, 409, 423, 429, 500, 503] {
+            XCTAssertThrowsError(try AgencyIdentityTransport.decode(AgencyIdentityTransport.Receipt.self,
+                                 data: Data(#"{"ok":false}"#.utf8), status: status))
+        }
+        XCTAssertThrowsError(try AgencyIdentityTransport.decode(AgencyIdentityTransport.Receipt.self,
+                             data: Data(repeating: 65, count: 128 * 1024 + 1), status: 200))
+        XCTAssertThrowsError(try AgencyIdentityTransport.decode(AgencyIdentityTransport.Receipt.self,
+                             data: Data("not-json".utf8), status: 200))
+    }
 }

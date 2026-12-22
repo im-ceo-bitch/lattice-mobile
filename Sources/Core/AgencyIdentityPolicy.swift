@@ -10,10 +10,28 @@ enum AgencyIdentityPolicy {
         return release.agency_access_enabled
     }
 
-    static var isEnabled: Bool {
+    // The bundled release resource cannot change during this process; avoid
+    // synchronous file I/O on every SwiftUI body pass or button validation.
+    static let isEnabled: Bool = {
         let config = Bundle.main.url(forResource: "EndpointConfig", withExtension: "json")
             .flatMap { try? Data(contentsOf: $0) }
         return enabled(config: config, trustedEndpoint: KeplerEndpointPolicy.bundled.isConfigured)
+    }()
+
+    // Identifiers are opaque, but must not contain whitespace or controls.
+    static func validIdentityID(_ value: String) -> Bool {
+        (1...100).contains(value.utf8.count) && value.utf8.allSatisfy { (33...126).contains($0) }
+    }
+
+    static func validEmail(_ value: String) -> Bool {
+        value.utf8.count <= 254 &&
+        !value.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) &&
+        value.range(of: #"^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$"#, options: .regularExpression) != nil
+    }
+
+    static func matchesEmail(_ returned: String, expected: String) -> Bool {
+        validEmail(returned) &&
+        returned.lowercased() == expected.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
 
     static func validCompany(name: String, slug: String) -> Bool {

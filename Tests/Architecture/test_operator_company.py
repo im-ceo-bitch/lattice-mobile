@@ -29,7 +29,10 @@ class CompanyChecks(unittest.TestCase):
         self.includes(api, 'owned(org, "draft")', 'owned(org, "invites")', 'owned(org, "team")', 'guard org.role == .owner', 'member.role != .owner', 'role != .owner')
     def test_no_automatic_replay(self):
         self.includes(api, "case 429", "case 409", "case 403", "case 401", "item.version > after")
-        self.assertEqual(api.count("session.data(for:"), 1)
+        self.assertEqual(api.count("BusinessBoundedResponse.read(session:"), 1)
+        self.assertNotIn("session.data(for:", api)
+        transport = (root / "Networking/AgencyIdentityTransport.swift").read_text()
+        self.assertEqual(transport.count("session.bytes(for:"), 1)
         self.includes(personal, "create(pending)", "pending = value", "requestID: UUID()")
     def test_sessions(self):
         sessions = view("BusinessSessionsView")
