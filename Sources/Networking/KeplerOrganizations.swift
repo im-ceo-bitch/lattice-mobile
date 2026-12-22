@@ -254,9 +254,12 @@ struct KeplerOrganizations {
         }) else { throw Fault.unavailable }
         return values
     }
-    func create(_ value: Creation) async throws {
+    func create(_ value: Creation) async throws -> String {
         guard AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug) else { throw Fault.invalid }
-        _ = try await write("POST", ["organizations"], value)
+        let reply: ListReply<Receipt> = try await send("POST", ["organizations"], JSONEncoder().encode(value))
+        guard reply.ok, reply.items.count == 1, let item = reply.items.first,
+              item.version > 0, let id = item.id, !id.isEmpty else { throw Fault.unavailable }
+        return id
     }
     func edit(_ org: Organization, name: String, slug: String) async throws {
         guard org.role == .owner || org.role == .admin else { throw Fault.denied }

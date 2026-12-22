@@ -1,9 +1,10 @@
 import SwiftUI
+import UIKit
+import UserNotifications
 
 @main
 struct IumrahBusinessApp: App {
-    @UIApplicationDelegateAdaptor(BusinessAppDelegate.self) private var appDelegate
-    @StateObject private var auth = AuthStore()
+    @StateObject private var auth = AuthStore(staffEnabled: false)
     @StateObject private var navigation = BusinessNavigationStore()
     @StateObject private var appLock = BusinessAppLockStore()
 
@@ -22,7 +23,12 @@ struct IumrahBusinessApp: App {
             .environmentObject(auth)
             .environmentObject(navigation)
             .environmentObject(appLock)
-            .task { await BusinessNotifications.prepare() }
+            .task {
+                // Existing installations may still be registered for staff-only pushes.
+                // Do not expose old staff notifications in the public Business app.
+                UIApplication.shared.unregisterForRemoteNotifications()
+                UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+            }
         }
         .commands {
             BusinessNavigationCommands(navigation: navigation)

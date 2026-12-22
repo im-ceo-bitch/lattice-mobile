@@ -68,10 +68,11 @@ struct PersonalOrganizationsView: View {
             }
         }
     }
-    private var valid: Bool {
-        current?.sessionID == client.sessionID && phase == .active &&
-        (standalone ? auth.state == .signedOut : (!lock.isLocked && auth.user?.login == client.workspaceLogin))
+    private var sessionValid: Bool {
+        current?.sessionID == client.sessionID &&
+        (standalone || (!lock.isLocked && auth.user?.login == client.workspaceLogin))
     }
+    private var valid: Bool { sessionValid && phase == .active }
     private var validName: Bool {
         AgencyIdentityPolicy.validCompany(name: name, slug: slug)
     }
@@ -134,13 +135,27 @@ struct PersonalOrganizationsView: View {
         }.privacySensitive().background(BusinessDesign.background)
         .navigationTitle("Организации").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar(.visible, for: .navigationBar)
-        .onChange(of: valid) { _, value in if !value { reset() } }
+        .onChange(of: sessionValid) { _, value in if !value { reset() } }
+        .onChange(of: phase) { _, next in
+            if next == .background {
+                password = ""; token = ""; issued = nil
+                if !standalone { reset() }
+                else if job != nil {
+                    generation = UUID()
+                    job?.cancel()
+                    job = nil
+                    loaded = false
+                }
+            }
+        }
         .onDisappear { reset() }
         .task(id: valid) {
-            guard standalone, valid, !initialBootstrapped, let initialExpiry, initialExpiry > Date(), expiry == nil else { return }
-            initialBootstrapped = true
-            expiry = initialExpiry
-            reload()
+            guard standalone, valid else { return }
+            if !initialBootstrapped, let initialExpiry, initialExpiry > Date(), expiry == nil {
+                initialBootstrapped = true
+                expiry = initialExpiry
+            }
+            if let expiry, expiry > Date(), !loaded, job == nil { reload() }
         }
         .sheet(item: $editProfile) { item in
             AgencyCompanyDraftEditor(client: client, org: item.org, remote: item.draft,
@@ -330,8 +345,17 @@ struct PersonalOrganizationsView: View {
     private func create(_ value: API.Creation) {
         pending = value
         run {
-            try await client.create(value)
+            let createdID = try await client.create(value)
             try Task.checkCancellation()
+            let confirmed = try await client.organizations()
+            try Task.checkCancellation()
+            guard valid, let org = confirmed.first(where: { $0.id == createdID && $0.role == .owner }) else {
+                throw API.Fault.unavailable
+            }
+            try await open(org)
+            try Task.checkCancellation()
+            organizations = confirmed
+            loaded = true
             pending = nil
         }
     }
@@ -389,7 +413,7 @@ struct PersonalOrganizationsView: View {
                 try Task.checkCancellation()
                 try await operation()
                 guard valid, generation == key, issued == nil else { return }
-                if opening && selected != nil { return }
+                if selected != nil && (opening || previous == nil) { return }
                 let values = try await client.organizations()
                 guard valid, generation == key else { return }
                 clearSelection()

@@ -11,13 +11,22 @@ final class AuthStore: ObservableObject {
     @Published private(set) var passwordLoginSerial = 0
 
     private var authenticating = false
+    private let staffEnabled: Bool
 
-    init() {
-        Task { await restore() }
+    /// The public Business application never restores or initiates a staff session.
+    init(staffEnabled: Bool = false) {
+        self.staffEnabled = staffEnabled
+        if staffEnabled {
+            Task { await restore() }
+        } else {
+            BusinessStaffAuthPersistence.clear()
+            BusinessSessionVault.clearSessionToken()
+            state = .signedOut
+        }
     }
 
     func restore() async {
-        guard state != .signedIn, !authenticating else { return }
+        guard staffEnabled, state != .signedIn, !authenticating else { return }
         authenticating = true
         defer { authenticating = false }
         errorMessage = nil
@@ -52,7 +61,7 @@ final class AuthStore: ObservableObject {
     }
 
     func login(login: String, password: String) async {
-        guard state != .signedIn, !authenticating else { return }
+        guard staffEnabled, state != .signedIn, !authenticating else { return }
         authenticating = true
         defer { authenticating = false }
         errorMessage = nil

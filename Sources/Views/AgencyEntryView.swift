@@ -1,10 +1,13 @@
 import SwiftUI
 
 /// Dedicated, non-staff personal entry. No staff API or privileged tab root
-/// becomes reachable from this sheet. Identity-only workspace until later
+/// becomes reachable from this public entry. Identity-only workspace until later
 /// tenant-scoped operating screens are accepted.
 @MainActor
 struct AgencyEntryView: View {
+    let rootPresentation: Bool
+
+    init(rootPresentation: Bool = false) { self.rootPresentation = rootPresentation }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
@@ -39,7 +42,7 @@ struct AgencyEntryView: View {
                                 BusinessOrbit(diameter: 154, pinnedSymbol: "building.2", isActive: !identity.busy)
                                     .frame(maxWidth: .infinity).accessibilityHidden(true)
                             }
-                            Text(registration ? "Личный аккаунт" : "Рабочее пространство агентства")
+                            Text(registration ? "Создайте аккаунт" : "Войдите в Business")
                                 .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
                             if AgencyIdentityPolicy.isEnabled {
                                 Text(registration ? "Создайте личный аккаунт, затем компанию или примите приглашение." :
@@ -50,9 +53,11 @@ struct AgencyEntryView: View {
                                 VStack(alignment: .leading, spacing: 12) {
                                     Label("Подключение готовится", systemImage: "lock.shield")
                                         .font(BusinessDesign.TypeStyle.title)
-                                    Text("Доступ агентств откроется после проверки Kepler Backend. Здесь будут личный вход, создание компании и приглашения сотрудников.")
+                                    Text("Сервер личных аккаунтов Business ещё не подключён. Вход через глобального администратора отключён.")
                                         .font(.subheadline).foregroundStyle(BusinessDesign.muted)
-                                    Button("Вернуться ко входу", action: finish).buttonStyle(BusinessActionStyle())
+                                    if !rootPresentation {
+                                        Button("Вернуться ко входу", action: finish).buttonStyle(BusinessActionStyle())
+                                    }
                                 }.padding(BusinessDesign.Size.controlInset).businessCard()
                             }
                         }
@@ -63,11 +68,13 @@ struct AgencyEntryView: View {
                 }
             }
             .background(BusinessDesign.background)
-            .navigationTitle(identity.session == nil ? "Агентства" : "Компания")
+            .navigationTitle(identity.session == nil ? "Business" : "Компания")
             .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Закрыть", action: finish)
+                if !rootPresentation {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Закрыть", action: finish)
+                    }
                 }
             }
             .interactiveDismissDisabled(identity.busy || identity.session != nil)
@@ -75,10 +82,14 @@ struct AgencyEntryView: View {
         .privacySensitive()
         .onDisappear { identity.close(); clearSecrets() }
         .onChange(of: phase) { _, next in
-            if next == .background { identity.close(notice: "Для защиты данных войдите снова."); clearSecrets() }
-            else if next != .active { clearSecrets() }
+            if next == .background {
+                // Preserve the server challenge while the user retrieves the email code.
+                // The authenticated lease still expires at the server-issued deadline.
+                clearSecrets()
+                if !rootPresentation { identity.close(notice: "Для защиты данных войдите снова.") }
+            }
         }
-        .onChange(of: auth.state) { _, next in if next != .signedOut { finish() } }
+        .onChange(of: auth.state) { _, next in if !rootPresentation && next != .signedOut { finish() } }
         .onChange(of: identity.registrationCompleted) { _, completed in if completed { registration = false; clearSecrets() } }
         .onChange(of: identity.session?.client.sessionID) { _, _ in clearSecrets(); registration = false }
         .task(id: identity.challenge?.challengeID) {

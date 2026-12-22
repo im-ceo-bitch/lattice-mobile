@@ -1,6 +1,34 @@
 import SwiftUI
 
+/// The public entry point is independent of staff authentication and its cookie.
 struct RootView: View {
+    @State private var launchRevealing = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        AgencyEntryView(rootPresentation: true)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { BusinessDesign.background.ignoresSafeArea() }
+            .tint(BusinessDesign.ink)
+            .allowsHitTesting(!launchRevealing)
+            .accessibilityHidden(launchRevealing)
+            .overlay {
+                if launchRevealing {
+                    BusinessLaunchMark().transition(.opacity).zIndex(1)
+                }
+            }
+            .task {
+                guard launchRevealing else { return }
+                if !reduceMotion { try? await Task.sleep(for: .seconds(1.28)) }
+                guard !Task.isCancelled else { return }
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { launchRevealing = false }
+            }
+    }
+}
+
+// Retained for the separate internal staff product; never mounted by RootView.
+
+private struct LegacyStaffRootView: View {
     @EnvironmentObject private var auth: AuthStore
     @EnvironmentObject private var navigation: BusinessNavigationStore
     @EnvironmentObject private var appLock: BusinessAppLockStore
