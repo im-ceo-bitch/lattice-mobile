@@ -1,4 +1,4 @@
-name: iumrah Root — iOS TestFlight (new Team)
+name: TestFlight — Intel
 
 on:
   workflow_dispatch:
