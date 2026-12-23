@@ -90,7 +90,6 @@ jobs:
       - name: Xcode environment
         run: |
           xcodebuild -version
-          swift --version
 
       - name: Verify iOS Metal compiler
         run: |
@@ -144,10 +143,11 @@ jobs:
         timeout-minutes: 2
         with:
           path: ~/.cache/iumrah-xcodegen/2.49.1
-          key: ${{ steps.intel-cache.outputs.prefix }}-xcodegen-2.49.1-v2
+          key: iumrah-xcodegen-v3-${{ steps.intel-cache.outputs.prefix }}-2.49.1
 
       - name: Install XcodeGen
         id: install-xcodegen
+        timeout-minutes: 3
         env:
           XCODEGEN_VERSION: "2.49.1"
           GH_TOKEN: ${{ github.token }}
@@ -162,7 +162,8 @@ jobs:
             binary=$(find "$TOOL_DIR" -type f -path '*/bin/xcodegen' -print -quit 2>/dev/null) || return 1
             test -n "$binary" && test -x "$binary" || return 1
             test -n "$(find "$TOOL_DIR" -type d -name SettingPresets -print -quit)" || return 1
-            lipo -verify_arch x86_64 "$binary" || return 1
+            # lipo requires the input file BEFORE the -verify_arch architecture list.
+            lipo "$binary" -verify_arch x86_64 || return 1
             "$binary" --version | grep -Fx "Version: $XCODEGEN_VERSION" || return 1
             echo "$(dirname "$binary")" >> "$GITHUB_PATH"
             echo "cache-ready=true" >> "$GITHUB_OUTPUT"
@@ -172,8 +173,12 @@ jobs:
             exit 0
           fi
           if command -v xcodegen >/dev/null 2>&1; then
-            xcodegen --version
-            exit 0
+            installed="$(command -v xcodegen)"
+            if lipo "$installed" -verify_arch x86_64 &&
+               "$installed" --version | grep -Fx "Version: $XCODEGEN_VERSION"; then
+              echo "Using existing XcodeGen $XCODEGEN_VERSION."
+              exit 0
+            fi
           fi
           rm -rf "$TOOL_DIR"
           mkdir -p "$TOOL_DIR"
@@ -211,19 +216,10 @@ jobs:
           if install_release; then
             echo "XcodeGen installed from the verified official release."
           else
-            echo "::warning::Verified release unavailable; using Homebrew and caching its tool installation."
             rm -rf "$TOOL_DIR"
-            mkdir -p "$TOOL_DIR"
-            brew install xcodegen
-            xcodegen --version
-            # Copy only the tool keg (including presets), not Homebrew or secrets.
-            KEG="$(cd "$(brew --prefix xcodegen)" && pwd -P)"
-            if ditto "$KEG" "$TOOL_DIR" && activate_cached; then
-              echo "Homebrew XcodeGen verified and ready for reuse."
-            else
-              echo "::warning::Homebrew installation works but could not be made portable; will not cache it."
-              rm -rf "$TOOL_DIR"
-            fi
+            # Never silently compile XcodeGen from source on an Intel runner.
+            echo "::error::Could not install verified Intel XcodeGen $XCODEGEN_VERSION. Check the download/architecture error above and start a new workflow."
+            exit 1
           fi
 
       - name: Save XcodeGen immediately
@@ -233,7 +229,7 @@ jobs:
         timeout-minutes: 2
         with:
           path: ~/.cache/iumrah-xcodegen/2.49.1
-          key: ${{ steps.intel-cache.outputs.prefix }}-xcodegen-2.49.1-v2
+          key: iumrah-xcodegen-v3-${{ steps.intel-cache.outputs.prefix }}-2.49.1
 
       - name: Restore Intel compilation cache
         id: restore-intel-cache
@@ -551,7 +547,7 @@ jobs:
               print('IPA SHA-256:', hashlib.file_digest(f, 'sha256').hexdigest())
           PYIPA
 
-      - name: Validate and upload iOS build to TestFlight
+      - name: Upload iOS build to TestFlight
         env:
           APPLE_ID_EMAIL: ${{ secrets.APPLE_ID_EMAIL }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
@@ -559,12 +555,8 @@ jobs:
           set -euo pipefail
           set +x
 
-          xcrun altool --validate-app \
-            --type ios \
-            -f "$IPA_PATH" \
-            -u "$APPLE_ID_EMAIL" \
-            -p "$APPLE_APP_SPECIFIC_PASSWORD" 2>&1 | tee build/diagnostics/altool-validation.log
-
+          # The signed archive and IPA identity have already been checked.
+          # App Store Connect validates the upload; avoid a separate network validation pass.
           xcrun altool --upload-app \
             --type ios \
             -f "$IPA_PATH" \
