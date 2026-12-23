@@ -16,11 +16,13 @@ extension AgencyIdentityServing {
 
 struct AgencyIdentityTransport: AgencyIdentityServing {
     enum Route: String, Sendable {
-        case login = "/api/package/client/account/login"
-        case registerStart = "/api/package/client/account/register/email/start"
-        case registerConfirm = "/api/package/client/account/register/email/confirm"
+        case login = "/api/business/v1/auth/login"
+        case registerStart = "/api/business/v1/auth/register/start"
+        case registerConfirm = "/api/business/v1/auth/register/confirm"
+        case recoveryStart = "/api/business/v1/auth/recovery/start"
+        case recoveryConfirm = "/api/business/v1/auth/recovery/confirm"
         case access = "/api/business/v1/access"
-        case logout = "/api/package/client/account/logout"
+        case logout = "/api/business/v1/auth/logout"
     }
     enum Failure: LocalizedError {
         case unavailable, invalid, denied, locked, limited, conflict, login, unconfirmed, primary, emailAlreadyConnected
@@ -29,7 +31,7 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
             case .unavailable: return "Сервис временно недоступен. Повторите позже."
             case .invalid: return "Проверьте данные или код из письма."
             case .denied: return "Не удалось подтвердить доступ. Проверьте почту и пароль."
-            case .primary: return "Business требует подтверждённое основное устройство. Не меняйте устройство без действующей процедуры восстановления."
+            case .primary: return "Не удалось подтвердить устройство. Восстановите доступ по электронной почте."
             case .locked: return "Аккаунт временно заблокирован. Повторите позже."
             case .limited: return "Слишком много попыток. Дождитесь окончания ограничения."
             case .emailAlreadyConnected: return "Эта почта уже зарегистрирована. Войдите в свой аккаунт."
@@ -67,6 +69,7 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
     }
     struct LoginPayload: Encodable, Sendable { let identifier, password: String; let device: Device }
     struct RegistrationStart: Encodable, Sendable { let email, locale: String }
+    struct RecoveryConfirm: Encodable, Sendable { let challengeID, code, newPassword: String }
     struct RegistrationConfirm: Encodable, Sendable {
         let challengeID, code, firstName, lastName, password: String
         let device: Device

@@ -29,7 +29,7 @@ final class AgencyIdentityNativeTests: XCTestCase {
         let policy = KeplerEndpointPolicy(data: config)
         let request = try AgencyIdentityTransport.request(.login, body: Data("{}".utf8), credentials: nil,
                                                           policy: policy, enabled: true)
-        XCTAssertEqual(request.url?.path, "/api/package/client/account/login")
+        XCTAssertEqual(request.url?.path, "/api/business/v1/auth/login")
         XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
         XCTAssertNil(request.value(forHTTPHeaderField: "X-Iumrah-Business-Session"))
         XCTAssertFalse(request.httpShouldHandleCookies)

@@ -14,6 +14,7 @@ struct AgencyEntryView: View {
     @StateObject private var identity = AgencyIdentityStore()
     @StateObject private var emptyStaffDraft = OperatorSetupStore(owner: "")
     @State private var registration = false
+    @State private var recovery = false
     @State private var email = ""
     @State private var password = ""
     @State private var repeatPassword = ""
@@ -79,8 +80,9 @@ struct AgencyEntryView: View {
         }
         .onChange(of: auth.state) { _, next in if !rootPresentation && next != .signedOut { finish() } }
         .onChange(of: identity.registrationCompleted) { _, completed in if completed { registration = false; clearSecrets() } }
+        .onChange(of: identity.recoveryCompleted) { _, completed in if completed { recovery = false; clearSecrets() } }
         .onChange(of: identity.personalSession?.id) { _, _ in
-            clearSecrets(); registration = false; companyChoice = nil; focused = nil
+            clearSecrets(); registration = false; recovery = false; companyChoice = nil; focused = nil
         }
         .onChange(of: identity.session?.client.sessionID) { _, _ in clearSecrets(); registration = false }
         .task(id: identity.challenge?.challengeID) {
@@ -111,12 +113,15 @@ struct AgencyEntryView: View {
                     BusinessOrbit(diameter: 184.8, pinnedSymbol: "building.2", isActive: !identity.busy)
                         .frame(maxWidth: .infinity).accessibilityHidden(true)
                 }
-                Text(registration ? "Создайте аккаунт" : "Войдите в Business")
+                if AgencyIdentityPolicy.isPersonalIdentityEnabled {
+                    modePicker
+                }
+                Text(recovery ? "Восстановите пароль" : (registration ? "Создайте аккаунт" : "Войдите в Business"))
                     .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("business.public.entry.title")
                 if AgencyIdentityPolicy.isPersonalIdentityEnabled {
-                    Text(registration ? "Зарегистрируйтесь с вашей электронной почтой." :
-                            "Войдите с электронной почтой и паролем.")
+                    Text(recovery ? "Получите код на почту и установите новый пароль." : (registration ? "Зарегистрируйтесь с вашей электронной почтой." :
+                            "Войдите с электронной почтой и паролем."))
                         .foregroundStyle(BusinessDesign.muted)
                     credentialsCard
                 } else {
@@ -202,6 +207,24 @@ struct AgencyEntryView: View {
         identity.authorizeCompany()
     }
 
+    private var modePicker: some View {
+        // System segmented control adapts to Liquid Glass on the current OS.
+        // A single email State lives outside both modes, including recovery.
+        Picker("Авторизация", selection: Binding(
+            get: { registration }, set: { next in
+                guard !identity.busy else { return }
+                identity.resetRegistration()
+                clearSecrets(); recovery = false; registration = next; focused = nil
+            })) {
+            Text("Вход").tag(false)
+            Text("Регистрация").tag(true)
+        }
+        .pickerStyle(.segmented)
+        .controlSize(.large)
+        .accessibilityIdentifier("business.public.entry.mode")
+        .disabled(identity.busy)
+    }
+
     private var credentialsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Электронная почта").font(.subheadline.weight(.semibold))
@@ -210,21 +233,25 @@ struct AgencyEntryView: View {
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .businessInputSurface().focused($focused, equals: .email).disabled(identity.challenge != nil)
                 .accessibilityLabel("Электронная почта").accessibilityIdentifier("business.public.entry.email")
-            if registration && identity.challenge != nil {
+            if (registration || recovery) && identity.challenge != nil {
                 Text("Код из письма").font(.subheadline.weight(.semibold))
                 TextField("6 цифр", text: $code).keyboardType(.numberPad).textContentType(.oneTimeCode)
                     .businessInputSurface().focused($focused, equals: .code)
                     .onChange(of: code) { _, value in code = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6)) }
+                if registration {
                 TextField("Имя", text: $first).textContentType(.givenName).businessInputSurface().focused($focused, equals: .first)
                 TextField("Фамилия", text: $last).textContentType(.familyName).businessInputSurface().focused($focused, equals: .last)
+                } else {
+                    Text("Если к этой почте привязан аккаунт Business, код будет отправлен.").font(.footnote).foregroundStyle(BusinessDesign.muted)
+                }
             }
-            if !registration || identity.challenge != nil {
-                Text("Пароль").font(.subheadline.weight(.semibold))
-                SecureField(registration ? "От 8 до 128 символов" : "Введите пароль", text: $password)
-                    .textContentType(registration ? .newPassword : .password)
+            if (!registration && !recovery) || identity.challenge != nil {
+                Text(recovery ? "Новый пароль" : "Пароль").font(.subheadline.weight(.semibold))
+                SecureField((registration || recovery) ? "От 8 до 128 символов" : "Введите пароль", text: $password)
+                    .textContentType((registration || recovery) ? .newPassword : .password)
                     .businessInputSurface().focused($focused, equals: .password)
                     .accessibilityIdentifier("business.public.entry.password")
-                if registration {
+                if registration || recovery {
                     SecureField("Повторите пароль", text: $repeatPassword).textContentType(.newPassword)
                         .businessInputSurface().focused($focused, equals: .confirmation)
                 }
@@ -239,30 +266,32 @@ struct AgencyEntryView: View {
             Button(action: submit) { Text(actionTitle) }
                 .buttonStyle(BusinessActionStyle()).disabled(!canSubmit)
                 .accessibilityIdentifier("business.public.entry.submit")
-            if registration, identity.challenge != nil {
+            if (registration || recovery), identity.challenge != nil {
                 Button("Изменить почту или запросить новый код") {
                     identity.resetRegistration(); clearSecrets()
                 }.buttonStyle(BusinessActionStyle(primary: false))
             }
-            BusinessInlineDivider()
-            Button(registration ? "Уже есть аккаунт? Войти" : "Создать личный аккаунт") {
-                identity.resetRegistration(); clearSecrets(); registration.toggle()
-            }.font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
-                .accessibilityIdentifier("business.public.entry.toggleRegistration")
+            if !registration {
+                Button(recovery ? "Вернуться ко входу" : "Забыли пароль?") {
+                    identity.resetRegistration(); clearSecrets(); recovery.toggle(); focused = nil
+                }
+                .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityIdentifier("business.public.entry.recovery")
+            }
         }
         .disabled(identity.busy).padding(BusinessDesign.Size.controlInset).businessCard()
     }
     private var normalizedEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var actionTitle: String {
+        if recovery { return identity.challenge == nil ? "Получить код" : "Изменить пароль и войти" }
         if !registration { return "Войти" }
         return identity.challenge == nil ? "Получить код" : "Создать аккаунт"
     }
     private var canSubmit: Bool {
         guard !identity.busy, AgencyIdentityPolicy.validEmail(normalizedEmail) else { return false }
-        if !registration { return AgencyIdentityPolicy.validPassword(password) }
+        if !registration && !recovery { return AgencyIdentityPolicy.validPassword(password) }
         if identity.challenge == nil { return true }
-        return !expired && AgencyIdentityPolicy.validCode(code) && AgencyIdentityPolicy.validName(first) &&
-            AgencyIdentityPolicy.validName(last) && AgencyIdentityPolicy.validPassword(password) && password == repeatPassword
+        return !expired && AgencyIdentityPolicy.validCode(code) && (!registration || (AgencyIdentityPolicy.validName(first) && AgencyIdentityPolicy.validName(last))) && AgencyIdentityPolicy.validPassword(password) && password == repeatPassword
     }
     private func submit() {
         guard canSubmit, AgencyIdentityPolicy.isPersonalIdentityEnabled else { return }
@@ -270,7 +299,10 @@ struct AgencyEntryView: View {
         let secret = password
         let oneTimeCode = code
         clearSecrets()
-        if !registration { identity.login(email: normalizedEmail, password: secret) }
+        if recovery {
+            if identity.challenge == nil { identity.startRecovery(email: normalizedEmail) }
+            else { identity.confirmRecovery(email: normalizedEmail, code: oneTimeCode, password: secret) }
+        } else if !registration { identity.login(email: normalizedEmail, password: secret) }
         else if identity.challenge == nil { identity.startRegistration(email: normalizedEmail) }
         else { identity.confirmRegistration(email: normalizedEmail, code: oneTimeCode, first: first, last: last, password: secret) }
     }

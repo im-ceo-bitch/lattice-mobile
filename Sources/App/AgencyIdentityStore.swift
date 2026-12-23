@@ -52,6 +52,7 @@ import OSLog
     @Published private(set) var busy = false
     @Published private(set) var error: String?
     @Published private(set) var registrationCompleted = false
+    @Published private(set) var recoveryCompleted = false
     private let transport: any AgencyIdentityServing
     private let enabled: Bool
     let companyAccessAvailable: Bool
@@ -81,7 +82,7 @@ import OSLog
     private var job: Task<Void, Never>?
     private var expiryJob: Task<Void, Never>?
     private var challengeEmail: String?
-    private enum Operation: Equatable { case login, registerStart, registerConfirm, companyAccess }
+    private enum Operation: Equatable { case login, registerStart, registerConfirm, recoveryStart, recoveryConfirm, companyAccess }
     private var activeOperation: Operation?
 
     func login(email: String, password: String) {
@@ -127,6 +128,41 @@ import OSLog
                AgencyIdentityPolicy.matchesEmail(result.account.email, expected: email) {
                 self.challenge = nil; self.challengeEmail = nil; self.registrationCompleted = true
             }
+            try await self.establish(result, device: device, expectedEmail: email, key: key)
+        }
+    }
+
+    func startRecovery(email: String) {
+        guard AgencyIdentityPolicy.validEmail(email), challenge == nil else { return }
+        run(.recoveryStart) { key in
+            let result: AgencyIdentityTransport.Challenge = try await self.transport.send(.recoveryStart,
+                payload: AgencyIdentityTransport.RegistrationStart(email: email, locale: Locale.current.identifier))
+            guard self.generation == key, !Task.isCancelled else { return }
+            guard result.ok, AgencyIdentityPolicy.validIdentityID(result.challengeID),
+                  let expiry = AgencyIdentityPolicy.serverDate(result.expiresAt), expiry > Date(),
+                  expiry <= Date().addingTimeInterval(615) else { throw AgencyIdentityTransport.Failure.unconfirmed }
+            self.challengeEmail = email
+            self.challenge = result
+        }
+    }
+
+    func confirmRecovery(email: String, code: String, password: String) {
+        guard !busy, personalSession == nil, let challenge, challengeEmail == email,
+              AgencyIdentityPolicy.validCode(code), AgencyIdentityPolicy.validPassword(password) else { return }
+        guard let expiry = AgencyIdentityPolicy.serverDate(challenge.expiresAt), expiry > Date() else {
+            self.challenge = nil; challengeEmail = nil
+            error = "Код истёк. Запросите новый."
+            return
+        }
+        run(.recoveryConfirm) { key in
+            let device = try self.deviceProvider()
+            let receipt: AgencyIdentityTransport.Receipt = try await self.transport.send(.recoveryConfirm,
+                payload: AgencyIdentityTransport.RecoveryConfirm(challengeID: challenge.challengeID, code: code, newPassword: password))
+            guard self.generation == key, !Task.isCancelled else { return }
+            guard receipt.ok else { throw AgencyIdentityTransport.Failure.unconfirmed }
+            self.challenge = nil; self.challengeEmail = nil; self.recoveryCompleted = true
+            let result: AgencyIdentityTransport.LoginReply = try await self.transport.send(.login,
+                payload: AgencyIdentityTransport.LoginPayload(identifier: email, password: password, device: device))
             try await self.establish(result, device: device, expectedEmail: email, key: key)
         }
     }
@@ -240,20 +276,20 @@ import OSLog
                 let message = (error as? AgencyIdentityTransport.Failure)?.localizedDescription
                     ?? "Не удалось подтвердить результат. Проверьте соединение."
                 diagnostics.notice("Personal identity request failed")
-                self.error = self.registrationCompleted && self.personalSession == nil ? "Аккаунт создан. " + message : message
+                self.error = self.recoveryCompleted && self.personalSession == nil ? "Пароль изменён. Войдите с новым паролем. " + message : (self.registrationCompleted && self.personalSession == nil ? "Аккаунт создан. " + message : message)
             }
         }
     }
 
     func resetRegistration() {
         guard !busy else { return }
-        challenge = nil; challengeEmail = nil; error = nil; registrationCompleted = false
+        challenge = nil; challengeEmail = nil; error = nil; registrationCompleted = false; recoveryCompleted = false
     }
 
     /// Don't let a password-bearing task open a workspace while the app is in the
     /// background. Keeping a registration-start challenge permits checking Mail.
     func suspendInteractiveAuthentication() {
-        guard session == nil, let activeOperation, activeOperation != .registerStart else { return }
+        guard session == nil, let activeOperation, activeOperation != .registerStart, activeOperation != .recoveryStart else { return }
         generation = UUID()
         job?.cancel(); job = nil
         self.activeOperation = nil
@@ -262,6 +298,9 @@ import OSLog
         if activeOperation == .registerConfirm {
             challenge = nil; challengeEmail = nil
             error = "Результат регистрации не подтверждён. Попробуйте войти с созданным паролем или запросите новый код."
+        } else if activeOperation == .recoveryConfirm {
+            challenge = nil; challengeEmail = nil
+            error = "Восстановление прервано. Попробуйте новый пароль или запросите новый код."
         } else {
             error = "Вход прерван. Повторите попытку."
         }
@@ -286,7 +325,7 @@ import OSLog
         let credentials = personalCredential
         personalCredential = nil
         if personalSession != nil { diagnostics.notice("Personal session closed") }
-        personalSession = nil; challenge = nil; challengeEmail = nil; busy = false; error = notice; registrationCompleted = false
+        personalSession = nil; challenge = nil; challengeEmail = nil; busy = false; error = notice; registrationCompleted = false; recoveryCompleted = false
         if let credentials {
             let key = generation
             let transport = transport

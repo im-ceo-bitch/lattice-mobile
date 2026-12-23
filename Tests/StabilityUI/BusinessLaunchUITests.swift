@@ -10,7 +10,7 @@ final class BusinessLaunchUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, file: file, line: line)
         XCTAssertTrue(app.textFields["business.public.entry.email"].exists, file: file, line: line)
         XCTAssertTrue(app.secureTextFields["business.public.entry.password"].exists, file: file, line: line)
-        XCTAssertTrue(app.buttons["business.public.entry.toggleRegistration"].exists, file: file, line: line)
+        XCTAssertTrue(app.segmentedControls["business.public.entry.mode"].buttons["Регистрация"].exists, file: file, line: line)
         XCTAssertFalse(app.staticTexts["Подключение готовится"].exists, file: file, line: line)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "helloiumrah")).firstMatch.exists, file: file, line: line)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "superadmin")).firstMatch.exists, file: file, line: line)
@@ -33,11 +33,13 @@ final class BusinessLaunchUITests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         assertPublicEntry(app)
-        let button = app.buttons["business.public.entry.toggleRegistration"]
+        let email = app.textFields["business.public.entry.email"]
+        email.tap(); email.typeText("test@example.com")
+        let button = app.segmentedControls["business.public.entry.mode"].buttons["Регистрация"]
         if !button.isHittable { app.swipeUp() }
         button.tap()
         XCTAssertEqual(app.staticTexts["business.public.entry.title"].label, "Создайте аккаунт")
-        XCTAssertTrue(app.textFields["business.public.entry.email"].exists)
+        XCTAssertEqual(app.textFields["business.public.entry.email"].value as? String, "test@example.com")
         XCTAssertFalse(app.buttons["business.public.company.create"].exists)
         XCTAssertFalse(app.buttons["business.public.company.join"].exists)
         XCTAssertFalse(app.secureTextFields["business.public.entry.password"].exists)

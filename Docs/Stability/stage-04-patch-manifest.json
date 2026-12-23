@@ -6,7 +6,7 @@
     3,
     4
   ],
-  "file_count": 56,
+  "file_count": 58,
   "files": {
     "ClientConfigurator/Sources/Services/AirportMapDiscoveryStore.swift": {
       "sha256": "f770d1a3479af885c299722f78cd458d820572cb4ecd098e8acf61f01bf759dd",
@@ -20,6 +20,18 @@
       "accepted_preimages": [
         null,
         "4008956f204a9571cf48c3c59c0b72a2fddbfdd39530a5dc8911f2305fc84bf1"
+      ]
+    },
+    "Docs/IdentityOrganization/backend-contract.json": {
+      "sha256": "bc057e8f6619b2d7e0f97e39f71dd8c118b1324359607ce94300b5a57ebe381d",
+      "accepted_preimages": [
+        "1cf9d8640de8394ac1b964006e966c9885b25fd58523858d6b712530d7404159"
+      ]
+    },
+    "Docs/Stability/BUSINESS-AUTH-ISOLATION-RU.md": {
+      "sha256": "26d4af7fa100e6141fbd3912f94c9d9bc9003e85ed8592d32ae93d9e337e8909",
+      "accepted_preimages": [
+        null
       ]
     },
     "Docs/Stability/STAGE-01-RU.md": {
@@ -81,18 +93,21 @@
     "Docs/Stability/stage-04-company-onboarding.md": {
       "sha256": "d2836d20db3b94d220623106b345dbde373f233b3348a91ea954205b96d99cf7",
       "accepted_preimages": [
-        null
+        null,
+        "d2836d20db3b94d220623106b345dbde373f233b3348a91ea954205b96d99cf7"
       ]
     },
     "Resources/EndpointConfig.json": {
       "sha256": "6908ec8481afd2d44d4d9ade0762d75724617c12d42323baa50e593865f58742",
       "accepted_preimages": [
-        "4cd5e65e64bf518912040e84c23a4d839a58e2a5b1598eb0e82883124b5ddac3"
+        "4cd5e65e64bf518912040e84c23a4d839a58e2a5b1598eb0e82883124b5ddac3",
+        "6908ec8481afd2d44d4d9ade0762d75724617c12d42323baa50e593865f58742"
       ]
     },
     "Sources/App/AgencyIdentityStore.swift": {
-      "sha256": "07d24b597e36df884b1b64feca6edff0ddfe98b9ca7fc5d9008d05fcb0062505",
+      "sha256": "82426b0c4a3b3bb7c752ddb04c44de3c7e12ed7d6899f132ffd10ff226b470db",
       "accepted_preimages": [
+        "07d24b597e36df884b1b64feca6edff0ddfe98b9ca7fc5d9008d05fcb0062505",
         "2c638f889506a494ad0785eeaf5979d5c8f709155452c07429b659f324e43723",
         "4e85d0b91459d8df08180a5cf8b3d2ff424d3bdad7e951b0ef2fb0f1fa029f65",
         "6b7611c4729f94c312b2dc36d5606193bace30cf17c921ee33462a7514f7468e",
@@ -126,6 +141,7 @@
         "0b3eb0fed816e674400ccba6298dcdc3e2487d9305b25135c8447b760709fbfd",
         "3afb6c116a3c68b3b8207eadb37de86052f62608fa1795817b47706f84a75dec",
         "5e9b2228d667f6ab8fc5ee8c438f5b57ce950fa205bddbe49c9740c69f37e448",
+        "7925e2d34a4c7eedccd59cadc7887246409f96801c151bc252dbb3edc25f3521",
         "9a485a09759a1b8d5410daeffbb9a732ff6a21cd607c1db975f982e19ccb6f93"
       ]
     },
@@ -165,7 +181,7 @@
       ]
     },
     "Sources/Networking/AgencyIdentityTransport.swift": {
-      "sha256": "c1b755974116221767bbf58f0d0a12f4b475aa3ab83f1aacc21e9550ab67b9c6",
+      "sha256": "7f78f5d599d6a6fb368939ffedd6d69a57779762f015403c644d9905d27e2f3c",
       "accepted_preimages": [
         "4318b2895d0ec71dd4b685137e105b7ae88cde18369fa51280624eedd1fd6c9f",
         "c1b755974116221767bbf58f0d0a12f4b475aa3ab83f1aacc21e9550ab67b9c6",
@@ -179,18 +195,20 @@
         "0b60409b887d8c078ca682c005557f0d5950b667b8a9889b018f27453487f3e5",
         "2879aac0561b8ce45de79349a0d63a2b09124a9df48e21e2424bb525d252ffe6",
         "30a542f7bf2bdc30631942c5cb655c236372f943e4b16ecbe8552136885cb204",
+        "56c2066358c5825f1c1479f89b09236532b3b1a0fb4215eb6b9462e4a40fea69",
         "65c19195485748e32c2baafe1878fb8fd6ed3b3d5852ffb84a6341b22b7a1f29"
       ]
     },
     "Sources/Views/AgencyEntryView.swift": {
-      "sha256": "ab5312059b2cb62d7cd84bba074d1802c4f1640f6116e0af1cb95293456cf79d",
+      "sha256": "aa801654a236816cc73bcd1e408c1fee6510f540cac56186f7d94219d9e67b91",
       "accepted_preimages": [
         "097d956d97696de64b91c60e50ed19c9e287852f39839f7eacc50d5d007dc7fd",
         "3f2d354109d38c3a1569309f5dd23b17f10b269a7b81dd30af42a224edc7857c",
         "5d09549cac0ef2e1e8a3bedce093af579d1085c66a41dd7d1de3b7f598d063c7",
         "80b484797495a2f8117ef9953899ee5c7c9d712d7a7da58afd587915bb0c0eef",
         "8bb59f5d68b370ed25069656ff97620ea5070858ca441efb555f9ff2705a568e",
-        "a832cacff3084a7e91bb394817e5b3ed5d3c6208d60bd4318a40244f15c7986d"
+        "a832cacff3084a7e91bb394817e5b3ed5d3c6208d60bd4318a40244f15c7986d",
+        "ab5312059b2cb62d7cd84bba074d1802c4f1640f6116e0af1cb95293456cf79d"
       ]
     },
     "Sources/Views/AgencyLogisticsView.swift": {
@@ -248,6 +266,7 @@
         "434de227655566707b662c63ada601bd55ba249c4184daf7e6e3ba8bb8b842e7",
         "6b65ac431a35773f31b22e9137217def7f7b2caa22ab5ccb433cb1bdce992ed0",
         "6cb2cebef00269aaa69da04be3a891da3562d6bcd9d78dcbd235a8b8a144a791",
+        "760f9ce967658e0c26d51b9795c029ec6818525a1fd1f4282cb9bbbe36597dff",
         "b21ec39f6e0a0f75b342b101fd66303c8d9ac7c01a3dcaf9c8bc8e8fd3116b04",
         "bd45243a7c5af7cc149bc0fe7811230b559d32757251ba3e02c613228e04592d"
       ]
@@ -263,48 +282,56 @@
     "Tests/Architecture/test_agency_connect_07.py": {
       "sha256": "41e6686c6c21fb14aec603c7730240c11d31183a8ea1d971d16885463c01e176",
       "accepted_preimages": [
+        "41e6686c6c21fb14aec603c7730240c11d31183a8ea1d971d16885463c01e176",
         "69c369c1b412adf22c3ed0f71c91ce46f0995e8d9937a58669b60c5368f166ba"
       ]
     },
     "Tests/Architecture/test_agency_group_05.py": {
       "sha256": "495b88a472d71a9354c71341bb9361b7882bc872478eda55b12c181327769cec",
       "accepted_preimages": [
+        "495b88a472d71a9354c71341bb9361b7882bc872478eda55b12c181327769cec",
         "68154cd8ec35eb55fffa386417ec4cbd6cd7d6a6c4f7f8b633d86cb8275e58a8"
       ]
     },
     "Tests/Architecture/test_agency_logistics_06.py": {
       "sha256": "b222262823f2627988224deb335cc3e29bd72b02d5883ab9a3e4b68db07604b0",
       "accepted_preimages": [
+        "b222262823f2627988224deb335cc3e29bd72b02d5883ab9a3e4b68db07604b0",
         "c103924ed13c03c744d84f31f28c0d0060ecfb9bfd118fd3a848446e8455bba6"
       ]
     },
     "Tests/Architecture/test_agency_management_08.py": {
       "sha256": "eb0fa3b0da16b9d2d13fe26adca77176642c4efbe8981c5d030f78b124d5e454",
       "accepted_preimages": [
-        "93272d5ba1adda1ba125527cbf40f420a38531da87677e31b8dd8c0f3ee13e87"
+        "93272d5ba1adda1ba125527cbf40f420a38531da87677e31b8dd8c0f3ee13e87",
+        "eb0fa3b0da16b9d2d13fe26adca77176642c4efbe8981c5d030f78b124d5e454"
       ]
     },
     "Tests/Architecture/test_agency_planning_03.py": {
       "sha256": "b60e02aae3d4e7e5aa0797430486dce59e8ee952584e1a190ce0fd4e6f3d5c0e",
       "accepted_preimages": [
-        "4ec70247f75a44193394937490d2ffc49ed8a38b2184d1b31a5b58854251f329"
+        "4ec70247f75a44193394937490d2ffc49ed8a38b2184d1b31a5b58854251f329",
+        "b60e02aae3d4e7e5aa0797430486dce59e8ee952584e1a190ce0fd4e6f3d5c0e"
       ]
     },
     "Tests/Architecture/test_agency_sales_04.py": {
       "sha256": "403cf6a6ca340c54086907497879d819899f9b7ba13a416943ba4be771f50eda",
       "accepted_preimages": [
+        "403cf6a6ca340c54086907497879d819899f9b7ba13a416943ba4be771f50eda",
         "cffbb3bceb9e1893851ca9e806263e53422118faaf7a8f187ec152e99971c34d"
       ]
     },
     "Tests/Architecture/test_company_onboarding_stage_04.py": {
       "sha256": "b955bb33322f1b6762370a38b2f365efb7142a50c72d763fba66bd6958b30356",
       "accepted_preimages": [
-        null
+        null,
+        "b955bb33322f1b6762370a38b2f365efb7142a50c72d763fba66bd6958b30356"
       ]
     },
     "Tests/Architecture/test_identity_organization_02.py": {
       "sha256": "6e3840d4b1f3699690a77c41fbf1e43d29a4f3e75763a8f7f41233e79269a9d2",
       "accepted_preimages": [
+        "6e3840d4b1f3699690a77c41fbf1e43d29a4f3e75763a8f7f41233e79269a9d2",
         "b2ffdcf3f110c9de2699b540753ade918c3dd99ebcfd5e3bdc7fccafe501c194",
         "b5d2365733639ba3a73a4b908a30c06e1d457f78dc48e89737600e361f0e56a5",
         "c744e1e32928b2ac21685d16ad8cda17c8dbb908da725a5175efb11a4eb39d46",
@@ -322,13 +349,15 @@
       "sha256": "690ab670f52a9c54283e9f688250e634257e005d96a844037dc6c09903278239",
       "accepted_preimages": [
         null,
-        "385b5c33d3c3b45a9c4d248e18659d1e491080b2ed285a555c744a29b2d84a51"
+        "385b5c33d3c3b45a9c4d248e18659d1e491080b2ed285a555c744a29b2d84a51",
+        "690ab670f52a9c54283e9f688250e634257e005d96a844037dc6c09903278239"
       ]
     },
     "Tests/Architecture/test_stability_stage_01.py": {
       "sha256": "1832ec73485a2db981d5b4de1f750ea0f30b689c5d69a9fdcb230e273f170dc5",
       "accepted_preimages": [
         null,
+        "1832ec73485a2db981d5b4de1f750ea0f30b689c5d69a9fdcb230e273f170dc5",
         "7da33bd5b96f2e8c1458652a2268b0b753abe51a8ebfa540a0c3123e13ab47f5"
       ]
     },
@@ -336,6 +365,7 @@
       "sha256": "b61c15a3f173417753a2f8da45ab99a93e8af8e2ec686de3061e76bda906fe1c",
       "accepted_preimages": [
         null,
+        "b61c15a3f173417753a2f8da45ab99a93e8af8e2ec686de3061e76bda906fe1c",
         "bec0cba5e3f2f818b7e95bc0b064c65f9c705789431739d9aab387c2ef287dfb",
         "f710922d052b89e67df28018628f836481d0e8baa857a90e80b261640d381973"
       ]
@@ -348,15 +378,16 @@
       ]
     },
     "Tests/StabilityHosted/AgencyIdentityLifecycleTests.swift": {
-      "sha256": "8626308b317e18ccccae830369f43dd72ef063b8dd81e7bb201e6e3d3acb6886",
+      "sha256": "70525d6d213d5ffd6dddac617b9e60a05bba599adf9b4fae8b7fd85602e094a7",
       "accepted_preimages": [
         null,
         "2f3be7c579bb7cb9da67be6afd8db5c38533edf3b45be1b00167dbea338aa74d",
+        "8626308b317e18ccccae830369f43dd72ef063b8dd81e7bb201e6e3d3acb6886",
         "d4bc4d73929818f407ae088e982c994cece8cb9e79d651fcd7b86a16e79d6be6"
       ]
     },
     "Tests/StabilityUI/BusinessLaunchUITests.swift": {
-      "sha256": "0c8c2ff199755ab6193b6de670c68ecf5259776b029af2bb0237c0f27c0d054f",
+      "sha256": "79453cf2a5f83ea3fe90f5119702e59e2304a2bbe9f2630b03ad893a756bbf57",
       "accepted_preimages": [
         null,
         "0c8c2ff199755ab6193b6de670c68ecf5259776b029af2bb0237c0f27c0d054f",
@@ -364,7 +395,7 @@
       ]
     },
     "Tests/TechnicalFoundationNative/AgencyIdentityNativeTests.swift": {
-      "sha256": "cb5379e0c35a22a47e789ff22ac2ee8f3a3ad7e90b2482f3aca15b63632e2249",
+      "sha256": "b4e488765489d21f9809bf69b5f6d13704ad877fa0e2ca5587be33accec2d8ac",
       "accepted_preimages": [
         "bf864c54f2d43456772c772aa81c37594bf889f6534a21c03b4989e81f6c90ae",
         "cb5379e0c35a22a47e789ff22ac2ee8f3a3ad7e90b2482f3aca15b63632e2249",
@@ -406,6 +437,7 @@
         null,
         "20056b067b5cb7b389a59ad34558cd841c31f999f0ef10a3a72bc8c741908de1",
         "5e0e8bcb97c28bd447daff2cbfad6733b18bad70bf3cafb76bb812d44258a8f1",
+        "b4ca37136c47dc668262e5951029cb0042abfedc16b11975821c3ce19f9f59b9",
         "ff35205d334b733343a872b391786cdfc28925c7c91a9895bada2c35beb57690"
       ]
     }
@@ -421,5 +453,10 @@
   "company_api_production_accepted": false,
   "company_api_implemented": true,
   "backend_deployed": false,
-  "backend_contract_tests_passed": true
+  "backend_contract_tests_passed": true,
+  "auth_realm": "business-v1",
+  "password_recovery": true,
+  "static_architecture_tests": 204,
+  "skipped_architecture_tests": 18,
+  "apple_compiled": false
 }

@@ -17,11 +17,13 @@
     "KEPLER_BUSINESS_FIXTURE_MODE": "local-fixtures-v1"
   },
   "identity_routes": [
-    "/api/package/client/account/login",
-    "/api/package/client/account/register/email/start",
-    "/api/package/client/account/register/email/confirm",
+    "/api/business/v1/auth/login",
+    "/api/business/v1/auth/register/start",
+    "/api/business/v1/auth/register/confirm",
+    "/api/business/v1/auth/recovery/start",
+    "/api/business/v1/auth/recovery/confirm",
     "/api/business/v1/access",
-    "/api/package/client/account/logout"
+    "/api/business/v1/auth/logout"
   ],
   "roles": [
     "owner",
@@ -29,7 +31,7 @@
     "operator",
     "viewer"
   ],
-  "scope": "Personal credentials, verified email, primary device and password step-up. Not independent MFA. No production migration, DNS, live delivery or commercial permission.",
+  "scope": "Independent Business D1 identity, verified email, password recovery and tenant membership. Client auth remains separate. Production acceptance pending.",
   "organization_routes": {
     "list_create": "/api/business/v1/organizations",
     "update": "/api/business/v1/organizations/{org}",

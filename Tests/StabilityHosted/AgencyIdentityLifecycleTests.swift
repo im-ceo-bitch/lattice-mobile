@@ -34,11 +34,17 @@ private actor IdentityFixture: AgencyIdentityServing {
                      "email": mode == .wrongAccount ? "other@example.com" : "test@example.com"],
                     "session": ["token": bearer, "expiresAt": mode == .expired
                                 ? date.string(from: Date().addingTimeInterval(-1)) : deadline]]
-        case .registerStart:
+        case .registerStart, .recoveryStart:
             guard credentials == nil, values["email"] as? String == "test@example.com" else {
                 throw AgencyIdentityTransport.Failure.invalid
             }
             json = ["ok": true, "challengeID": "challenge-1", "expiresAt": deadline]
+        case .recoveryConfirm:
+            guard credentials == nil, values["challengeID"] as? String == "challenge-1",
+                  values["code"] as? String == "123456", values["newPassword"] as? String == "TestPassword123" else {
+                throw AgencyIdentityTransport.Failure.invalid
+            }
+            json = ["ok": true]
         case .access:
             guard credentials?.bearer == bearer, values.isEmpty else {
                 throw AgencyIdentityTransport.Failure.invalid
@@ -79,6 +85,20 @@ final class AgencyIdentityLifecycleTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(20))
         }
         XCTFail("Token was not revoked")
+    }
+
+    @MainActor func testRecoveryVerifiesCodeThenSignsIn() async {
+        let fixture = IdentityFixture()
+        let identity = store(fixture)
+        identity.startRecovery(email: "test@example.com")
+        await until { !identity.busy }
+        XCTAssertNotNil(identity.challenge)
+        identity.confirmRecovery(email: "test@example.com", code: "123456", password: "TestPassword123")
+        await until { !identity.busy }
+        XCTAssertNotNil(identity.personalSession)
+        XCTAssertNil(identity.challenge)
+        let calls = await fixture.calls()
+        XCTAssertEqual(calls, [.recoveryStart, .recoveryConfirm, .login])
     }
 
     @MainActor func testLoginUsesServerIdentityThenRevokesLease() async throws {
