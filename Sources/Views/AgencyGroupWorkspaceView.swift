@@ -30,6 +30,8 @@ struct AgencyGroupWorkspaceView: View {
     @State private var allRemotePages = false
     @State private var allLocalPages = false
     @State private var confirmExit = false
+    @State private var retryingRead = false
+    @State private var replaying = false
     @State private var importNotice: String?
     @State private var review: Review?
     private struct Review {
@@ -81,7 +83,8 @@ struct AgencyGroupWorkspaceView: View {
                     }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .refreshable { if active { clearSelection(); await store.refresh() } }
+                .scrollBounceBehavior(.always)
+                .refreshable { if active && !store.busy && !importer { clearSelection(); await store.refresh() } }
             }
             .background(BusinessDesign.background)
             .navigationTitle("Группа").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
@@ -165,7 +168,7 @@ struct AgencyGroupWorkspaceView: View {
             Label("Тестовый контур Kepler", systemImage: "shield.lefthalf.filled").font(.subheadline.weight(.semibold))
             Text("Только синтетические участники и файлы. Реальные паспорта и билеты не загружайте.")
                 .font(.footnote).foregroundStyle(BusinessDesign.muted)
-            if store.busy { ProgressView("Связь с Kepler…") }
+            if store.busy && !retryingRead && !replaying && store.state == nil { Text("Получаем данные…").font(.footnote).foregroundStyle(BusinessDesign.muted) }
             if let s = store.state {
                 Text("Версия " + String(s.revision) + " · " + AgencySalesPresentation.moment(s.asOf))
                     .font(.caption.monospacedDigit()).foregroundStyle(BusinessDesign.muted)
@@ -181,18 +184,24 @@ struct AgencyGroupWorkspaceView: View {
                 if let key = store.requestReference {
                     Text("Ключ операции: " + key).font(.caption.monospaced()).textSelection(.enabled)
                 }
-                if store.mayReplay {
-                    Button("Повторить исходный запрос") { Task { await store.replay() } }
-                        .buttonStyle(BusinessActionStyle(primary: false))
+                if store.mayReplay || replaying {
+                    Button("Повторить исходный запрос") {
+                        replaying = true
+                        Task { defer { replaying = false }; await store.replay() }
+                    }.buttonStyle(BusinessActionStyle(primary: false, isLoading: replaying))
+                        .disabled(store.busy || replaying)
                 }
                 if store.status == .blocked {
                     Text("Записи заблокированы до сверки с сервером. Сохраните ключ для технической поддержки.")
                         .font(.footnote)
                 }
             }
-            if active && !store.fresh && !store.busy {
-                Button("Обновить данные") { clearSelection(); Task { await store.refresh() } }
-                    .buttonStyle(BusinessActionStyle(primary: false))
+            if active && (retryingRead || (!store.fresh && !store.busy)) {
+                Button("Обновить данные") {
+                    clearSelection(); retryingRead = true
+                    Task { defer { retryingRead = false }; await store.refresh() }
+                }.buttonStyle(BusinessActionStyle(primary: false, isLoading: retryingRead))
+                    .disabled(store.busy || retryingRead)
             }
         }.padding(BusinessDesign.Size.controlInset).businessCard()
     }

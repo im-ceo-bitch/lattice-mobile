@@ -75,6 +75,7 @@ struct BusinessRootMasthead: View {
 /// Scrollable navigation segments are intentionally not compressed to fit.
 /// Full labels, native interaction on the selected control and stable identity.
 struct BusinessHeaderPills: View {
+    @Environment(\.agencyBrand) private var brand
     let labels: [String]
     let selected: Int
     let select: (Int) -> Void
@@ -125,7 +126,7 @@ struct BusinessHeaderPills: View {
         }
             .frame(maxWidth: viewport > 0 ? limit : nil)
             .font(.subheadline.weight(active ? .semibold : .medium))
-            .foregroundStyle(active ? BusinessDesign.ink : BusinessDesign.muted)
+            .foregroundStyle(active ? (brand.hex == nil ? BusinessDesign.ink : brand.tint) : BusinessDesign.muted)
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
             .frame(minHeight: BusinessDesign.Size.tap)

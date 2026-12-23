@@ -115,7 +115,7 @@ class AgencyIdentityOrganization(unittest.TestCase):
         self.assertIn('create(pending)', root)
         self.assertIn('pending = nil', root)
         self.assertIn('Идентификатор компании', root)
-        self.assertIn('сайт не публикуется автоматически', root)
+        self.assertIn('публичный сайт подключается отдельным релизом', root)
 
     def test_owner_versioned_draft_and_no_silent_replay(self):
         editor = read("Sources/Views/AgencyCompanyDraftEditor.swift")

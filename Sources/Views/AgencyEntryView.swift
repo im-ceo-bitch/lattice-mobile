@@ -23,6 +23,7 @@ struct AgencyEntryView: View {
     @State private var code = ""
     @State private var expired = false
     @State private var companyChoice: AgencyCompanyEntryAction?
+    @State private var attemptedCompany = false
     private enum Field: Hashable { case email, code, first, last, password, confirmation }
     @FocusState private var focused: Field?
 
@@ -82,8 +83,10 @@ struct AgencyEntryView: View {
         .onChange(of: identity.registrationCompleted) { _, completed in if completed { registration = false; clearSecrets() } }
         .onChange(of: identity.recoveryCompleted) { _, completed in if completed { recovery = false; clearSecrets() } }
         .onChange(of: identity.personalSession?.id) { _, _ in
-            clearSecrets(); registration = false; recovery = false; companyChoice = nil; focused = nil
+            clearSecrets(); registration = false; recovery = false; companyChoice = nil; attemptedCompany = false; focused = nil
+            openCompanyIfNeeded()
         }
+        .onChange(of: identity.busy) { _, busy in if !busy { openCompanyIfNeeded() } }
         .onChange(of: identity.session?.client.sessionID) { _, _ in clearSecrets(); registration = false }
         .task(id: identity.challenge?.challengeID) {
             expired = false
@@ -101,7 +104,8 @@ struct AgencyEntryView: View {
                                   standalone: true, accountLabel: session.displayName.isEmpty ? session.email : session.displayName,
                                   onSignOut: { identity.close() },
                                   onSessionRejected: { identity.closeCompany(notice: "Доступ к компании не подтверждён. Откройте её снова.") },
-                                  initialAction: companyChoice)
+                                  initialAction: companyChoice,
+                                  onPersonalAccount: { companyChoice = nil; attemptedCompany = true; identity.closeCompany() })
             .environment(\.personalBusinessClient, session.client)
             .environmentObject(emptyStaffDraft)
     }
@@ -155,42 +159,17 @@ struct AgencyEntryView: View {
                     .accessibilityIdentifier("business.public.account.title")
                 BusinessOperatorRow(title: account.displayName.isEmpty ? account.email : account.displayName,
                                     subtitle: account.email, symbol: "person.crop.circle", chevron: false)
-                if let choice = companyChoice {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Label(choice.title, systemImage: choice == .join ? "person.badge.plus" : "building.2")
-                            .font(BusinessDesign.TypeStyle.title)
-                        if !identity.busy {
-                            Button("Продолжить") { identity.authorizeCompany() }
-                                .buttonStyle(BusinessActionStyle())
-                        }
-                        if let error = identity.error {
-                            Text(error).font(.footnote).foregroundStyle(BusinessDesign.muted)
-                        }
-                        if identity.busy { ProgressView("Проверяем доступ…") }
-                        Button("Назад") {
-                            companyChoice = nil
-                            clearSecrets(); focused = nil; identity.clearCompanyError()
-                        }.buttonStyle(BusinessActionStyle(primary: false)).disabled(identity.busy)
-                    }.padding(BusinessDesign.Size.controlInset).businessCard()
-                } else {
-                    Text("Как вы хотите использовать Business?").foregroundStyle(BusinessDesign.muted)
-                    Button("Создать компанию") { selectCompany(.create) }
-                        .buttonStyle(BusinessActionStyle())
-                        .accessibilityIdentifier("business.public.company.create")
-                    Button("Подключиться к компании") { selectCompany(.join) }
-                        .buttonStyle(BusinessActionStyle(primary: false))
-                        .accessibilityIdentifier("business.public.company.join")
-                    if !identity.registrationCompleted {
-                        Button("Мои компании") { selectCompany(.existing) }
-                            .buttonStyle(BusinessActionStyle(primary: false))
-                            .accessibilityIdentifier("business.public.company.existing")
-                    }
-                    if let error = identity.error {
-                        Text(error).font(.footnote).foregroundStyle(BusinessDesign.muted)
-                    }
+                Text("Проверяем ваше рабочее пространство. Если у вас ещё нет компании, вы сможете создать её или подключиться по коду.").foregroundStyle(BusinessDesign.muted)
+                Button("Открыть Business") { selectCompany(.existing) }
+                    .buttonStyle(BusinessActionStyle(isLoading: identity.busy))
+                    .disabled(identity.busy)
+                    .accessibilityIdentifier("business.public.company.existing")
+                if let error = identity.error {
+                    Text(error).font(.footnote).foregroundStyle(BusinessDesign.muted)
                 }
                 Button("Выйти из аккаунта") { identity.close(); clearSecrets() }
                     .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                    .disabled(identity.busy)
             }
             .frame(maxWidth: 620)
             .padding(BusinessDesign.Space.page).frame(maxWidth: .infinity)
@@ -198,7 +177,14 @@ struct AgencyEntryView: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
+    private func openCompanyIfNeeded() {
+        guard identity.personalSession != nil, identity.session == nil, !identity.busy, !attemptedCompany else { return }
+        attemptedCompany = true
+        selectCompany(.existing)
+    }
+
     private func selectCompany(_ choice: AgencyCompanyEntryAction) {
+        guard !identity.busy else { return }
         identity.clearCompanyError()
         clearSecrets()
         companyChoice = choice
@@ -262,9 +248,8 @@ struct AgencyEntryView: View {
             if expired {
                 Text("Код истёк. Запросите новый.").font(.footnote).foregroundStyle(BusinessDesign.muted)
             }
-            if identity.busy { ProgressView("Проверяем данные…").frame(maxWidth: .infinity) }
             Button(action: submit) { Text(actionTitle) }
-                .buttonStyle(BusinessActionStyle()).disabled(!canSubmit)
+                .buttonStyle(BusinessActionStyle(isLoading: identity.busy)).disabled(!canSubmit)
                 .accessibilityIdentifier("business.public.entry.submit")
             if (registration || recovery), identity.challenge != nil {
                 Button("Изменить почту или запросить новый код") {

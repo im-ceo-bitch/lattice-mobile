@@ -142,6 +142,7 @@ private struct AgencyStayWorkspace: View {
 
 @MainActor
 private struct AgencyStayEditor: View {
+    @Environment(\.agencyBrand) private var brand
     typealias Draft = AgencyLogisticsDraft
     @ObservedObject var store: AgencyGroupStore
     let draft: Draft
@@ -228,7 +229,7 @@ private struct AgencyStayEditor: View {
                 Text("из " + String(draft.scope.guests.count) + " в черновике").font(.subheadline).foregroundStyle(BusinessDesign.muted)
                 Spacer(minLength: 0)
             }
-            ProgressView(value: Double(stay.assigned.count), total: Double(max(1, draft.scope.guests.count))).tint(BusinessDesign.ink)
+            ProgressView(value: Double(stay.assigned.count), total: Double(max(1, draft.scope.guests.count))).tint(brand.hex == nil ? BusinessDesign.ink : brand.tint)
                 .accessibilityLabel("В черновике " + String(stay.assigned.count) + " из " + String(draft.scope.guests.count))
             LabeledContent("Введённые комнаты", value: String(stay.rooms.count))
             LabeledContent("Места в черновом фонде", value: String(stay.seats))

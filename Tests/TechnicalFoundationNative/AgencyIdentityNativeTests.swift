@@ -47,6 +47,15 @@ final class AgencyIdentityNativeTests: XCTestCase {
         XCTAssertFalse(AgencyIdentityPolicy.validCode("１２３４５６"))
     }
 
+    func testManagedDomainLabel() {
+        XCTAssertEqual(AgencyIdentityPolicy.normalizedDomainLabel("Safari Travel"), "safaritravel")
+        XCTAssertTrue(AgencyIdentityPolicy.validDomainLabel("safari-2026"))
+        XCTAssertTrue(AgencyIdentityPolicy.validDomainLabel(String(repeating: "a", count: 63)))
+        for label in ["id", "pay", "api", "www", "chat.iumrah.uz", "safari-", "-safari", String(repeating: "a", count: 64), "сафари"] {
+            XCTAssertFalse(AgencyIdentityPolicy.validDomainLabel(label))
+        }
+    }
+
     func testAccessUsesServerUIDAndBoundedExpiry() throws {
         let reply = try AgencyIdentityTransport.decode(AgencyIdentityTransport.Elevation.self,
             data: Data(#"{"ok":true,"account":{"uid":"opaque-kepler-person","until_s":1900}}"#.utf8), status: 200)

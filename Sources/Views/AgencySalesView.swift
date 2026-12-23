@@ -24,6 +24,8 @@ struct AgencySalesView: View {
     @State private var onlyOpen = false
     @State private var review: Review?
     @State private var confirmClose = false
+    @State private var retryingRead = false
+    @State private var replaying = false
     private struct GroupLaunch: Identifiable {
         let workspace: AgencyGroupStore
         var initialSection = 0
@@ -34,7 +36,8 @@ struct AgencySalesView: View {
     @State private var leaveSalesAfterGroup = false
 
     init(client: KeplerOrganizations, org: KeplerOrganizations.Organization, expiresAt: Date,
-         openManagement: Bool = false, valid: @escaping @MainActor () -> Bool) {
+         openManagement: Bool = false, initialSection: Int = 0, valid: @escaping @MainActor () -> Bool) {
+        _section = State(initialValue: initialSection)
         _store = StateObject(wrappedValue: AgencySalesStore(client: client, organization: org, expiresAt: expiresAt, valid: valid))
         _path = State(initialValue: openManagement && KeplerOrganizations.agencyManagementEnabled ? [.management] : [])
     }
@@ -122,27 +125,34 @@ struct AgencySalesView: View {
         .onDisappear { store.close() }
     }
 
-    private func page<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func page<Content: View>(_ title: String, management: Bool = false, @ViewBuilder content: () -> Content) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                 Text(store.organization.name).font(.subheadline.weight(.semibold)).foregroundStyle(BusinessDesign.muted)
-                statusCard
+                statusCard(management: management)
                 if active, store.status != .denied, store.status != .closed { content() }
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
+        .scrollBounceBehavior(.always)
         .scrollDismissesKeyboard(.interactively)
         .background(BusinessDesign.background).privacySensitive()
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { Task { await store.refresh() } } label: { Image(systemName: "arrow.clockwise") }
+                Button { Task { await refreshPage(management: management) } } label: { Image(systemName: "arrow.clockwise") }
                     .accessibilityLabel("Обновить данные Kepler").disabled(!active || store.busy || store.status == .denied)
             }
         }
-        .refreshable { if active && store.status != .denied { await store.refresh() } }
+        .refreshable { await refreshPage(management: management) }
     }
 
-    private var statusCard: some View {
+    private func refreshPage(management: Bool) async {
+        guard active, !store.busy, store.status != .denied else { return }
+        await store.refresh()
+        if management, !store.isViewer, store.fresh { await store.loadManagementSchedule() }
+    }
+
+    private func statusCard(management: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Тестовый операционный контур", systemImage: "shield.lefthalf.filled")
                 .font(.subheadline.weight(.semibold))
@@ -150,8 +160,8 @@ struct AgencySalesView: View {
                 .font(.footnote).foregroundStyle(BusinessDesign.muted)
             if !active || store.status == .denied || store.status == .closed {
                 Label("Доступ закрыт", systemImage: "lock.shield").font(.headline)
-            } else if store.busy {
-                ProgressView("Проверяем Kepler…")
+            } else if store.busy && !retryingRead && !replaying && store.snapshot == nil {
+                Text("Получаем данные…").font(.footnote).foregroundStyle(BusinessDesign.muted)
             }
             if let data = store.snapshot {
                 Text("Снимок: " + AgencySalesPresentation.moment(data.asOf) + " · версия " + String(data.revision))
@@ -168,18 +178,24 @@ struct AgencySalesView: View {
                 Label(store.status == .accepted ? "Запись принята, нужна сверка" :
                       store.status == .blocked ? "Запись заблокирована" : "Результат записи неизвестен",
                       systemImage: "exclamationmark.circle").font(.headline)
-                if store.mayReplay {
-                    Button("Повторить исходный запрос") { Task { await store.replaySameRequest() } }
-                        .buttonStyle(BusinessActionStyle(primary: false))
+                if store.mayReplay || replaying {
+                    Button("Повторить исходный запрос") {
+                        replaying = true
+                        Task { defer { replaying = false }; await store.replaySameRequest() }
+                    }.buttonStyle(BusinessActionStyle(primary: false, isLoading: replaying))
+                        .disabled(store.busy || replaying)
                 }
                 if let key = store.requestReference {
                     Text("Ключ операции").font(.caption).foregroundStyle(BusinessDesign.muted)
                     Text(key).font(.caption.monospaced()).textSelection(.enabled)
                 }
             }
-            if active, !store.busy, store.status != .denied, !store.fresh {
-                Button("Обновить данные") { Task { await store.refresh() } }
-                    .buttonStyle(BusinessActionStyle(primary: false))
+            if active, store.status != .denied, retryingRead || (!store.busy && !store.fresh) {
+                Button("Обновить данные") {
+                    retryingRead = true
+                    Task { defer { retryingRead = false }; await refreshPage(management: management) }
+                }.buttonStyle(BusinessActionStyle(primary: false, isLoading: retryingRead))
+                    .disabled(store.busy || retryingRead)
             }
         }.padding(BusinessDesign.Size.controlInset).frame(maxWidth: .infinity, alignment: .leading).businessCard()
     }
@@ -310,7 +326,7 @@ struct AgencySalesView: View {
     @ViewBuilder private func destination(_ route: Route) -> some View {
         switch route {
         case .management:
-            page("Обзор агентства") {
+            page("Обзор агентства", management: true) {
                 if store.managementEnabled, let data = store.snapshot {
                     AgencyManagementView(store: store, snapshot: data,
                         openGroup: { path.append(.group($0)) },

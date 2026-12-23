@@ -35,10 +35,19 @@ struct KeplerOrganizations {
             }
         }
     }
+    enum DomainRoot: String, Codable, CaseIterable, Identifiable {
+        case uz = "iumrah.uz", app = "iumrah.app"
+        var id: String { rawValue }
+        func address(label: String) -> String { label + "." + rawValue }
+    }
     struct Organization: Decodable, Identifiable {
         let id, name, slug, legal: String
         let role: Role
         let version: Int
+        let domainRoot: DomainRoot?
+        let workspaceReady: Int?
+        var domainAddresses: [String] { DomainRoot.allCases.map { $0.address(label: slug) } }
+        var domainAddress: String? { workspaceReady == 1 ? domainAddresses.first : domainRoot?.address(label: slug) }
         var verification: CompanyVerification? { CompanyVerification(rawValue: legal) }
     }
     struct Member: Decodable, Identifiable {
@@ -68,10 +77,42 @@ struct KeplerOrganizations {
         let version: Int
         let payload: Contents
     }
+    struct Workspace: Codable, Equatable {
+        var country = ""
+        var city = ""
+        var currency = "UZS"
+        var email = ""
+        var phone = ""
+        var accent = "#101010"
+        var logo = ""
+        var locationValid: Bool {
+            !country.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            !city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            country.count <= 80 && city.count <= 80 &&
+            currency.range(of: "^[A-Z]{3}$", options: .regularExpression) != nil
+        }
+        var contactValid: Bool { AgencyIdentityPolicy.validEmail(email) && (5...40).contains(phone.trimmingCharacters(in: .whitespacesAndNewlines).count) }
+        var valid: Bool {
+            locationValid && contactValid && !logo.isEmpty && logo.utf8.count <= 44000 &&
+            accent.range(of: "^#[0-9A-Fa-f]{6}$", options: .regularExpression) != nil
+        }
+    }
+    struct WorkspaceRecord: Decodable {
+        let version: Int
+        let payload: Workspace?
+    }
+    private struct BrandSave: Encodable { let version: Int; let workspace: Workspace }
     struct Creation: Codable, Equatable {
         let name, slug: String
         let requestID: UUID
+        let domainRoot: DomainRoot?
+        let workspace: Workspace?
+        init(name: String, slug: String, requestID: UUID, domainRoot: DomainRoot? = nil, workspace: Workspace? = nil) {
+            self.name = name; self.slug = slug; self.requestID = requestID; self.domainRoot = domainRoot; self.workspace = workspace
+        }
     }
+    private struct DomainAvailability: Decodable { let ok, available: Bool }
+    private struct DomainAssignment: Decodable { let org: String; let root: DomainRoot }
     struct Transfer: Encodable {
         let name, country, legalName, email, phone, slug, origins, currency, capacity: String
         let family, separate, shared, telegram, whatsapp: Bool
@@ -108,7 +149,7 @@ struct KeplerOrganizations {
         let invitationToken: String?
     }
     private struct OpsFailure: Decodable { let ok: Bool; let error: String }
-    private struct Receipt: Decodable { let version: Int; let id, org: String?; let role: Role? }
+    private struct Receipt: Decodable { let version: Int; let id, org: String?; let role: Role?; let domainRoot: DomainRoot? }
     private final class NoRedirect: NSObject, URLSessionTaskDelegate {
         func urlSession(_ session: URLSession, task: URLSessionTask,
                         willPerformHTTPRedirection response: HTTPURLResponse,
@@ -193,7 +234,7 @@ struct KeplerOrganizations {
         let reply: ListReply<Receipt> = try await send(method, path, JSONEncoder().encode(body))
         guard reply.ok, reply.items.count == 1, let item = reply.items.first,
               item.version > after, id == nil || item.id == id, role == nil || item.role == role,
-              path.last == "draft" || item.id?.isEmpty == false else { throw Fault.unavailable }
+              ["draft", "branding"].contains(path.last ?? "") || item.id?.isEmpty == false else { throw Fault.unavailable }
         return reply.invitationToken
     }
     // Organization planning is explicit, versioned storage, not a sync of local
@@ -272,12 +313,29 @@ struct KeplerOrganizations {
         }) else { throw Fault.unavailable }
         return values
     }
+    func domainAvailable(label: String) async throws -> Bool {
+        guard AgencyIdentityPolicy.validDomainLabel(label) else { throw Fault.invalid }
+        let reply: DomainAvailability = try await send("GET", ["organizations", "domain-availability", label])
+        guard reply.ok else { throw Fault.unavailable }
+        return reply.available
+    }
     func create(_ value: Creation) async throws -> String {
         guard AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug) else { throw Fault.invalid }
+        if let workspace = value.workspace, !workspace.valid || !AgencyIdentityPolicy.validDomainLabel(value.slug) { throw Fault.invalid }
         let reply: ListReply<Receipt> = try await send("POST", ["organizations"], JSONEncoder().encode(value))
         guard reply.ok, reply.items.count == 1, let item = reply.items.first,
-              item.version > 0, let id = item.id, AgencyIdentityPolicy.validIdentityID(id) else { throw Fault.unavailable }
+              item.version > 0, let id = item.id, AgencyIdentityPolicy.validIdentityID(id),
+              value.workspace == nil || AgencyIdentityPolicy.validDomainLabel(value.slug) else { throw Fault.unavailable }
         return id
+    }
+    func workspace(_ org: Organization) async throws -> WorkspaceRecord {
+        let records: [WorkspaceRecord] = try await list(["organizations", org.id, "branding"])
+        guard records.count == 1, let record = records.first, record.version >= 0 else { throw Fault.unavailable }
+        return record
+    }
+    func saveWorkspace(_ workspace: Workspace, to org: Organization, version: Int) async throws {
+        guard workspace.valid, org.role == .owner, version >= 0, AgencyIdentityPolicy.validDomainLabel(org.slug) else { throw Fault.invalid }
+        _ = try await write("PUT", owned(org, "branding"), BrandSave(version: version, workspace: workspace), after: version)
     }
     func edit(_ org: Organization, name: String, slug: String) async throws {
         guard org.role == .owner || org.role == .admin else { throw Fault.denied }
@@ -304,9 +362,9 @@ struct KeplerOrganizations {
         guard profile.issues.isEmpty, version >= 0 else { throw Fault.invalid }
         _ = try await write("PUT", owned(org, "draft"), Save(version: version, draft: Transfer(profile)), after: version)
     }
-    func invite(_ org: Organization, email: String, role: Role) async throws -> String {
-        guard role != .owner, AgencyIdentityPolicy.validEmail(email), let token = try await write("POST", owned(org, "invites"),
-              ["email": email, "role": role.rawValue], role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
+    func invite(_ org: Organization, role: Role) async throws -> String {
+        guard role != .owner, let token = try await write("POST", owned(org, "invites"),
+              ["role": role.rawValue], role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
         return token
     }
     func accept(_ token: String) async throws -> String {

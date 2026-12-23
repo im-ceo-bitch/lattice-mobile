@@ -176,13 +176,19 @@ struct BusinessGlassGroup<Content: View>: View {
 /// system-managed status indicators. Do not extend interactive content into safe areas.
 extension View {
     func businessNavigationSurface() -> some View {
-        self
-            .toolbar(.visible, for: .navigationBar)
-            .toolbarBackground(.automatic, for: .navigationBar)
-            .tint(BusinessDesign.ink)
+        modifier(BusinessNavigationSurface())
+
     }
 }
 
+private struct BusinessNavigationSurface: ViewModifier {
+    @Environment(\.agencyBrand) private var brand
+    func body(content: Content) -> some View {
+        content.toolbar(.visible, for: .navigationBar)
+            .toolbarBackground(.automatic, for: .navigationBar)
+            .tint(brand.hex == nil ? BusinessDesign.ink : brand.tint)
+    }
+}
 struct BusinessPageHeading: View {
     let title: String
     let subtitle: String?
@@ -214,7 +220,9 @@ struct BusinessPageHeading: View {
 
 /// Primary action styling, independent from the color scheme of the navigation bar.
 struct BusinessActionStyle: ButtonStyle {
+    @Environment(\.agencyBrand) private var brand
     var primary = true
+    var isLoading = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func makeBody(configuration: Configuration) -> some View {
@@ -225,14 +233,24 @@ struct BusinessActionStyle: ButtonStyle {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, BusinessDesign.Size.controlInset).padding(.vertical, BusinessDesign.Size.verticalInset)
             .frame(maxWidth: .infinity, minHeight: BusinessDesign.Size.primary)
-            .foregroundStyle(primary ? BusinessDesign.onPrimaryControl : BusinessDesign.ink)
-            .background(primary ? BusinessDesign.primaryControl : BusinessDesign.secondarySurface, in: Capsule())
-            .opacity(enabled ? (configuration.isPressed ? 0.76 : 1) : 0.45)
+            .foregroundStyle(isLoading ? Color.clear : (primary ? brand.onFill : BusinessDesign.ink))
+            .overlay {
+                if isLoading {
+                    ProgressView()
+                        .tint(primary ? brand.onFill : BusinessDesign.ink)
+                        .accessibilityHidden(true)
+                }
+            }
+            .background(primary ? brand.fill : BusinessDesign.secondarySurface, in: Capsule())
+            .overlay { if primary && brand.hex != nil { Capsule().strokeBorder(BusinessDesign.line.opacity(0.65), lineWidth: 1) } }
+            .opacity(isLoading || enabled ? (configuration.isPressed ? 0.76 : 1) : 0.45)
+            .accessibilityValue(isLoading ? "Загрузка" : "")
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: configuration.isPressed)
     }
 }
 
 struct BusinessStageRail: View {
+    @Environment(\.agencyBrand) private var brand
     let titles: [String]
     let symbols: [String]
     let current: Int
@@ -247,10 +265,10 @@ struct BusinessStageRail: View {
                 Button { goBack(index) } label: {
                     Image(systemName: index < current ? "checkmark" : symbols[index])
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(index <= current ? BusinessDesign.onAccent : BusinessDesign.muted)
+                        .foregroundStyle(index <= current ? (brand.hex == nil ? BusinessDesign.onAccent : brand.onFill) : BusinessDesign.muted)
                         .frame(width: 36, height: 36)
-                        .background(index <= current ? BusinessDesign.accent : BusinessDesign.secondarySurface, in: Circle())
-                        .overlay { if index == current { Circle().strokeBorder(BusinessDesign.securityBlue, lineWidth: 2) } }
+                        .background(index <= current ? (brand.hex == nil ? BusinessDesign.accent : brand.fill) : BusinessDesign.secondarySurface, in: Circle())
+                        .overlay { if index == current { Circle().strokeBorder(brand.hex == nil ? BusinessDesign.securityBlue : brand.tint, lineWidth: 2) } }
                         .frame(minWidth: BusinessDesign.Size.tap, maxWidth: .infinity, minHeight: BusinessDesign.Size.tap)
                         .contentShape(Rectangle())
                 }
@@ -269,6 +287,7 @@ struct BusinessStageRail: View {
 }
 
 struct BusinessChoiceRow: View {
+    @Environment(\.agencyBrand) private var brand
     let title: String
     let subtitle: String
     let symbol: String
@@ -282,11 +301,11 @@ struct BusinessChoiceRow: View {
             }
             Spacer(minLength: 0)
             Image(systemName: selected ? "checkmark.circle.fill" : "circle").font(.title2)
-                .foregroundStyle(selected ? BusinessDesign.securityBlue : BusinessDesign.muted)
+                .foregroundStyle(selected ? (brand.hex == nil ? BusinessDesign.securityBlue : brand.tint) : BusinessDesign.muted)
         }.foregroundStyle(BusinessDesign.ink).padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(BusinessDesign.card, in: RoundedRectangle(cornerRadius: BusinessDesign.Radius.compact))
-            .overlay { RoundedRectangle(cornerRadius: BusinessDesign.Radius.compact).strokeBorder(selected ? BusinessDesign.ink : BusinessDesign.line, lineWidth: selected ? 2 : 1) }
+            .overlay { RoundedRectangle(cornerRadius: BusinessDesign.Radius.compact).strokeBorder(selected ? (brand.hex == nil ? BusinessDesign.ink : brand.tint) : BusinessDesign.line, lineWidth: selected ? 2 : 1) }
             .accessibilityElement(children: .combine).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

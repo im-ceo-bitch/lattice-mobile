@@ -22,8 +22,11 @@ class PersonalAuthStageThree(unittest.TestCase):
     def test_role_selection_and_brand(self):
         view = read("Sources/Views/AgencyEntryView.swift")
         self.assertIn("else if let account = identity.personalSession", view)
-        self.assertIn('Button("Создать компанию") { selectCompany(.create) }', view)
-        self.assertIn('Button("Подключиться к компании") { selectCompany(.join) }', view)
+        self.assertIn('openCompanyIfNeeded()', view)
+        self.assertIn('selectCompany(.existing)', view)
+        directory = read("Sources/Views/PersonalOrganizationsView.swift")
+        self.assertIn('organizations.isEmpty && pending == nil', directory)
+        self.assertIn('Button("Принять приглашение")', directory)
         self.assertIn("initialAction: companyChoice", view)
         self.assertNotIn("BusinessBrandLogo(", view)
         self.assertIn("BusinessOrbit(diameter: 184.8", view)

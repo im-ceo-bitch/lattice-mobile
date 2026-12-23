@@ -28,6 +28,7 @@ enum AgencySalesPresentation {
 }
 
 struct AgencySeatsCard: View {
+    @Environment(\.agencyBrand) private var brand
     let group: AgencySalesContract.Group
     let breakdown: AgencySalesContract.Snapshot.SeatBreakdown?
     let compact: Bool
@@ -39,7 +40,7 @@ struct AgencySeatsCard: View {
                 Text("свободно из " + String(group.capacity)).font(.subheadline).foregroundStyle(BusinessDesign.muted)
                 Spacer(minLength: 0)
             }
-            ProgressView(value: Double(group.occupied), total: Double(group.capacity)).tint(BusinessDesign.ink)
+            ProgressView(value: Double(group.occupied), total: Double(group.capacity)).tint(brand.hex == nil ? BusinessDesign.ink : brand.tint)
                 .accessibilityLabel("Удерживается или занято " + String(group.occupied) + " из " + String(group.capacity))
             if let breakdown {
                 if compact {

@@ -17,6 +17,7 @@ struct AgencyManagementView: View {
     @State private var archiveFilter = 0
     @State private var query = ""
     @State private var limit = 50
+    @State private var retrying = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
@@ -31,8 +32,8 @@ struct AgencyManagementView: View {
                 Label("Требуется свежий снимок Kepler", systemImage: "arrow.clockwise")
                     .font(.subheadline.weight(.semibold))
                 Text("Новые показатели, архив и финансовые оценки появятся после обновления.").font(.footnote).foregroundStyle(BusinessDesign.muted)
-                Button("Обновить из Kepler") { Task { await reload() } }
-                    .buttonStyle(BusinessActionStyle()).disabled(store.busy || store.needsResolution)
+                Button("Обновить из Kepler", action: startReload)
+                    .buttonStyle(BusinessActionStyle(isLoading: retrying)).disabled(store.busy || store.needsResolution || retrying)
             } else if store.managementEnabled {
                 switch section {
                 case 1 where !store.isViewer: calendar
@@ -49,6 +50,11 @@ struct AgencyManagementView: View {
         .onDisappear { store.clearManagementReads() }
     }
 
+    private func startReload() {
+        guard !store.busy, !retrying else { return }
+        retrying = true
+        Task { defer { retrying = false }; await reload() }
+    }
     private func reload() async {
         await store.refresh()
         if !store.isViewer { await store.loadManagementSchedule() }
@@ -129,12 +135,10 @@ struct AgencyManagementView: View {
 
     private var scheduleUnavailable: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if store.busy { ProgressView("Загрузка задач и календаря…") }
-            else {
-                hint(store.managementNotice ?? "Снимок календаря и задач ещё не подтверждён.")
-                Button("Обновить и получить календарь") { Task { await reload() } }
-                    .buttonStyle(BusinessActionStyle(primary: false)).disabled(!store.fresh || store.busy)
-            }
+            hint(store.managementNotice ?? "Снимок календаря и задач ещё не подтверждён.")
+            Button("Обновить и получить календарь", action: startReload)
+                .buttonStyle(BusinessActionStyle(primary: false, isLoading: retrying))
+                .disabled(!store.fresh || store.busy || retrying)
         }.padding(BusinessDesign.Size.controlInset).businessCard()
     }
     private func taskRow(_ task: AgencyGroupContract.GroupTask) -> some View {
@@ -252,6 +256,7 @@ struct AgencyMarginCard: View {
     @ObservedObject var store: AgencySalesStore
     let offer: AgencySalesContract.Offer
     @State private var showComponents = false
+    @State private var fetching = false
     var body: some View {
         if store.managementEnabled && store.isManager {
             VStack(alignment: .leading, spacing: 10) {
@@ -277,8 +282,11 @@ struct AgencyMarginCard: View {
                         .font(.caption).foregroundStyle(BusinessDesign.muted)
                 } else {
                     if let notice = store.managementNotice { Text(notice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
-                    Button("Получить расчёт из Kepler") { Task { await store.loadManagementMargin(offer) } }
-                        .buttonStyle(BusinessActionStyle(primary: false)).disabled(!store.fresh || store.busy || store.needsResolution)
+                    Button("Получить расчёт из Kepler") {
+                        fetching = true
+                        Task { defer { fetching = false }; await store.loadManagementMargin(offer) }
+                    }.buttonStyle(BusinessActionStyle(primary: false, isLoading: fetching))
+                        .disabled(!store.fresh || store.busy || store.needsResolution || fetching)
                 }
             }.padding(BusinessDesign.Size.controlInset).businessCard().privacySensitive()
                 .onDisappear { store.clearMargin() }

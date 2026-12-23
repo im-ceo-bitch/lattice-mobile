@@ -21,7 +21,35 @@ enum AgencyCreationJournal {
          kSecAttrSynchronizable as String: false]
     }
 
+    private static func file(uid: String) throws -> URL {
+        let directory = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                   appropriateFor: nil, create: true).appendingPathComponent("AgencyCreation", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
+                                                attributes: [.protectionKey: FileProtectionType.complete])
+        var protectedDirectory = directory
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try protectedDirectory.setResourceValues(values)
+        return directory.appendingPathComponent(try accountKey(uid: uid) + ".json")
+    }
+
     static func load(uid: String) throws -> KeplerOrganizations.Creation? {
+        let url = try file(uid: uid)
+        let small = try loadKeychain(uid: uid)
+        let data: Data
+        do { data = try Data(contentsOf: url) }
+        catch let error as NSError {
+            if error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError { return small }
+            throw Failure.storage
+        }
+        guard small == nil, data.count <= 65536,
+              let value = try? JSONDecoder().decode(KeplerOrganizations.Creation.self, from: data),
+              AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug),
+              value.workspace?.valid == true else { throw Failure.storage }
+        return value
+    }
+
+    private static func loadKeychain(uid: String) throws -> KeplerOrganizations.Creation? {
         var lookup = try query(uid: uid)
         lookup[kSecReturnData as String] = true
         lookup[kSecMatchLimit as String] = kSecMatchLimitOne
@@ -30,15 +58,24 @@ enum AgencyCreationJournal {
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data, data.count <= 1024,
               let value = try? JSONDecoder().decode(KeplerOrganizations.Creation.self, from: data),
-              AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug)
+              AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug),
+              value.domainRoot == nil || AgencyIdentityPolicy.validDomainLabel(value.slug)
         else { throw Failure.storage }
         return value
     }
 
     static func save(_ value: KeplerOrganizations.Creation, uid: String) throws {
-        guard AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug) else { throw Failure.invalid }
+        guard AgencyIdentityPolicy.validCompany(name: value.name, slug: value.slug),
+              value.domainRoot == nil || AgencyIdentityPolicy.validDomainLabel(value.slug) else { throw Failure.invalid }
         if let existing = try load(uid: uid) {
             guard existing == value else { throw Failure.unresolved }
+            return
+        }
+        if value.workspace != nil {
+            guard value.workspace?.valid == true else { throw Failure.invalid }
+            let data = try JSONEncoder().encode(value)
+            guard data.count <= 65536 else { throw Failure.invalid }
+            try data.write(to: file(uid: uid), options: [.atomic, .completeFileProtection])
             return
         }
         var item = try query(uid: uid)
@@ -53,6 +90,10 @@ enum AgencyCreationJournal {
     static func resolve(_ value: KeplerOrganizations.Creation, uid: String) throws {
         guard let existing = try load(uid: uid) else { return }
         guard existing == value else { throw Failure.unresolved }
+        if existing.workspace != nil {
+            try FileManager.default.removeItem(at: file(uid: uid))
+            return
+        }
         let status = SecItemDelete(try query(uid: uid) as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure.storage }
     }

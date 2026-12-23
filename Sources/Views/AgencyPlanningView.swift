@@ -11,10 +11,14 @@ struct AgencyPlanningView: View {
     @State private var search = ""
     @State private var editor: AgencyPlanningRecord?
     @State private var chooseProduct = false
+    @State private var retrying = false
     @State private var pendingProduct: BusinessTourPlan?
+    @State private var initialCreate = false
 
     init(client: KeplerOrganizations, org: KeplerOrganizations.Organization, expiresAt: Date,
-         valid: @escaping @MainActor () -> Bool) {
+         initialSection: BusinessTourPlanningSection = .groups, initialCreate: Bool = false, valid: @escaping @MainActor () -> Bool) {
+        _section = State(initialValue: initialSection)
+        _initialCreate = State(initialValue: initialCreate)
         _store = StateObject(wrappedValue: AgencyPlanningStore(client: client, organization: org,
                                                               expiresAt: expiresAt, valid: valid))
     }
@@ -32,14 +36,18 @@ struct AgencyPlanningView: View {
                         companyHeader
                         if !active || store.status == .closed {
                             ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield")
-                        } else if store.status == .loading || store.status == .idle {
-                            ProgressView("Загружаем планы…").frame(maxWidth: .infinity, minHeight: 150)
+                        } else if (store.status == .loading || store.status == .idle) && !retrying {
+                            VStack(alignment: .leading, spacing: 12) {
+                                RoundedRectangle(cornerRadius: 12).fill(BusinessDesign.secondarySurface).frame(width: 128, height: 20)
+                                RoundedRectangle(cornerRadius: 12).fill(BusinessDesign.secondarySurface).frame(height: 68)
+                            }.padding(BusinessDesign.Size.controlInset).businessCard()
+                                .accessibilityLabel("Загружаем планы")
                         } else if store.status != .ready {
                             VStack(alignment: .leading, spacing: 12) {
                                 Label(store.status == .denied ? "Нет доступа к планам" : "Не удалось загрузить планы",
                                       systemImage: "exclamationmark.circle").font(.headline)
                                 if let notice = store.notice { Text(notice).font(.subheadline).foregroundStyle(BusinessDesign.muted) }
-                                Button("Обновить", action: reload).buttonStyle(BusinessActionStyle(primary: false))
+                                Button("Обновить") { reload(fromCTA: true) }.buttonStyle(BusinessActionStyle(primary: false, isLoading: retrying))
                                     .disabled(store.busy)
                             }.padding(BusinessDesign.Size.controlInset).businessCard()
                         } else {
@@ -52,7 +60,8 @@ struct AgencyPlanningView: View {
                         }
                     }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
                 }
-                .refreshable { if active && editor == nil { try? await store.refresh() } }
+                .scrollBounceBehavior(.always)
+                .refreshable { if active && editor == nil && !store.busy { try? await store.refresh() } }
                 .scrollDismissesKeyboard(.interactively)
             }
             .background(BusinessDesign.background).privacySensitive()
@@ -60,12 +69,18 @@ struct AgencyPlanningView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Закрыть", action: close) }
                 ToolbarItem(placement: .primaryAction) {
-                    Button(action: reload) { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Обновить планы")
+                    Button { reload() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Обновить планы")
                         .disabled(store.busy || !active || editor != nil)
                 }
             }
             .interactiveDismissDisabled(editor != nil || store.busy)
-            .task { if active { try? await store.refresh() } }
+            .task {
+                if active { try? await store.refresh() }
+                if initialCreate, active, store.status == .ready, store.canWrite, store.hasRoom {
+                    initialCreate = false
+                    editor = .product(BusinessTourPlan())
+                }
+            }
             .task(id: store.expiresAt) {
                 do {
                     try await Task.sleep(for: .seconds(max(0, store.expiresAt.timeIntervalSinceNow)))
@@ -240,9 +255,13 @@ struct AgencyPlanningView: View {
         section = .groups; search = ""
         editor = .departure(BusinessDeparturePlan(product: product))
     }
-    private func reload() {
+    private func reload(fromCTA: Bool = false) {
         guard active, !store.busy, editor == nil else { return }
-        Task { try? await store.refresh() }
+        retrying = fromCTA
+        Task {
+            defer { retrying = false }
+            try? await store.refresh()
+        }
     }
     private func close() {
         pendingProduct = nil; editor = nil; chooseProduct = false; search = ""

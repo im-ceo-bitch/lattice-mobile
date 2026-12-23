@@ -39,6 +39,7 @@ struct AgencyConnectView: View {
 
 @MainActor
 private struct AgencyConnectRoster: View {
+    @Environment(\.agencyBrand) private var brand
     typealias Ops = AgencyGroupContract
     @ObservedObject var store: AgencyGroupStore
     let snapshot: Ops.Snapshot
@@ -60,7 +61,7 @@ private struct AgencyConnectRoster: View {
                     Text("из " + String(adults.count) + " взрослых приняли участие").font(.subheadline).foregroundStyle(BusinessDesign.muted)
                     Spacer(minLength: 0)
                 }
-                ProgressView(value: Double(accepted), total: Double(max(1, adults.count))).tint(BusinessDesign.ink)
+                ProgressView(value: Double(accepted), total: Double(max(1, adults.count))).tint(brand.hex == nil ? BusinessDesign.ink : brand.tint)
                     .accessibilityLabel("Приняли участие " + String(accepted) + " из " + String(adults.count) + " взрослых")
                 LabeledContent("Не подтверждено участие взрослых", value: String(adults.count - accepted))
                 LabeledContent("Дети и младенцы", value: String(snapshot.members.count - adults.count))

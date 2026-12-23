@@ -83,7 +83,7 @@ final class AgencyPlanningStore: ObservableObject {
         guard scopeIsCurrent else { close(); throw Problem.scopeEnded }
         guard !busy else { throw Problem.refreshRequired }
         let key = ticket
-        busy = true; status = .loading; notice = nil
+        busy = true; if status != .ready { status = .loading }; notice = nil
         defer { if ticket == key { busy = false } }
         do {
             try check(key)

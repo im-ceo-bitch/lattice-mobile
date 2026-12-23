@@ -25,7 +25,7 @@ class AgencySales04(unittest.TestCase):
         self.assertIn("Sales.enabled(config: config, identityEnabled: AgencyIdentityPolicy.isEnabled)", self.api)
         self.assertGreaterEqual(self.api.count("guard Self.agencySalesEnabled"), 3)
         self.assertIn("API.agencySalesEnabled && expiresAt > Date()", self.store)
-        self.assertIn("if API.agencySalesEnabled", read("Sources/Views/PersonalOrganizationsView.swift"))
+        self.assertIn("standalone, API.agencySalesEnabled, AgencySalesContract.canRead", read("Sources/Views/PersonalOrganizationsView.swift"))
 
     def test_exact_existing_rust_api_not_invented_routes(self):
         evidence = json.loads(read("Docs/Sales/backend-contract.json"))
@@ -49,7 +49,7 @@ class AgencySales04(unittest.TestCase):
         self.assertIn("!data.overviewOnly", self.view)
 
     def test_scope_and_session_clear(self):
-        self.assertIn("standalone, AgencySalesContract.canRead", read("Sources/Views/PersonalOrganizationsView.swift"))
+        self.assertIn("standalone, API.agencySalesEnabled, AgencySalesContract.canRead", read("Sources/Views/PersonalOrganizationsView.swift"))
         self.assertIn('client.sessionID.uuidString + ":sales:" + item.org.id', read("Sources/Views/PersonalOrganizationsView.swift"))
         self.assertIn("sales = nil", read("Sources/Views/PersonalOrganizationsView.swift"))
         for token in ["client.sessionID == sessionID", "expiresAt > Date()", "key == generation",

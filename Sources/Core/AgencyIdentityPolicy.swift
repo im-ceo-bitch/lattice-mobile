@@ -45,6 +45,17 @@ enum AgencyIdentityPolicy {
             !["www", "admin", "api", "mail", "auth", "support", "business"].contains(slug)
     }
 
+    static func validCompanyName(_ value: String) -> Bool {
+        validCompany(name: value, slug: "agency")
+    }
+    static func validDomainLabel(_ value: String) -> Bool {
+        validCompany(name: "Domain", slug: value) &&
+        !["id", "pay", "cdn", "static", "assets", "app", "status", "account", "accounts", "login", "docs", "help", "internal", "root", "www2", "payments", "dashboard", "console", "dev", "test", "staging", "smtp", "ftp", "ns1", "ns2"].contains(value)
+    }
+    static func normalizedDomainLabel(_ value: String) -> String {
+        String(value.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }.prefix(63))
+    }
+
     static func validPassword(_ value: String) -> Bool { (8...128).contains(value.utf16.count) }
     static func validCode(_ value: String) -> Bool {
         value.utf8.count == 6 && value.utf8.allSatisfy { (48...57).contains($0) }

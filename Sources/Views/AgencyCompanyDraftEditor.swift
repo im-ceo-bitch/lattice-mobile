@@ -16,6 +16,7 @@ struct AgencyCompanyDraftEditor: View {
     @State private var version: Int
     @State private var page = 0
     @State private var busy = false
+    @State private var inspecting = false
     @State private var conflict = false
     @State private var notice: String?
     @State private var pending: Task<Void, Never>?
@@ -44,11 +45,11 @@ struct AgencyCompanyDraftEditor: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 8) {
-                BusinessHeaderPills(labels: ["Компания", "Поездки", "Связь"], selected: page) { page = $0 }
+                BusinessHeaderPills(labels: ["Компания", "Поездки", "Связь"], selected: page) { page = $0 }.disabled(busy)
                 ScrollView {
                     VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                         Text(org.name).font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
-                        Text(org.slug + ".iumrah.app").font(.subheadline).foregroundStyle(BusinessDesign.muted)
+                        Text(org.domainAddress ?? "Адрес не выбран").font(.subheadline).foregroundStyle(BusinessDesign.muted)
                         Group {
                             if page == 0 { company }
                             else if page == 1 { travel }
@@ -57,16 +58,15 @@ struct AgencyCompanyDraftEditor: View {
                         if let notice { Text(notice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
                         if conflict {
                             Button("Проверить последнюю версию", action: inspectLatest)
-                                .buttonStyle(BusinessActionStyle(primary: false)).disabled(busy || !eligible)
+                                .buttonStyle(BusinessActionStyle(primary: false, isLoading: busy && inspecting)).disabled(busy || !eligible)
                         }
-                        if busy { ProgressView("Проверяем данные…") }
                     }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
                 }.scrollDismissesKeyboard(.interactively)
                 Button {
                     if page < 2 { page += 1 } else { save() }
                 } label: {
                     Text(page == 2 ? "Сохранить анкету" : "Продолжить")
-                }.buttonStyle(BusinessActionStyle())
+                }.buttonStyle(BusinessActionStyle(isLoading: busy && !inspecting))
                     .disabled(busy || !eligible || (page == 2 && !canSave))
                     .padding(.horizontal, BusinessDesign.Space.page).padding(.bottom, 12)
             }
@@ -142,6 +142,7 @@ struct AgencyCompanyDraftEditor: View {
         candidate.email = candidate.email.trimmingCharacters(in: .whitespacesAndNewlines)
         candidate.versionID = UUID()
         let expected = version
+        inspecting = false
         run {
             try await client.transfer(candidate, to: org, version: expected)
             try Task.checkCancellation()
@@ -152,6 +153,7 @@ struct AgencyCompanyDraftEditor: View {
     }
     private func inspectLatest() {
         guard eligible, !busy else { return }
+        inspecting = true
         run {
             let latest = try await client.draft(org)
             try Task.checkCancellation()

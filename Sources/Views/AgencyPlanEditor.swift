@@ -13,6 +13,8 @@ struct AgencyPlanEditor: View {
     @State private var notice: String?
     @State private var pendingAttempt: AgencyPlanningRecord?
     @State private var conflictLatest: AgencyPlanningRecord?
+    private enum LoadingAction: Equatable { case save, validate, archive, reconcile, refresh }
+    @State private var loadingAction: LoadingAction?
     @State private var job: Task<Void, Never>?
     @State private var ticket = UUID()
     @State private var confirmClose = false
@@ -40,7 +42,7 @@ struct AgencyPlanEditor: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                BusinessHeaderPills(labels: labels, selected: step) { step = $0 }
+                BusinessHeaderPills(labels: labels, selected: step) { step = $0 }.disabled(working)
                 ScrollView {
                     VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                         if active {
@@ -52,11 +54,10 @@ struct AgencyPlanEditor: View {
                             if let notice { Text(notice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
                             if let pendingAttempt {
                                 recoveryControls(pendingAttempt)
-                            } else if store.status == .refreshRequired {
+                            } else if store.status == .refreshRequired || loadingAction == .refresh {
                                 Button("Обновить данные", action: refreshWithoutAttempt)
-                                    .buttonStyle(BusinessActionStyle(primary: false)).disabled(working)
+                                    .buttonStyle(BusinessActionStyle(primary: false, isLoading: loadingAction == .refresh)).disabled(working)
                             }
-                            if working { ProgressView("Проверяем данные…").frame(maxWidth: .infinity) }
                         } else { ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield") }
                     }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
                 }.scrollDismissesKeyboard(.interactively).id(step)
@@ -154,7 +155,7 @@ struct AgencyPlanEditor: View {
                         .disabled(!canEdit)
                 }
                 if dirty {
-                    Button("Сохранить черновик") { submit(draft) }.buttonStyle(BusinessActionStyle(primary: step == 3))
+                    Button("Сохранить черновик") { submit(draft) }.buttonStyle(BusinessActionStyle(primary: step == 3, isLoading: loadingAction == .save))
                         .disabled(!canSave)
                 }
                 if step == 3, draft == original, original.revision > 0 {
@@ -164,7 +165,7 @@ struct AgencyPlanEditor: View {
                             onStartDeparture(product); finish()
                         }.buttonStyle(BusinessActionStyle()).disabled(!store.canWrite || !store.hasRoom || working)
                     } else if case .departure(let departure) = draft, store.validation(for: departure) == nil {
-                        Button("Проверить на сервере") { submit(draft) }.buttonStyle(BusinessActionStyle())
+                        Button("Проверить на сервере") { submit(draft) }.buttonStyle(BusinessActionStyle(isLoading: loadingAction == .validate))
                             .disabled(!store.canWrite || working)
                         Text("Проверка сохраняет новую версию этого же черновика. Она не резервирует места.")
                             .font(.footnote).foregroundStyle(BusinessDesign.muted)
@@ -173,7 +174,7 @@ struct AgencyPlanEditor: View {
             }
             if !dirty && original.revision > 0 && pendingAttempt == nil {
                 Button(original.archived ? "Восстановить" : "Перенести в архив") { confirmArchive = true }
-                    .buttonStyle(BusinessActionStyle(primary: false)).disabled(!store.canWrite || working)
+                    .buttonStyle(BusinessActionStyle(primary: false, isLoading: loadingAction == .archive)).disabled(!store.canWrite || working)
             }
         }
     }
@@ -182,7 +183,7 @@ struct AgencyPlanEditor: View {
             Label("Сохранение не подтверждено", systemImage: "exclamationmark.circle").font(.headline)
             Text("Черновик «" + attempt.name + "» остаётся на этом экране. Сначала проверьте сервер, затем решите, что делать.")
                 .font(.subheadline).foregroundStyle(BusinessDesign.muted)
-            Button("Проверить запись на сервере", action: reconcile).buttonStyle(BusinessActionStyle(primary: false))
+            Button("Проверить запись на сервере", action: reconcile).buttonStyle(BusinessActionStyle(primary: false, isLoading: loadingAction == .reconcile))
                 .disabled(working || !active)
             if let latest = conflictLatest {
                 Text("На сервере версия " + String(latest.revision) + " · " + latest.name)
@@ -197,7 +198,8 @@ struct AgencyPlanEditor: View {
         guard active, store.canWrite, !working, pendingAttempt == nil,
               AgencyPlanningContract.validForWrite(candidate) else { return }
         let before = original
-        draft = candidate
+        loadingAction = candidate.archived != before.archived ? .archive : (candidate != before || candidate.revision == 0 ? .save : .validate)
+        if candidate.archived == before.archived { draft = candidate }
         perform {
             do {
                 let receipt = try await store.save(candidate, original: before)
@@ -220,6 +222,7 @@ struct AgencyPlanEditor: View {
     private func reconcile() {
         guard let submitted = pendingAttempt, active, !working else { return }
         let before = original
+        loadingAction = .reconcile
         perform {
             do {
                 let outcome = try await store.reconcile(original: before, submitted: submitted)
@@ -251,6 +254,7 @@ struct AgencyPlanEditor: View {
     }
     private func refreshWithoutAttempt() {
         guard active, !working else { return }
+        loadingAction = .refresh
         perform {
             do { try await store.refresh(); notice = nil }
             catch { if active && !Task.isCancelled { notice = AgencyPlanningStore.message(error) } }
@@ -260,10 +264,10 @@ struct AgencyPlanEditor: View {
         guard active, job == nil else { return }
         let key = ticket
         job = Task { @MainActor in
-            defer { if ticket == key { job = nil } }
+            defer { if ticket == key { job = nil; loadingAction = nil } }
             await operation()
         }
     }
-    private func cancel() { ticket = UUID(); job?.cancel(); job = nil }
+    private func cancel() { ticket = UUID(); job?.cancel(); job = nil; loadingAction = nil }
     private func finish() { cancel(); pendingAttempt = nil; conflictLatest = nil; proposedProduct = nil; dismiss() }
 }
