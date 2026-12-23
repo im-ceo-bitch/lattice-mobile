@@ -22,7 +22,8 @@ class StabilityStageTwo(unittest.TestCase):
         self.assertIn("init(testTransport:", injection)
         self.assertNotIn("enabled = true", store.replace(injection, ""))
         self.assertNotIn("ProcessInfo.processInfo.environment", store)
-        self.assertIn("enabled = AgencyIdentityPolicy.isEnabled", store)
+        self.assertIn("enabled = AgencyIdentityPolicy.isPersonalIdentityEnabled", store)
+        self.assertIn("companyAccessAvailable = AgencyIdentityPolicy.isEnabled", store)
 
     def test_durable_idempotency_is_account_scoped(self):
         journal = read("Sources/Core/AgencyCreationJournal.swift")
@@ -57,7 +58,8 @@ class StabilityStageTwo(unittest.TestCase):
 
     def test_production_not_bypassed(self):
         config = json.loads(read("Resources/EndpointConfig.json"))
-        self.assertFalse(any(v for k, v in config.items() if k.startswith("agency_") and k.endswith("_enabled")))
+        self.assertTrue(config["agency_access_enabled"])
+        self.assertFalse(any(v for k, v in config.items() if k.startswith("agency_") and k.endswith("_enabled") and k != "agency_access_enabled"))
         self.assertFalse(json.loads(read("Docs/IdentityOrganization/backend-contract.json"))["production_accepted"])
         self.assertNotIn("AuthStore(staffEnabled: true)", read("Sources/App/IumrahBusinessApp.swift"))
 

@@ -21,7 +21,7 @@ class AgencyManagement08(unittest.TestCase):
     def test_closed_release_and_roles(self):
         cfg = json.loads(read("Resources/EndpointConfig.json"))
         for name, value in cfg.items():
-            if name.startswith("agency_") and name.endswith("_enabled"):
+            if name.startswith("agency_") and name.endswith("_enabled") and name != "agency_access_enabled":
                 self.assertIs(value, False)
         self.assertIn("agency_management_enabled", cfg)
         self.assertIn("groupEnabled: agencyGroupEnabled", self.api)

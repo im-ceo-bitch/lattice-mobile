@@ -123,7 +123,7 @@ class AgencyPlanning03(unittest.TestCase):
         self.assertIn("AgencyPlanningContract.swift", read("Tests/verify_operator_04.sh"))
         self.assertIn("Tests/run_agency_planning_checks.py", read("scripts/verify_business_foundation.sh"))
         release = json.loads(read("Resources/EndpointConfig.json"))
-        self.assertFalse(release["agency_access_enabled"])
+        self.assertTrue(release["agency_access_enabled"])
 
 if __name__ == "__main__":
     unittest.main()

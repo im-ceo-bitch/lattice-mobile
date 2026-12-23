@@ -19,7 +19,7 @@ class AgencySales04(unittest.TestCase):
 
     def test_separate_release_gate_closed(self):
         cfg = json.loads(read("Resources/EndpointConfig.json"))
-        self.assertFalse(cfg["agency_access_enabled"])
+        self.assertTrue(cfg["agency_access_enabled"])
         self.assertFalse(cfg["agency_sales_enabled"])
         self.assertIn("guard identityEnabled, let config", self.contract)
         self.assertIn("Sales.enabled(config: config, identityEnabled: AgencyIdentityPolicy.isEnabled)", self.api)

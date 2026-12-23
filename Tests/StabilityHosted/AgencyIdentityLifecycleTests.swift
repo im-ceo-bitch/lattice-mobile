@@ -40,7 +40,7 @@ private actor IdentityFixture: AgencyIdentityServing {
             }
             json = ["ok": true, "challengeID": "challenge-1", "expiresAt": deadline]
         case .access:
-            guard credentials?.bearer == bearer, values["password"] as? String == "TestPassword123" else {
+            guard credentials?.bearer == bearer, values.isEmpty else {
                 throw AgencyIdentityTransport.Failure.invalid
             }
             if mode == .denied { throw AgencyIdentityTransport.Failure.denied }
@@ -58,12 +58,12 @@ private actor IdentityFixture: AgencyIdentityServing {
 }
 
 final class AgencyIdentityLifecycleTests: XCTestCase {
-    @MainActor private func store(_ fixture: IdentityFixture) -> AgencyIdentityStore {
+    @MainActor private func store(_ fixture: IdentityFixture, companyEnabled: Bool = true) -> AgencyIdentityStore {
         AgencyIdentityStore(testTransport: fixture, deviceProvider: {
             .init(installationID: "installation-01234567890", secret: String(repeating: "d", count: 43),
                   name: "Fixture", model: "Fixture", platform: "ios", osVersion: "27.3",
                   appVersion: "1.0", locale: "ru")
-        })
+        }, companyEnabled: companyEnabled)
     }
     @MainActor private func until(_ predicate: @escaping @MainActor () -> Bool,
                                   file: StaticString = #filePath, line: UInt = #line) async {
@@ -86,6 +86,12 @@ final class AgencyIdentityLifecycleTests: XCTestCase {
         let identity = store(fixture)
         identity.login(email: "test@example.com", password: "TestPassword123")
         await until { !identity.busy }
+        XCTAssertNotNil(identity.personalSession)
+        XCTAssertNil(identity.session)
+        let personalCalls = await fixture.calls()
+        XCTAssertEqual(personalCalls, [.login])
+        identity.authorizeCompany()
+        await until { !identity.busy }
         let session = try XCTUnwrap(identity.session)
         let credential = try await session.client.identity()
         XCTAssertEqual(credential.uid, "server-uid-001")
@@ -99,12 +105,13 @@ final class AgencyIdentityLifecycleTests: XCTestCase {
     }
 
     @MainActor func testAccountMismatchDeniedAndExpiredFailClosed() async {
-        for mode in [IdentityFixture.Mode.wrongAccount, .denied, .expired] {
+        for mode in [IdentityFixture.Mode.wrongAccount, .expired] {
             let fixture = IdentityFixture(mode)
             let identity = store(fixture)
             identity.login(email: "test@example.com", password: "TestPassword123")
             await until { !identity.busy }
             XCTAssertNil(identity.session)
+            XCTAssertNil(identity.personalSession)
             XCTAssertNotNil(identity.error)
             await waitRevocation(fixture)
         }
@@ -123,6 +130,7 @@ final class AgencyIdentityLifecycleTests: XCTestCase {
         XCTAssertFalse(identity.busy)
         await waitRevocation(fixture)
         XCTAssertNil(identity.session)
+        XCTAssertNil(identity.personalSession)
         let calls = await fixture.calls()
         XCTAssertEqual(calls, [.login])
     }
@@ -139,11 +147,66 @@ final class AgencyIdentityLifecycleTests: XCTestCase {
         await until { !identity.busy }
         XCTAssertTrue(identity.registrationCompleted)
         XCTAssertNil(identity.challenge)
-        let session = try XCTUnwrap(identity.session)
-        let calls = await fixture.calls()
-        XCTAssertEqual(calls, [.registerStart, .registerConfirm, .access])
-        identity.validateForegroundSession(now: session.expiry.addingTimeInterval(1))
+        let account = try XCTUnwrap(identity.personalSession)
         XCTAssertNil(identity.session)
+        let calls = await fixture.calls()
+        XCTAssertEqual(calls, [.registerStart, .registerConfirm])
+        identity.validateForegroundSession(now: account.expiry.addingTimeInterval(1))
+        XCTAssertNil(identity.personalSession)
+        XCTAssertNil(identity.session)
+        await waitRevocation(fixture)
+    }
+
+    @MainActor func testCompanyUnavailableDoesNotBlockRegistrationOrRevokePersonalLogin() async throws {
+        let fixture = IdentityFixture()
+        let identity = store(fixture, companyEnabled: false)
+        identity.startRegistration(email: "test@example.com")
+        await until { !identity.busy }
+        identity.confirmRegistration(email: "test@example.com", code: "123456", first: "Test", last: "User", password: "TestPassword123")
+        await until { !identity.busy }
+        let account = try XCTUnwrap(identity.personalSession)
+        identity.authorizeCompany()
+        XCTAssertEqual(identity.personalSession?.id, account.id)
+        XCTAssertNil(identity.session)
+        let calls = await fixture.calls()
+        XCTAssertEqual(calls, [.registerStart, .registerConfirm])
+        let revocations = await fixture.logoutCount()
+        XCTAssertEqual(revocations, 0)
+        identity.close()
+        await waitRevocation(fixture)
+    }
+
+    @MainActor func testDeniedCompanyAccessKeepsPersonalSession() async throws {
+        let fixture = IdentityFixture(.denied)
+        let identity = store(fixture)
+        identity.login(email: "test@example.com", password: "TestPassword123")
+        await until { !identity.busy }
+        let account = try XCTUnwrap(identity.personalSession)
+        identity.authorizeCompany()
+        await until { !identity.busy }
+        XCTAssertNotNil(identity.error)
+        XCTAssertEqual(identity.personalSession?.id, account.id)
+        XCTAssertNil(identity.session)
+        let revocations = await fixture.logoutCount()
+        XCTAssertEqual(revocations, 0)
+        identity.close()
+        await waitRevocation(fixture)
+    }
+
+    @MainActor func testCompanyExpiryLeavesPersonalSession() async throws {
+        let fixture = IdentityFixture()
+        let identity = store(fixture)
+        identity.login(email: "test@example.com", password: "TestPassword123")
+        await until { !identity.busy }
+        let account = try XCTUnwrap(identity.personalSession)
+        identity.authorizeCompany()
+        await until { !identity.busy }
+        let company = try XCTUnwrap(identity.session)
+        identity.validateForegroundSession(now: company.expiry.addingTimeInterval(1))
+        XCTAssertNil(identity.session)
+        XCTAssertEqual(identity.personalSession?.id, account.id)
+        do { _ = try await company.client.identity(); XCTFail("Expired lease remained active") } catch {}
+        identity.close()
         await waitRevocation(fixture)
     }
 

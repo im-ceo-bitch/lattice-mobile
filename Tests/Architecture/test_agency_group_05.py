@@ -16,7 +16,7 @@ class Group05(unittest.TestCase):
 
     def test_release_closed(self):
         cfg = json.loads(read("Resources/EndpointConfig.json"))
-        self.assertTrue(all(not cfg[k] for k in ["agency_access_enabled", "agency_sales_enabled", "agency_group_enabled"]))
+        self.assertTrue(all(not cfg[k] for k in ["agency_sales_enabled", "agency_group_enabled"]))
         self.assertIn("salesEnabled: agencySalesEnabled", self.a)
         self.assertIn("guard salesEnabled, let config", self.c)
 

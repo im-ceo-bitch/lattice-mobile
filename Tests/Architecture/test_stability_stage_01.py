@@ -81,7 +81,8 @@ class StabilityStageOne(unittest.TestCase):
 
     def test_production_flags_not_enabled(self):
         config = json.loads(read("Resources/EndpointConfig.json"))
-        self.assertFalse(any(v for k, v in config.items() if k.startswith("agency_") and k.endswith("_enabled")))
+        self.assertTrue(config["agency_access_enabled"])
+        self.assertFalse(any(v for k, v in config.items() if k.startswith("agency_") and k.endswith("_enabled") and k != "agency_access_enabled"))
         self.assertIn("AuthStore(staffEnabled: false)", read("Sources/App/IumrahBusinessApp.swift"))
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ struct AgencyEntryView: View {
     @State private var last = ""
     @State private var code = ""
     @State private var expired = false
+    @State private var companyChoice: AgencyCompanyEntryAction?
     private enum Field: Hashable { case email, code, first, last, password, confirmation }
     @FocusState private var focused: Field?
 
@@ -42,6 +43,8 @@ struct AgencyEntryView: View {
                         }
                 }
                 .id(session.client.sessionID)
+            } else if let account = identity.personalSession {
+                companyEntry(account)
             } else if rootPresentation {
                 entryContent
             } else {
@@ -60,7 +63,7 @@ struct AgencyEntryView: View {
             }
         }
         .background(BusinessDesign.background)
-        .interactiveDismissDisabled(identity.busy || identity.session != nil)
+        .interactiveDismissDisabled(identity.busy || identity.personalSession != nil)
         .privacySensitive()
         .onDisappear { identity.close(); clearSecrets() }
         .onChange(of: phase) { _, next in
@@ -76,6 +79,9 @@ struct AgencyEntryView: View {
         }
         .onChange(of: auth.state) { _, next in if !rootPresentation && next != .signedOut { finish() } }
         .onChange(of: identity.registrationCompleted) { _, completed in if completed { registration = false; clearSecrets() } }
+        .onChange(of: identity.personalSession?.id) { _, _ in
+            clearSecrets(); registration = false; companyChoice = nil; focused = nil
+        }
         .onChange(of: identity.session?.client.sessionID) { _, _ in clearSecrets(); registration = false }
         .task(id: identity.challenge?.challengeID) {
             expired = false
@@ -92,7 +98,8 @@ struct AgencyEntryView: View {
         PersonalOrganizationsView(client: session.client, initialExpiry: session.expiry,
                                   standalone: true, accountLabel: session.displayName.isEmpty ? session.email : session.displayName,
                                   onSignOut: { identity.close() },
-                                  onSessionRejected: { identity.close(notice: "Доступ не подтверждён. Войдите снова.") })
+                                  onSessionRejected: { identity.closeCompany(notice: "Доступ к компании не подтверждён. Откройте её снова.") },
+                                  initialAction: companyChoice)
             .environment(\.personalBusinessClient, session.client)
             .environmentObject(emptyStaffDraft)
     }
@@ -100,24 +107,23 @@ struct AgencyEntryView: View {
     private var entryContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BusinessDesign.Space.lg) {
-                BusinessBrandLogo(width: 150).frame(height: 40, alignment: .leading)
                 if focused == nil {
-                    BusinessOrbit(diameter: 154, pinnedSymbol: "building.2", isActive: !identity.busy)
+                    BusinessOrbit(diameter: 184.8, pinnedSymbol: "building.2", isActive: !identity.busy)
                         .frame(maxWidth: .infinity).accessibilityHidden(true)
                 }
                 Text(registration ? "Создайте аккаунт" : "Войдите в Business")
                     .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("business.public.entry.title")
-                if AgencyIdentityPolicy.isEnabled {
-                    Text(registration ? "Создайте личный аккаунт, затем компанию или примите приглашение." :
-                            "Войдите с личной почтой. Выберите компанию, в которой у вас есть доступ.")
+                if AgencyIdentityPolicy.isPersonalIdentityEnabled {
+                    Text(registration ? "Зарегистрируйтесь с вашей электронной почтой." :
+                            "Войдите с электронной почтой и паролем.")
                         .foregroundStyle(BusinessDesign.muted)
                     credentialsCard
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
-                        Label("Подключение готовится", systemImage: "lock.shield")
+                        Label("Нет подключения", systemImage: "wifi.slash")
                             .font(BusinessDesign.TypeStyle.title)
-                        Text("Сервер личных аккаунтов Business ещё не подключён. Вход через глобального администратора отключён.")
+                        Text("Не удалось настроить защищённое соединение. Обновите приложение.")
                             .font(.subheadline).foregroundStyle(BusinessDesign.muted)
                         if !rootPresentation {
                             Button("Вернуться ко входу", action: finish).buttonStyle(BusinessActionStyle())
@@ -131,10 +137,75 @@ struct AgencyEntryView: View {
         .scrollDismissesKeyboard(.interactively)
     }
 
+    // Registration/login grant only the personal account. The user decides
+    // which company action to take next; authorization stays with the server.
+    private func companyEntry(_ account: AgencyIdentityStore.PersonalSession) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: BusinessDesign.Space.lg) {
+                if focused == nil {
+                    BusinessOrbit(diameter: 184.8, pinnedSymbol: "building.2", isActive: !identity.busy)
+                        .frame(maxWidth: .infinity).accessibilityHidden(true)
+                }
+                Text("Ваш аккаунт").font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("business.public.account.title")
+                BusinessOperatorRow(title: account.displayName.isEmpty ? account.email : account.displayName,
+                                    subtitle: account.email, symbol: "person.crop.circle", chevron: false)
+                if let choice = companyChoice {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label(choice.title, systemImage: choice == .join ? "person.badge.plus" : "building.2")
+                            .font(BusinessDesign.TypeStyle.title)
+                        if !identity.busy {
+                            Button("Продолжить") { identity.authorizeCompany() }
+                                .buttonStyle(BusinessActionStyle())
+                        }
+                        if let error = identity.error {
+                            Text(error).font(.footnote).foregroundStyle(BusinessDesign.muted)
+                        }
+                        if identity.busy { ProgressView("Проверяем доступ…") }
+                        Button("Назад") {
+                            companyChoice = nil
+                            clearSecrets(); focused = nil; identity.clearCompanyError()
+                        }.buttonStyle(BusinessActionStyle(primary: false)).disabled(identity.busy)
+                    }.padding(BusinessDesign.Size.controlInset).businessCard()
+                } else {
+                    Text("Как вы хотите использовать Business?").foregroundStyle(BusinessDesign.muted)
+                    Button("Создать компанию") { selectCompany(.create) }
+                        .buttonStyle(BusinessActionStyle())
+                        .accessibilityIdentifier("business.public.company.create")
+                    Button("Подключиться к компании") { selectCompany(.join) }
+                        .buttonStyle(BusinessActionStyle(primary: false))
+                        .accessibilityIdentifier("business.public.company.join")
+                    if !identity.registrationCompleted {
+                        Button("Мои компании") { selectCompany(.existing) }
+                            .buttonStyle(BusinessActionStyle(primary: false))
+                            .accessibilityIdentifier("business.public.company.existing")
+                    }
+                    if let error = identity.error {
+                        Text(error).font(.footnote).foregroundStyle(BusinessDesign.muted)
+                    }
+                }
+                Button("Выйти из аккаунта") { identity.close(); clearSecrets() }
+                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .frame(maxWidth: 620)
+            .padding(BusinessDesign.Space.page).frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private func selectCompany(_ choice: AgencyCompanyEntryAction) {
+        identity.clearCompanyError()
+        clearSecrets()
+        companyChoice = choice
+        // The personal session has already authenticated the user. The company
+        // server resolves membership and permissions, with no second password.
+        identity.authorizeCompany()
+    }
+
     private var credentialsCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Электронная почта").font(.subheadline.weight(.semibold))
-            TextField("name@example.com", text: $email)
+            TextField("Введите электронную почту", text: $email)
                 .keyboardType(.emailAddress).textContentType(.emailAddress)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
                 .businessInputSurface().focused($focused, equals: .email).disabled(identity.challenge != nil)
@@ -164,7 +235,7 @@ struct AgencyEntryView: View {
             if expired {
                 Text("Код истёк. Запросите новый.").font(.footnote).foregroundStyle(BusinessDesign.muted)
             }
-            if identity.busy { ProgressView("Проверяем доступ…").frame(maxWidth: .infinity) }
+            if identity.busy { ProgressView("Проверяем данные…").frame(maxWidth: .infinity) }
             Button(action: submit) { Text(actionTitle) }
                 .buttonStyle(BusinessActionStyle()).disabled(!canSubmit)
                 .accessibilityIdentifier("business.public.entry.submit")
@@ -178,8 +249,6 @@ struct AgencyEntryView: View {
                 identity.resetRegistration(); clearSecrets(); registration.toggle()
             }.font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityIdentifier("business.public.entry.toggleRegistration")
-            Text("Доступ требует подтверждённую почту, пароль и основное устройство.")
-                .font(.footnote).foregroundStyle(BusinessDesign.muted)
         }
         .disabled(identity.busy).padding(BusinessDesign.Size.controlInset).businessCard()
     }
@@ -196,7 +265,7 @@ struct AgencyEntryView: View {
             AgencyIdentityPolicy.validName(last) && AgencyIdentityPolicy.validPassword(password) && password == repeatPassword
     }
     private func submit() {
-        guard canSubmit, AgencyIdentityPolicy.isEnabled else { return }
+        guard canSubmit, AgencyIdentityPolicy.isPersonalIdentityEnabled else { return }
         focused = nil
         let secret = password
         let oneTimeCode = code

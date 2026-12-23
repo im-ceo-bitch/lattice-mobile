@@ -1,7 +1,7 @@
 import Foundation
 
 /// Public release metadata, never a server authorization claim. The default
-/// distribution cannot send personal credentials until the backend is accepted.
+/// company access flag does not gate the deployed personal account service.
 enum AgencyIdentityPolicy {
     static func enabled(config: Data?, trustedEndpoint: Bool) -> Bool {
         struct Release: Decodable { let agency_access_enabled: Bool }
@@ -17,6 +17,10 @@ enum AgencyIdentityPolicy {
             .flatMap { try? Data(contentsOf: $0) }
         return enabled(config: config, trustedEndpoint: KeplerEndpointPolicy.bundled.isConfigured)
     }()
+
+    // The deployed personal account service is independent of the company API.
+    // Both still require the bundled, trusted HTTPS origin.
+    static var isPersonalIdentityEnabled: Bool { KeplerEndpointPolicy.bundled.isConfigured }
 
     // Identifiers are opaque, but must not contain whitespace or controls.
     static func validIdentityID(_ value: String) -> Bool {
@@ -60,6 +64,15 @@ enum AgencyIdentityPolicy {
         if let date = iso.date(from: value) { return date }
         iso.formatOptions = [.withInternetDateTime]
         return iso.date(from: value)
+    }
+    // Company role is bound to the already-authenticated personal session.
+    // Server authorization is rechecked for each tenant request, not by a local flag.
+    static func companySessionExpiry(until: Int, sessionExpiry: Date, now: Date = Date()) -> Date? {
+        let serverEnd = Date(timeIntervalSince1970: Double(until))
+        let end = min(serverEnd, sessionExpiry)
+        guard serverEnd <= sessionExpiry.addingTimeInterval(1), end > now,
+              end <= now.addingTimeInterval(90 * 24 * 60 * 60 + 60) else { return nil }
+        return end
     }
     static func accessExpiry(until: Int, sessionExpiry: Date, now: Date = Date()) -> Date? {
         let end = min(Date(timeIntervalSince1970: Double(until)), sessionExpiry)

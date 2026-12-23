@@ -15,6 +15,16 @@ final class AgencyIdentityNativeTests: XCTestCase {
         }
     }
 
+    func testPersonalRoutesDoNotDependOnCompanyRelease() {
+        let personalRoutes: [AgencyIdentityTransport.Route] = [.login, .registerStart, .registerConfirm, .logout]
+        for route in personalRoutes {
+            XCTAssertTrue(AgencyIdentityTransport.routeEnabled(route, personal: true, company: false))
+            XCTAssertFalse(AgencyIdentityTransport.routeEnabled(route, personal: false, company: true))
+        }
+        XCTAssertFalse(AgencyIdentityTransport.routeEnabled(.access, personal: true, company: false))
+        XCTAssertTrue(AgencyIdentityTransport.routeEnabled(.access, personal: true, company: true))
+    }
+
     func testAnonymousLoginAndDisabledTransport() throws {
         let policy = KeplerEndpointPolicy(data: config)
         let request = try AgencyIdentityTransport.request(.login, body: Data("{}".utf8), credentials: nil,

@@ -2,7 +2,7 @@
   "environment": "production",
   "platform_api_url": "https://iumrah-backend.helloiumrah.workers.dev",
   "backend_api_url": "https://iumrah-backend.helloiumrah.workers.dev",
-  "agency_access_enabled": false,
+  "agency_access_enabled": true,
   "agency_sales_enabled": false,
   "agency_group_enabled": false,
   "agency_logistics_enabled": false,

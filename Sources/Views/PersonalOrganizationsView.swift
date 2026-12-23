@@ -10,6 +10,17 @@ extension EnvironmentValues {
     }
 }
 
+enum AgencyCompanyEntryAction: Equatable {
+    case create, join, existing
+    var title: String {
+        switch self {
+        case .create: return "Создать компанию"
+        case .join: return "Подключиться к компании"
+        case .existing: return "Мои компании"
+        }
+    }
+}
+
 @MainActor
 struct PersonalOrganizationsView: View {
     typealias API = KeplerOrganizations
@@ -19,6 +30,7 @@ struct PersonalOrganizationsView: View {
     var accountLabel = ""
     var onSignOut: (() -> Void)? = nil
     var onSessionRejected: (() -> Void)? = nil
+    var initialAction: AgencyCompanyEntryAction? = nil
     @Environment(\.personalBusinessClient) private var current
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
@@ -43,6 +55,9 @@ struct PersonalOrganizationsView: View {
     @State private var generation = UUID()
     @State private var loaded = false
     @State private var initialBootstrapped = false
+    @State private var didAutoOpen = false
+    @State private var showCreate = false
+    @State private var showJoin = false
     @State private var confirm: Change?
     @State private var editProfile: ProfileEdit?
     @State private var planning: PlanningAccess?
@@ -96,8 +111,9 @@ struct PersonalOrganizationsView: View {
                     if let expiry, expiry > Date() {
                         Text("Доступ до \(expiry.formatted(date: .omitted, time: .standard))").font(.caption)
                         if let issued {
-                            Text("Код показывается один раз. Письмо не отправлено. Передавайте только в тестовой среде.").font(.subheadline)
+                            Text("Код действует 24 часа и предназначен только для указанной почты сотрудника.").font(.subheadline)
                             Text(issued).textSelection(.enabled).font(.body.monospaced())
+                            ShareLink(item: "Приглашение в iumrah Business: " + issued).buttonStyle(BusinessActionStyle(primary: false))
                             action("Скрыть код") { self.issued = nil; reload() }
                         } else if let selected {
                             details(selected)
@@ -154,6 +170,8 @@ struct PersonalOrganizationsView: View {
             guard standalone, valid else { return }
             if !initialBootstrapped, let initialExpiry, initialExpiry > Date(), expiry == nil {
                 initialBootstrapped = true
+                showCreate = initialAction == .create
+                showJoin = initialAction == .join
                 expiry = initialExpiry
             }
             if let expiry, expiry > Date(), !loaded, job == nil { reload() }
@@ -205,8 +223,13 @@ struct PersonalOrganizationsView: View {
                 Button {
                     run { try await open(org) }
                 } label: {
-                    BusinessOperatorRow(title: org.name, subtitle: org.role.title + " · " + org.slug + ".iumrah.app", symbol: "building.2")
-                        .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+                    HStack(spacing: 4) {
+                        BusinessOperatorRow(title: org.name, subtitle: org.role.title + " · " + org.slug, symbol: "building.2")
+                        if org.verification == .verified {
+                            Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.blue)
+                                .accessibilityLabel("iumrah Verified")
+                        }
+                    }.padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
                 }.buttonStyle(.plain)
             }
             if let pending {
@@ -215,7 +238,7 @@ struct PersonalOrganizationsView: View {
                 Button("Удалить сохранённый запрос") { discard(pending) }
                     .frame(minHeight: 44).disabled(!journalAvailable && standalone)
             } else if !standalone || journalAvailable {
-                DisclosureGroup("Новая организация") {
+                DisclosureGroup("Новая организация", isExpanded: $showCreate) {
                     fields
                     action("Создать компанию") { create(API.Creation(name: name.trimmingCharacters(in: .whitespacesAndNewlines), slug: slug, requestID: UUID())) }.disabled(!validName)
                 }.padding(BusinessDesign.Size.controlInset).businessCard()
@@ -223,12 +246,20 @@ struct PersonalOrganizationsView: View {
                 Text("Создание компании временно закрыто: не удалось проверить сохранённый запрос. Обновите список.")
                     .font(.footnote).foregroundStyle(BusinessDesign.muted)
             }
-            DisclosureGroup("Принять приглашение") {
+            DisclosureGroup("Принять приглашение", isExpanded: $showJoin) {
                 SecureField("Код приглашения", text: $token).businessInputSurface()
                 action("Принять") {
                     let value = token
                     token = ""
-                    run { try await client.accept(value) }
+                    run { let joinedID = try await client.accept(value)
+                        let confirmed = try await client.organizations()
+                        try Task.checkCancellation()
+                        guard valid, let joined = confirmed.first(where: { $0.id == joinedID && $0.role != .owner }) else {
+                            throw API.Fault.unavailable
+                        }
+                        organizations = confirmed
+                        loaded = true
+                        try await open(joined) }
                 }.disabled(!AgencyIdentityPolicy.validSecret(token))
             }.padding(BusinessDesign.Size.controlInset).businessCard()
         }
@@ -236,21 +267,23 @@ struct PersonalOrganizationsView: View {
 
     @ViewBuilder private var fields: some View {
         TextField("Название", text: $name).businessInputSurface()
-        TextField("Поддомен", text: $slug).autocorrectionDisabled().textInputAutocapitalization(.never).businessInputSurface()
-        if validName { Text(slug + ".iumrah.app").font(.subheadline.weight(.semibold)) }
-        Text("Строчные латинские буквы, цифры и внутренние дефисы. Адрес проверяется при сохранении; сайт не публикуется автоматически.").font(.footnote).foregroundStyle(BusinessDesign.muted)
+        TextField("Идентификатор компании", text: $slug).autocorrectionDisabled().textInputAutocapitalization(.never).businessInputSurface()
+        if validName { Text(slug).font(.subheadline.weight(.semibold)) }
+        Text("Строчные латинские буквы, цифры и внутренние дефисы. Идентификатор должен быть уникальным; сайт не публикуется автоматически.").font(.footnote).foregroundStyle(BusinessDesign.muted)
     }
 
     @ViewBuilder private func details(_ org: API.Organization) -> some View {
         Button("Все организации") { clearSelection() }.frame(minHeight: 44)
         VStack(alignment: .leading, spacing: 8) {
             Text(org.name).font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
-            Text(org.role.title + " · " + org.slug + ".iumrah.app").font(.subheadline)
-            Label(org.legal == "unverified" ? "Юридическая проверка не пройдена" : "Статус Kepler · " + org.legal,
-                  systemImage: "info.circle")
-                .font(.footnote).foregroundStyle(BusinessDesign.muted)
-            Text("Регистрация организации не активирует продажи, публикацию сайта или финансовые операции.")
-                .font(.footnote).foregroundStyle(BusinessDesign.muted)
+            Text(org.role.title + " · " + org.slug).font(.subheadline)
+            if org.verification == .verified {
+                Label("iumrah Verified", systemImage: "checkmark.seal.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.blue)
+            } else {
+                Text(org.verification?.title ?? "Статус проверки неизвестен")
+                    .font(.footnote).foregroundStyle(BusinessDesign.muted)
+            }
         }.padding(BusinessDesign.Size.controlInset).frame(maxWidth: .infinity, alignment: .leading).businessCard()
         if standalone, API.agencyManagementEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), let expiry {
             Button { sales = PlanningAccess(org: org, expiresAt: expiry, startsManagement: true) } label: {
@@ -270,9 +303,6 @@ struct PersonalOrganizationsView: View {
                     BusinessOperatorRow(title: "Продажи и места", subtitle: "Предложения, резервы, реестр", symbol: "ticket")
                         .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
                 }.buttonStyle(.plain)
-            } else {
-                BusinessOperatorRow(title: "Продажи и места", subtitle: "Закрыто до проверки Kepler", symbol: "lock.shield", chevron: false)
-                    .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
             }
         }
         if org.role == .admin || org.role == .owner {
@@ -463,6 +493,10 @@ struct PersonalOrganizationsView: View {
                 loaded = true
                 restoreCreation()
                 if let org = values.first(where: { $0.id == previous }) { try await open(org) }
+                else if !didAutoOpen, initialAction == .existing, values.count == 1, let org = values.first {
+                    didAutoOpen = true
+                    try await open(org)
+                }
             } catch {
                 guard valid, generation == key else { return }
                 clearSelection()
@@ -476,9 +510,9 @@ struct PersonalOrganizationsView: View {
                 case .denied:
                     reset()
                     if standalone { (onSessionRejected ?? onSignOut)?() }
-                    else { notice = "Проверьте права, почту и основное устройство. Подтвердите доступ заново." }
+                    else { notice = "Проверьте доступ к компании и войдите в личный аккаунт заново." }
                 case .limited: notice = "Лимит попыток. Дождитесь окончания ограничения."
-                case .conflict: notice = "Изменились данные или права. Обновите список и проверьте поддомен."
+                case .conflict: notice = "Изменились данные или права. Обновите список и проверьте идентификатор."
                 case .invalid: notice = "Проверьте введённые данные и обновите список."
                 default: notice = "Результат не подтверждён. Обновите список и проверьте команду перед повтором."
                 }

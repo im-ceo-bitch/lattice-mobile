@@ -16,7 +16,7 @@ class Connect07(unittest.TestCase):
 
     def test_independent_closed_release(self):
         cfg = json.loads(read("Resources/EndpointConfig.json"))
-        for flag in ("agency_access_enabled", "agency_sales_enabled", "agency_group_enabled", "agency_connect_enabled"):
+        for flag in ("agency_sales_enabled", "agency_group_enabled", "agency_connect_enabled"):
             self.assertFalse(cfg[flag])
         self.assertIn("groupEnabled: agencyGroupEnabled", self.a)
         self.assertIn("!command.isConnect || Self.agencyConnectEnabled", self.a)

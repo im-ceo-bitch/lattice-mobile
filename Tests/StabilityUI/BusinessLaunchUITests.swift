@@ -8,6 +8,10 @@ final class BusinessLaunchUITests: XCTestCase {
         let title = app.staticTexts["business.public.entry.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 12), "Public entry missing", file: file, line: line)
         XCTAssertEqual(app.state, .runningForeground, file: file, line: line)
+        XCTAssertTrue(app.textFields["business.public.entry.email"].exists, file: file, line: line)
+        XCTAssertTrue(app.secureTextFields["business.public.entry.password"].exists, file: file, line: line)
+        XCTAssertTrue(app.buttons["business.public.entry.toggleRegistration"].exists, file: file, line: line)
+        XCTAssertFalse(app.staticTexts["Подключение готовится"].exists, file: file, line: line)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "helloiumrah")).firstMatch.exists, file: file, line: line)
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", "superadmin")).firstMatch.exists, file: file, line: line)
         for field in app.textFields.allElementsBoundByIndex {
@@ -23,6 +27,22 @@ final class BusinessLaunchUITests: XCTestCase {
             assertPublicEntry(app)
             app.terminate()
         }
+    }
+
+    @MainActor func testPersonalRegistrationStartsWithEmail() {
+        let app = XCUIApplication()
+        app.launch()
+        assertPublicEntry(app)
+        let button = app.buttons["business.public.entry.toggleRegistration"]
+        if !button.isHittable { app.swipeUp() }
+        button.tap()
+        XCTAssertEqual(app.staticTexts["business.public.entry.title"].label, "Создайте аккаунт")
+        XCTAssertTrue(app.textFields["business.public.entry.email"].exists)
+        XCTAssertFalse(app.buttons["business.public.company.create"].exists)
+        XCTAssertFalse(app.buttons["business.public.company.join"].exists)
+        XCTAssertFalse(app.secureTextFields["business.public.entry.password"].exists)
+        XCTAssertEqual(app.buttons["business.public.entry.submit"].label, "Получить код")
+        app.terminate()
     }
 
     @MainActor func testBackgroundForegroundAndRotation() {

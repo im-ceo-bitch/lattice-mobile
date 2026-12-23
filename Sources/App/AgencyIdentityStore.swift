@@ -30,12 +30,23 @@ import OSLog
 }
 
 @MainActor final class AgencyIdentityStore: ObservableObject {
+    struct PersonalSession {
+        let id = UUID()
+        let iumrahID, email, displayName: String
+        let expiry: Date
+        let monotonicDeadline: ContinuousClock.Instant
+
+        func isCurrent(now: Date = Date()) -> Bool {
+            now < expiry && ContinuousClock.now < monotonicDeadline
+        }
+    }
     struct Session {
         let client: KeplerOrganizations
         let lease: AgencyCredentialLease
         let email, displayName: String
         let expiry: Date
     }
+    @Published private(set) var personalSession: PersonalSession?
     @Published private(set) var session: Session?
     @Published private(set) var challenge: AgencyIdentityTransport.Challenge?
     @Published private(set) var busy = false
@@ -43,21 +54,26 @@ import OSLog
     @Published private(set) var registrationCompleted = false
     private let transport: any AgencyIdentityServing
     private let enabled: Bool
+    let companyAccessAvailable: Bool
+    private var personalCredential: AgencyIdentityTransport.Credentials?
+    private var companyExpiryJob: Task<Void, Never>?
     private let deviceProvider: @MainActor () throws -> AgencyIdentityTransport.Device
     private let diagnostics = Logger(subsystem: "com.iumrah.root", category: "public-auth")
 
     init() {
         transport = AgencyIdentityTransport()
-        enabled = AgencyIdentityPolicy.isEnabled
+        enabled = AgencyIdentityPolicy.isPersonalIdentityEnabled
+        companyAccessAvailable = AgencyIdentityPolicy.isEnabled
         deviceProvider = { try AgencyInstallationVault.device() }
     }
 
     #if DEBUG
     // Test-only injection, absent from the distribution build. No UI launch
     // argument, environment variable or runtime switch opens this path.
-    init(testTransport: any AgencyIdentityServing, deviceProvider: @escaping @MainActor () throws -> AgencyIdentityTransport.Device) {
+    init(testTransport: any AgencyIdentityServing, deviceProvider: @escaping @MainActor () throws -> AgencyIdentityTransport.Device, companyEnabled: Bool = true) {
         transport = testTransport
         enabled = true
+        companyAccessAvailable = companyEnabled
         self.deviceProvider = deviceProvider
     }
     #endif
@@ -65,17 +81,17 @@ import OSLog
     private var job: Task<Void, Never>?
     private var expiryJob: Task<Void, Never>?
     private var challengeEmail: String?
-    private enum Operation: Equatable { case login, registerStart, registerConfirm }
+    private enum Operation: Equatable { case login, registerStart, registerConfirm, companyAccess }
     private var activeOperation: Operation?
 
     func login(email: String, password: String) {
-        guard !busy, session == nil, AgencyIdentityPolicy.validEmail(email), AgencyIdentityPolicy.validPassword(password) else { return }
+        guard !busy, personalSession == nil, AgencyIdentityPolicy.validEmail(email), AgencyIdentityPolicy.validPassword(password) else { return }
         registrationCompleted = false
         run(.login) { key in
             let device = try self.deviceProvider()
             let result: AgencyIdentityTransport.LoginReply = try await self.transport.send(.login,
                 payload: AgencyIdentityTransport.LoginPayload(identifier: email, password: password, device: device))
-            try await self.establish(result, device: device, password: password, expectedEmail: email, key: key)
+            try await self.establish(result, device: device, expectedEmail: email, key: key)
         }
     }
 
@@ -94,7 +110,7 @@ import OSLog
     }
 
     func confirmRegistration(email: String, code: String, first: String, last: String, password: String) {
-        guard !busy, session == nil, let challenge, challengeEmail == email else { return }
+        guard !busy, personalSession == nil, let challenge, challengeEmail == email else { return }
         guard let expiry = AgencyIdentityPolicy.serverDate(challenge.expiresAt), expiry > Date() else {
             self.challenge = nil; challengeEmail = nil
             error = "Код истёк. Запросите новый."
@@ -111,59 +127,104 @@ import OSLog
                AgencyIdentityPolicy.matchesEmail(result.account.email, expected: email) {
                 self.challenge = nil; self.challengeEmail = nil; self.registrationCompleted = true
             }
-            try await self.establish(result, device: device, password: password, expectedEmail: email, key: key)
+            try await self.establish(result, device: device, expectedEmail: email, key: key)
         }
     }
 
     private func establish(_ result: AgencyIdentityTransport.LoginReply, device: AgencyIdentityTransport.Device,
-                           password: String, expectedEmail: String, key: UUID) async throws {
+                           expectedEmail: String, key: UUID) async throws {
         guard result.ok, AgencyIdentityPolicy.validSecret(result.session.token) else { throw AgencyIdentityTransport.Failure.unconfirmed }
         let credentials = AgencyIdentityTransport.Credentials(bearer: result.session.token, device: device)
         do {
             guard AgencyIdentityPolicy.validIdentityID(result.account.iumrahID),
                   AgencyIdentityPolicy.matchesEmail(result.account.email, expected: expectedEmail),
-                  result.account.displayName.utf8.count <= 512,
+                  result.account.displayName.utf16.count <= 240,
                   !result.account.displayName.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }),
                   let sessionExpiry = AgencyIdentityPolicy.serverDate(result.session.expiresAt), sessionExpiry > Date() else {
                 throw AgencyIdentityTransport.Failure.unconfirmed
             }
             try Task.checkCancellation()
             guard generation == key else { throw CancellationError() }
-            let reply: AgencyIdentityTransport.Elevation = try await transport.send(.access,
-                payload: ["password": password], credentials: credentials)
-            try Task.checkCancellation()
-            guard generation == key, reply.ok,
-                  AgencyIdentityPolicy.validIdentityID(reply.account.uid),
-                  let end = AgencyIdentityPolicy.accessExpiry(until: reply.account.until_s, sessionExpiry: sessionExpiry)
-            else { throw AgencyIdentityTransport.Failure.denied }
-            // uid is minted by /access, NOT the personal pilgrim ID or staff login.
-            let lease = AgencyCredentialLease(credential: credentials, uid: reply.account.uid, expiry: end)
-            let client = KeplerOrganizations(origin: KeplerEndpointPolicy.productionOrigin, uid: reply.account.uid,
-                                             sessionID: UUID(), workspaceLogin: result.account.iumrahID,
-                                             identity: { try await lease.identity() })
-            session = Session(client: client, lease: lease, email: result.account.email,
-                              displayName: result.account.displayName, expiry: end)
+            // Complete personal authentication BEFORE asking for a company.
+            // The session is memory-only and never grants staff or tenant privileges.
+            let account = PersonalSession(iumrahID: result.account.iumrahID,
+                                          email: result.account.email, displayName: result.account.displayName,
+                                          expiry: sessionExpiry,
+                                          monotonicDeadline: ContinuousClock.now.advanced(by: .seconds(max(0, sessionExpiry.timeIntervalSinceNow))))
+            personalCredential = credentials
+            personalSession = account
             diagnostics.notice("Personal session established")
             challenge = nil; challengeEmail = nil
             expiryJob?.cancel()
             expiryJob = Task { [weak self] in
                 do {
-                    try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
-                    guard let self, self.session?.client.sessionID == client.sessionID else { return }
-                    self.close(notice: "Время доступа истекло. Войдите снова.")
+                    try await Task.sleep(for: .seconds(max(0, sessionExpiry.timeIntervalSinceNow)))
+                    guard let self, self.personalSession?.id == account.id else { return }
+                    self.close(notice: "Время сеанса истекло. Войдите снова.")
                 } catch {}
             }
         } catch {
-            // If the login produced a token but elevation failed, revoke it
-            // best-effort independently of the canceled UI task.
+            // Reject and revoke an unconfirmed or canceled personal login.
             let transport = transport
             Task.detached { _ = await transport.logout(credentials) }
             throw error
         }
     }
 
+    // Explicit company entry; never called by personal registration.
+    func authorizeCompany() {
+        guard !busy, session == nil, let account = personalSession,
+              account.isCurrent(), let credentials = personalCredential else { return }
+        guard companyAccessAvailable else {
+            error = "Сервис компаний пока недоступен. Ваш личный аккаунт остаётся активным."
+            return
+        }
+        run(.companyAccess) { key in
+            let reply: AgencyIdentityTransport.Elevation = try await self.transport.send(.access,
+                payload: [String: String](), credentials: credentials)
+            try Task.checkCancellation()
+            guard self.generation == key, self.personalSession?.id == account.id, account.isCurrent(), reply.ok,
+                  AgencyIdentityPolicy.validIdentityID(reply.account.uid),
+                  let end = AgencyIdentityPolicy.companySessionExpiry(until: reply.account.until_s, sessionExpiry: account.expiry)
+            else { throw AgencyIdentityTransport.Failure.denied }
+            // uid is minted by /access, NOT the personal pilgrim ID or staff login.
+            let lease = AgencyCredentialLease(credential: credentials, uid: reply.account.uid, expiry: end)
+            let client = KeplerOrganizations(origin: KeplerEndpointPolicy.productionOrigin, uid: reply.account.uid,
+                                             sessionID: UUID(), workspaceLogin: account.iumrahID,
+                                             identity: { try await lease.identity() })
+            self.session = Session(client: client, lease: lease, email: account.email,
+                                   displayName: account.displayName, expiry: end)
+            self.companyExpiryJob?.cancel()
+            self.companyExpiryJob = Task { [weak self] in
+                do {
+                    try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
+                    guard let self, self.session?.client.sessionID == client.sessionID else { return }
+                    self.closeCompany(notice: "Время доступа к компании истекло. Откройте компанию снова.")
+                } catch {}
+            }
+        }
+    }
+
+    func clearCompanyError() {
+        guard !busy, personalSession != nil else { return }
+        error = nil
+    }
+
+    func closeCompany(notice: String? = nil) {
+        companyExpiryJob?.cancel(); companyExpiryJob = nil
+        let previous = session
+        _ = previous?.lease.close()
+        session = nil
+        error = notice
+    }
+
     private func run(_ kind: Operation, _ operation: @escaping @MainActor (UUID) async throws -> Void) {
         guard enabled, !busy, session == nil else { return }
+        if kind == .companyAccess {
+            guard companyAccessAvailable, personalSession?.isCurrent() == true else { return }
+        } else {
+            guard personalSession == nil else { return }
+        }
         // Each request has its own generation; an earlier completion (including
         // a best-effort logout acknowledgement) cannot modify a new attempt.
         generation = UUID()
@@ -179,7 +240,7 @@ import OSLog
                 let message = (error as? AgencyIdentityTransport.Failure)?.localizedDescription
                     ?? "Не удалось подтвердить результат. Проверьте соединение."
                 diagnostics.notice("Personal identity request failed")
-                self.error = self.registrationCompleted ? "Аккаунт создан. " + message : message
+                self.error = self.registrationCompleted && self.personalSession == nil ? "Аккаунт создан. " + message : message
             }
         }
     }
@@ -209,8 +270,10 @@ import OSLog
     /// ContinuousClock sleeps can resume late after suspension. Always re-check
     /// the server deadline when foreground returns, without extending privileges.
     func validateForegroundSession(now: Date = Date()) {
-        if let session, session.expiry <= now || !session.lease.isCurrent(now: now) {
-            close(notice: "Время доступа истекло. Войдите снова.")
+        if let personalSession, !personalSession.isCurrent(now: now) {
+            close(notice: "Время сеанса истекло. Войдите снова.")
+        } else if let session, session.expiry <= now || !session.lease.isCurrent(now: now) {
+            closeCompany(notice: "Время доступа к компании истекло. Откройте компанию снова.")
         }
     }
 
@@ -219,15 +282,17 @@ import OSLog
         job?.cancel(); job = nil
         activeOperation = nil
         expiryJob?.cancel(); expiryJob = nil
-        let previous = session
-        if previous != nil { diagnostics.notice("Personal session closed") }
-        session = nil; challenge = nil; challengeEmail = nil; busy = false; error = notice; registrationCompleted = false
-        if let credentials = previous?.lease.close() {
+        closeCompany()
+        let credentials = personalCredential
+        personalCredential = nil
+        if personalSession != nil { diagnostics.notice("Personal session closed") }
+        personalSession = nil; challenge = nil; challengeEmail = nil; busy = false; error = notice; registrationCompleted = false
+        if let credentials {
             let key = generation
             let transport = transport
             Task {
                 let revoked = await transport.logout(credentials)
-                if !revoked, generation == key, session == nil, error == notice {
+                if !revoked, generation == key, personalSession == nil, error == notice {
                     error = "Доступ на устройстве закрыт. Сервер не подтвердил завершение сеанса."
                 }
             }

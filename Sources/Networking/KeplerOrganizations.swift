@@ -24,10 +24,22 @@ struct KeplerOrganizations {
             }
         }
     }
+    enum CompanyVerification: String, Codable, CaseIterable {
+        case unverified, underReview = "under_review", verified, rejected
+        var title: String {
+            switch self {
+            case .unverified: return "Компания не верифицирована"
+            case .underReview: return "Компания на проверке"
+            case .verified: return "iumrah Verified"
+            case .rejected: return "Проверка не пройдена"
+            }
+        }
+    }
     struct Organization: Decodable, Identifiable {
         let id, name, slug, legal: String
         let role: Role
         let version: Int
+        var verification: CompanyVerification? { CompanyVerification(rawValue: legal) }
     }
     struct Member: Decodable, Identifiable {
         let id, recipient: String
@@ -256,7 +268,7 @@ struct KeplerOrganizations {
     func organizations() async throws -> [Organization] {
         let values: [Organization] = try await list(["organizations"])
         guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
-            AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0
+            AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0 && $0.verification != nil
         }) else { throw Fault.unavailable }
         return values
     }
@@ -297,9 +309,13 @@ struct KeplerOrganizations {
               ["email": email, "role": role.rawValue], role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
         return token
     }
-    func accept(_ token: String) async throws {
+    func accept(_ token: String) async throws -> String {
         guard AgencyIdentityPolicy.validSecret(token) else { throw Fault.invalid }
-        _ = try await write("POST", ["accept"], ["token": token])
+        let reply: ListReply<Receipt> = try await send("POST", ["accept"], JSONEncoder().encode(["token": token]))
+        guard reply.ok, reply.items.count == 1, let item = reply.items.first,
+              item.version > 0, let org = item.org, AgencyIdentityPolicy.validIdentityID(org),
+              let role = item.role, role != .owner else { throw Fault.unavailable }
+        return org
     }
     func update(_ member: Member, in org: Organization, role: Role?) async throws {
         guard member.role != .owner, role != .owner else { throw Fault.denied }

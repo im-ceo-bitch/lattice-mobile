@@ -23,15 +23,16 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
         case logout = "/api/package/client/account/logout"
     }
     enum Failure: LocalizedError {
-        case unavailable, invalid, denied, locked, limited, conflict, login, unconfirmed, primary
+        case unavailable, invalid, denied, locked, limited, conflict, login, unconfirmed, primary, emailAlreadyConnected
         var errorDescription: String? {
             switch self {
-            case .unavailable: return "Сервис агентств пока недоступен. Повторите позже."
+            case .unavailable: return "Сервис временно недоступен. Повторите позже."
             case .invalid: return "Проверьте данные или код из письма."
             case .denied: return "Не удалось подтвердить доступ. Проверьте почту и пароль."
             case .primary: return "Business требует подтверждённое основное устройство. Не меняйте устройство без действующей процедуры восстановления."
             case .locked: return "Аккаунт временно заблокирован. Повторите позже."
             case .limited: return "Слишком много попыток. Дождитесь окончания ограничения."
+            case .emailAlreadyConnected: return "Эта почта уже зарегистрирована. Войдите в свой аккаунт."
             case .conflict: return "Данные уже используются или изменились. Проверьте их перед новой попыткой."
             case .login: return "Не удалось войти. Проверьте почту и пароль."
             case .unconfirmed: return "Сервер не подтвердил результат. Не повторяйте запрос автоматически."
@@ -114,17 +115,26 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
             let code = try? JSONDecoder().decode(ErrorReply.self, from: data).error
             if code == "PRIMARY_REQUIRED" || code == "DEVICE_REQUIRED" { throw Failure.primary }
             throw Failure.denied
-        case 409: throw Failure.conflict
+        case 409:
+            if (try? JSONDecoder().decode(ErrorReply.self, from: data).error) == "EMAIL_ALREADY_CONNECTED" {
+                throw Failure.emailAlreadyConnected
+            }
+            throw Failure.conflict
         case 423: throw Failure.locked
         case 429: throw Failure.limited
         case 404, 405, 503: throw Failure.unavailable
         default: throw Failure.unconfirmed
         }
     }
+    static func routeEnabled(_ route: Route, personal: Bool, company: Bool) -> Bool {
+        personal && (route != .access || company)
+    }
     func send<T: Decodable & Sendable, Payload: Encodable & Sendable>(_ route: Route, payload: Payload, credentials: Credentials? = nil) async throws -> T {
         let body = try JSONEncoder().encode(payload)
         let request = try Self.request(route, body: body, credentials: credentials,
-                                       policy: .bundled, enabled: AgencyIdentityPolicy.isEnabled)
+                                       policy: .bundled, enabled: Self.routeEnabled(route,
+                                           personal: AgencyIdentityPolicy.isPersonalIdentityEnabled,
+                                           company: AgencyIdentityPolicy.isEnabled))
         let config = URLSessionConfiguration.ephemeral
         config.httpShouldSetCookies = false
         config.httpCookieStorage = nil

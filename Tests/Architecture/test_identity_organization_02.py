@@ -8,17 +8,19 @@ def read(path):
     return (ROOT / path).read_text()
 
 class AgencyIdentityOrganization(unittest.TestCase):
-    def test_release_gate_is_off_by_default_and_checked_twice(self):
-        self.assertIs(json.loads(read("Resources/EndpointConfig.json"))["agency_access_enabled"], False)
+    def test_company_candidate_enabled_but_personal_auth_is_independent(self):
+        self.assertIs(json.loads(read("Resources/EndpointConfig.json"))["agency_access_enabled"], True)
         policy = read("Sources/Core/AgencyIdentityPolicy.swift")
         self.assertIn("JSONDecoder().decode(Release.self", policy)
         self.assertIn("trustedEndpoint", policy)
         entry = read("Sources/Views/AgencyEntryView.swift")
-        self.assertIn("if AgencyIdentityPolicy.isEnabled", entry)
-        self.assertIn("guard canSubmit, AgencyIdentityPolicy.isEnabled", entry)
+        self.assertIn("if AgencyIdentityPolicy.isPersonalIdentityEnabled", entry)
+        self.assertIn("guard canSubmit, AgencyIdentityPolicy.isPersonalIdentityEnabled", entry)
         identity = read("Sources/Networking/AgencyIdentityTransport.swift")
         self.assertIn("guard enabled, policy.isConfigured", identity)
-        self.assertIn("enabled: AgencyIdentityPolicy.isEnabled", identity)
+        self.assertIn("personal: AgencyIdentityPolicy.isPersonalIdentityEnabled", identity)
+        self.assertIn("company: AgencyIdentityPolicy.isEnabled", identity)
+        self.assertIn("personal && (route != .access || company)", identity)
         self.assertIn("guard AgencyIdentityPolicy.isEnabled", read("Sources/Networking/KeplerOrganizations.swift"))
 
     def test_exact_identity_routes(self):
@@ -51,10 +53,10 @@ class AgencyIdentityOrganization(unittest.TestCase):
 
     def test_established_uid_is_server_minted(self):
         store = read("Sources/App/AgencyIdentityStore.swift")
-        self.assertIn('payload: ["password": password], credentials: credentials', store)
+        self.assertIn('payload: [String: String](), credentials: credentials', store)
         self.assertIn('uid: reply.account.uid', store)
-        self.assertIn('workspaceLogin: result.account.iumrahID', store)
-        self.assertIn('AgencyIdentityPolicy.accessExpiry', store)
+        self.assertIn('workspaceLogin: account.iumrahID', store)
+        self.assertIn('AgencyIdentityPolicy.companySessionExpiry', store)
         self.assertNotIn('uid: result.account.iumrahID', store)
         for term in ['AuthStore()', 'SessionUser(', 'APIClient.shared', 'BusinessSessionVault.', 'UserDefaults.']:
             self.assertNotIn(term, store)
@@ -112,7 +114,7 @@ class AgencyIdentityOrganization(unittest.TestCase):
         self.assertIn('pending = value', root)
         self.assertIn('create(pending)', root)
         self.assertIn('pending = nil', root)
-        self.assertIn('slug + ".iumrah.app"', root)
+        self.assertIn('Идентификатор компании', root)
         self.assertIn('сайт не публикуется автоматически', root)
 
     def test_owner_versioned_draft_and_no_silent_replay(self):
@@ -129,12 +131,12 @@ class AgencyIdentityOrganization(unittest.TestCase):
 
     def test_invitation_and_legal_state(self):
         view = read("Sources/Views/PersonalOrganizationsView.swift")
-        self.assertIn('Письмо не отправлено', view)
-        self.assertIn('Передавайте только в тестовой среде', view)
+        self.assertIn('Код действует 24 часа', view)
+        self.assertIn('ShareLink(item:', view)
         self.assertIn('member.role != .owner', view)
         self.assertIn('member.member != nil', view)
         self.assertIn('case .conflict:', view)
-        self.assertIn('Регистрация организации не активирует продажи', view)
+        self.assertIn('org.verification == .verified', view)
         self.assertNotIn('Link(destination:', view)
 
     def test_system_design_and_native_checks(self):

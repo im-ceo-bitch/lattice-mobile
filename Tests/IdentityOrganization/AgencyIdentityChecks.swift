@@ -8,6 +8,13 @@ struct AgencyIdentityChecks {
         """.utf8)
         let policy = KeplerEndpointPolicy(data: config)
         precondition(policy.isConfigured)
+        let personalRoutes: [AgencyIdentityTransport.Route] = [.login, .registerStart, .registerConfirm, .logout]
+        for route in personalRoutes {
+            precondition(AgencyIdentityTransport.routeEnabled(route, personal: true, company: false))
+            precondition(!AgencyIdentityTransport.routeEnabled(route, personal: false, company: true))
+        }
+        precondition(!AgencyIdentityTransport.routeEnabled(.access, personal: true, company: false))
+        precondition(AgencyIdentityTransport.routeEnabled(.access, personal: true, company: true))
         precondition(AgencyIdentityPolicy.enabled(config: config, trustedEndpoint: true))
         precondition(!AgencyIdentityPolicy.enabled(config: config, trustedEndpoint: false))
         for value in ["{}", #"{"agency_access_enabled":false}"#, #"{"agency_access_enabled":1}"#, #"{"agency_access_enabled":"true"}"#] {
