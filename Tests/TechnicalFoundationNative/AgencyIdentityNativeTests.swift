@@ -84,4 +84,19 @@ final class AgencyIdentityNativeTests: XCTestCase {
         XCTAssertThrowsError(try AgencyIdentityTransport.decode(AgencyIdentityTransport.Receipt.self,
                              data: Data("not-json".utf8), status: 200))
     }
+
+    func testPersonalSessionRoutesRequireDeviceProofWithoutStaffHeaders() throws {
+        let policy = KeplerEndpointPolicy(data: config)
+        let credentials = AgencyIdentityTransport.Credentials(bearer: String(repeating: "s", count: 43),
+            device: .init(installationID: "installation-01234567890", secret: String(repeating: "d", count: 43),
+            name: "Fixture", model: "Fixture", platform: "ios", osVersion: "26.0", appVersion: "1.0", locale: "ru"))
+        for route in [AgencyIdentityTransport.Route.currentSession, .sessions, .revokeSession, .revokeOthers] {
+            XCTAssertThrowsError(try AgencyIdentityTransport.request(route, body: nil, credentials: nil, policy: policy, enabled: true))
+            let request = try AgencyIdentityTransport.request(route, body: nil, credentials: credentials, policy: policy, enabled: true)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer " + credentials.bearer)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "X-Iumrah-Device-ID"), credentials.device.installationID)
+            XCTAssertNil(request.value(forHTTPHeaderField: "X-Iumrah-Business-Session"))
+            XCTAssertFalse(request.httpShouldHandleCookies)
+        }
+    }
 }

@@ -32,6 +32,7 @@ struct PersonalOrganizationsView: View {
     var onSessionRejected: (() -> Void)? = nil
     var initialAction: AgencyCompanyEntryAction? = nil
     var onPersonalAccount: (() -> Void)? = nil
+    var onOpenSessions: (() -> Void)? = nil
     @Environment(\.personalBusinessClient) private var current
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
@@ -730,6 +731,9 @@ struct PersonalOrganizationsView: View {
         case .security:
             BusinessOperatorRow(title: accountLabel.isEmpty ? "Business-аккаунт" : accountLabel, subtitle: org.role.title, symbol: "person.crop.circle", chevron: false)
             if let expiry { LabeledContent("Доступ до", value: expiry.formatted()) }
+            if let onOpenSessions {
+                workspaceLink("Устройства и сеансы", subtitle: "Управление входами", symbol: "laptopcomputer.and.iphone", perform: onOpenSessions)
+            }
             if let onSignOut {
                 Button("Выйти из Business") { reset(); onSignOut() }.buttonStyle(BusinessActionStyle(primary: false))
             }

@@ -1,7 +1,17 @@
 import SwiftUI
 import UIKit
 
+@MainActor
 struct BusinessSessionsView: View {
+    var personal: AgencyIdentityStore? = nil
+    private var scope: String? {
+        if let personal { return personal.personalSession?.id.uuidString }
+        return auth.user?.login
+    }
+    private var sessionAccessAllowed: Bool {
+        if let personal { return personal.personalSession?.isCurrent() == true }
+        return !lock.isLocked && auth.user != nil
+    }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.businessUsesPersistentSidebar) private var usesPersistentSidebar
     @EnvironmentObject private var auth: AuthStore
@@ -59,8 +69,9 @@ struct BusinessSessionsView: View {
             }
         }
         .privacySensitive()
-        .task(id: auth.user?.login) { clear(); await load() }
+        .task(id: scope) { clear(); await load() }
         .onChange(of: lock.isLocked) { _, locked in
+            guard personal == nil else { return }
             clear()
             if !locked { Task { await load() } }
         }
@@ -146,10 +157,19 @@ struct BusinessSessionsView: View {
                 currentIsPrimary: currentSession.isPrimary,
                 working: workingSessionID == currentSession.id,
                 onApprove: nil,
+                showsTrust: personal == nil,
                 onTerminate: { confirmation = .terminate(currentSession) }
             )
         }
 
+        if response != nil && otherSessions.isEmpty {
+            Label("Других активных сеансов нет", systemImage: "checkmark.shield")
+                .font(.subheadline).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity).padding(18).businessCard()
+        }
+        if response == nil && !loading {
+            Button("Повторить проверку") { Task { await load() } }.buttonStyle(BusinessActionStyle(primary: false))
+        }
         if !otherSessions.isEmpty {
             sectionLabel("АКТИВНЫЕ СЕАНСЫ")
             VStack(spacing: 12) {
@@ -158,9 +178,10 @@ struct BusinessSessionsView: View {
                         session: session,
                         currentIsPrimary: currentSession?.isPrimary == true,
                         working: workingSessionID == session.id,
-                        onApprove: currentSession?.isPrimary == true && !session.trusted
+                        onApprove: personal == nil && currentSession?.isPrimary == true && !session.trusted
                             ? { confirmation = .approve(session) }
                             : nil,
+                        showsTrust: personal == nil,
                         onTerminate: currentSession?.isPrimary == true
                             ? { confirmation = .terminate(session) }
                             : nil
@@ -204,7 +225,7 @@ struct BusinessSessionsView: View {
                 Text("Контроль каждого входа")
                     .font(.title.bold())
                     .multilineTextAlignment(.center)
-                Text("Проверяйте устройства, подтверждайте свои входы и мгновенно отключайте неизвестные сеансы.")
+                Text(personal == nil ? "Проверяйте устройства, подтверждайте свои входы и мгновенно отключайте неизвестные сеансы." : "Проверяйте активные входы и завершайте неизвестные сеансы.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -223,9 +244,9 @@ struct BusinessSessionsView: View {
                 .frame(width: 44, height: 44)
                 .background(Color.green.opacity(0.11), in: Circle())
             VStack(alignment: .leading, spacing: 6) {
-                Text("Основной сеанс защищён")
+                Text(response == nil ? "Статус не подтверждён" : "Управление основным устройством")
                     .font(.headline)
-                Text(currentSession?.isPrimary == true
+                Text(response == nil ? "Обновите список для проверки прав." : currentSession?.isPrimary == true
                     ? "Только это устройство может завершать другие сеансы. Новые входы никогда не смогут отключить Вас."
                     : "Это устройство может завершить только собственный сеанс. Управление другими входами доступно исключительно основному устройству.")
                     .font(.subheadline)
@@ -283,63 +304,71 @@ struct BusinessSessionsView: View {
     }
 
     @MainActor private func load() async {
-        guard workingSessionID == nil, !lock.isLocked, let login = auth.user?.login else { return }
+        guard workingSessionID == nil, sessionAccessAllowed, let login = scope else { return }
         let token = UUID()
         epoch = token
         loading = true
         defer { if token == epoch { loading = false } }
         do {
-            let next = try await APIClient.shared.businessSessions()
+            let next: BusinessSessionsResponse
+            if let personal { next = try await personal.personalSessions() }
+            else { next = try await APIClient.shared.businessSessions() }
             let current = next.sessions.filter(\.isCurrent)
             guard next.ok, !next.currentSessionID.isEmpty, current.count == 1,
                   current.first?.id == next.currentSessionID,
                   Set(next.sessions.map(\.id)).count == next.sessions.count,
                   !next.sessions.contains(where: { $0.id.isEmpty }) else { throw URLError(.badServerResponse) }
-            guard token == epoch, login == auth.user?.login, !lock.isLocked, !Task.isCancelled else { return }
+            guard token == epoch, login == scope, sessionAccessAllowed, !Task.isCancelled else { return }
             response = next
             errorMessage = nil
         } catch {
-            guard token == epoch, login == auth.user?.login, !lock.isLocked, !Task.isCancelled else { return }
+            guard token == epoch, login == scope, sessionAccessAllowed, !Task.isCancelled else { return }
             response = nil
             errorMessage = "Не удалось проверить сеансы. Обновите список."
         }
     }
 
     @MainActor private func change(_ id: String, action: () async throws -> Void) async {
-        guard !loading, workingSessionID == nil, !lock.isLocked,
-              let login = auth.user?.login, currentSession?.isPrimary == true else { return }
+        guard !loading, workingSessionID == nil, sessionAccessAllowed,
+              let login = scope, currentSession?.isPrimary == true else { return }
         let token = epoch
         workingSessionID = id
         var uncertain = false
         do { try await action() } catch { uncertain = true }
-        guard token == epoch, login == auth.user?.login, !lock.isLocked else { return }
+        guard token == epoch, login == scope, sessionAccessAllowed else { return }
         workingSessionID = nil
         response = nil
         await load()
-        if uncertain && login == auth.user?.login && !lock.isLocked {
+        if uncertain && login == scope && sessionAccessAllowed {
             errorMessage = "Ответ не получен. Проверьте список перед повторным действием."
         }
     }
 
     @MainActor private func approve(_ session: BusinessAccountSession) async {
-        guard otherSessions.contains(session), !session.trusted else { return }
+        guard personal == nil, otherSessions.contains(session), !session.trusted else { return }
         await change(session.id) { try await APIClient.shared.approveBusinessSession(id: session.id) }
     }
 
     @MainActor private func terminate(_ session: BusinessAccountSession) async {
         if session.isCurrent {
-            guard currentSession == session, !loading, workingSessionID == nil, !lock.isLocked else { return }
+            guard currentSession == session, !loading, workingSessionID == nil, sessionAccessAllowed else { return }
             workingSessionID = session.id
-            await auth.logout()
+            if let personal { personal.close() } else { await auth.logout() }
             dismiss()
         } else if otherSessions.contains(session) {
-            await change(session.id) { _ = try await APIClient.shared.terminateBusinessSession(id: session.id) }
+            await change(session.id) {
+                if let personal { try await personal.revokePersonalSession(session.id) }
+                else { _ = try await APIClient.shared.terminateBusinessSession(id: session.id) }
+            }
         }
     }
 
     @MainActor private func terminateOthers() async {
         guard !otherSessions.isEmpty else { return }
-        await change("others") { try await APIClient.shared.terminateOtherBusinessSessions() }
+        await change("others") {
+            if let personal { try await personal.revokeOtherPersonalSessions() }
+            else { try await APIClient.shared.terminateOtherBusinessSessions() }
+        }
     }
 }
 
@@ -348,6 +377,7 @@ private struct SessionCard: View {
     let currentIsPrimary: Bool
     let working: Bool
     let onApprove: (() -> Void)?
+    var showsTrust: Bool = true
     let onTerminate: (() -> Void)?
 
     var body: some View {
@@ -426,11 +456,11 @@ private struct SessionCard: View {
             Image(systemName: "crown.fill")
                 .foregroundStyle(.orange)
                 .accessibilityLabel("Основное устройство")
-        } else if session.trusted {
+        } else if showsTrust && session.trusted {
             Image(systemName: "checkmark.seal.fill")
                 .foregroundStyle(.green)
                 .accessibilityLabel("Подтверждённое устройство")
-        } else {
+        } else if showsTrust {
             Text("НОВЫЙ")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(0.6)
@@ -481,7 +511,7 @@ private extension BusinessAccountSession {
             ? ""
             : (Locale(identifier: "ru_RU").localizedString(forRegionCode: countryCode) ?? countryCode)
         let location = [city, country].filter { !$0.isEmpty }.joined(separator: ", ")
-        let activity = isCurrent ? "в сети" : Self.relativeTime(lastActiveAt)
+        let activity = isCurrent ? "текущий сеанс" : Self.relativeTime(lastActiveAt)
         return [location, activity].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 

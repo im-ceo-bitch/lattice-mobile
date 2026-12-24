@@ -7,11 +7,15 @@ import SwiftUI
 struct AgencyEntryView: View {
     let rootPresentation: Bool
 
-    init(rootPresentation: Bool = false) { self.rootPresentation = rootPresentation }
+    init(rootPresentation: Bool = false) {
+        self.rootPresentation = rootPresentation
+        _identity = StateObject(wrappedValue: AgencyIdentityStore(persistSession: rootPresentation))
+    }
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
-    @StateObject private var identity = AgencyIdentityStore()
+    @StateObject private var identity: AgencyIdentityStore
+    @State private var sessionsPresented = false
     @StateObject private var emptyStaffDraft = OperatorSetupStore(owner: "")
     @State private var registration = false
     @State private var recovery = false
@@ -31,7 +35,9 @@ struct AgencyEntryView: View {
         // Keep the public, signed-out screen independent of UIKit navigation.
         // The persistent host owns session cleanup across login/logout transitions.
         ZStack {
-            if let session = identity.session {
+            if rootPresentation && identity.restoreState != .ready {
+                restoreContent
+            } else if let session = identity.session {
                 // Only the organizations screen owns the title and bar appearance.
                 // Never reuse a navigation controller from another personal session.
                 NavigationStack {
@@ -67,7 +73,14 @@ struct AgencyEntryView: View {
         .background(BusinessDesign.background)
         .interactiveDismissDisabled(identity.busy || identity.personalSession != nil)
         .privacySensitive()
-        .onDisappear { identity.close(); clearSecrets() }
+        .task { if rootPresentation { identity.restore() } }
+        .sheet(isPresented: $sessionsPresented) {
+            NavigationStack { BusinessSessionsView(personal: identity) }
+        }
+        .onDisappear {
+            if !rootPresentation { identity.close() }
+            clearSecrets()
+        }
         .onChange(of: phase) { _, next in
             if next == .background {
                 // Preserve the server challenge while the user retrieves the email code.
@@ -83,6 +96,7 @@ struct AgencyEntryView: View {
         .onChange(of: identity.registrationCompleted) { _, completed in if completed { registration = false; clearSecrets() } }
         .onChange(of: identity.recoveryCompleted) { _, completed in if completed { recovery = false; clearSecrets() } }
         .onChange(of: identity.personalSession?.id) { _, _ in
+            if identity.personalSession == nil { sessionsPresented = false }
             clearSecrets(); registration = false; recovery = false; companyChoice = nil; attemptedCompany = false; focused = nil
             openCompanyIfNeeded()
         }
@@ -103,11 +117,29 @@ struct AgencyEntryView: View {
         PersonalOrganizationsView(client: session.client, initialExpiry: session.expiry,
                                   standalone: true, accountLabel: session.displayName.isEmpty ? session.email : session.displayName,
                                   onSignOut: { identity.close() },
-                                  onSessionRejected: { identity.closeCompany(notice: "Доступ к компании не подтверждён. Откройте её снова.") },
+                                  onSessionRejected: { identity.closeCompany(notice: "Доступ к компании не подтверждён. Откройте её снова."); identity.recheckPersonalSession() },
                                   initialAction: companyChoice,
-                                  onPersonalAccount: { companyChoice = nil; attemptedCompany = true; identity.closeCompany() })
+                                  onPersonalAccount: { companyChoice = nil; attemptedCompany = true; identity.closeCompany() },
+                                  onOpenSessions: { sessionsPresented = true })
             .environment(\.personalBusinessClient, session.client)
             .environmentObject(emptyStaffDraft)
+    }
+
+    private var restoreContent: some View {
+        VStack(spacing: 22) {
+            BusinessOrbit(diameter: 184.8, pinnedSymbol: "lock.shield", isActive: identity.restoreState == .checking, paletteMode: .platform)
+                .accessibilityHidden(true)
+            if identity.restoreState == .checking {
+                ProgressView()
+                Text("Проверяем ваш сеанс…").foregroundStyle(BusinessDesign.muted)
+            } else {
+                Text("Не удалось проверить сеанс").font(BusinessDesign.TypeStyle.title)
+                Text("Проверьте подключение или повторите проверку.")
+                    .foregroundStyle(BusinessDesign.muted).multilineTextAlignment(.center)
+                Button("Повторить") { identity.restore() }.buttonStyle(BusinessActionStyle())
+                Button("Выйти из аккаунта", role: .destructive) { identity.close() }
+            }
+        }.padding(BusinessDesign.Space.page).frame(maxWidth: 500)
     }
 
     private var entryContent: some View {
@@ -167,6 +199,9 @@ struct AgencyEntryView: View {
                 if let error = identity.error {
                     Text(error).font(.footnote).foregroundStyle(BusinessDesign.muted)
                 }
+                Button { sessionsPresented = true } label: {
+                    BusinessOperatorRow(title: "Устройства и сеансы", subtitle: "Управление входами", symbol: "laptopcomputer.and.iphone", chevron: true)
+                }.buttonStyle(.plain)
                 Button("Выйти из аккаунта") { identity.close(); clearSecrets() }
                     .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
                     .disabled(identity.busy)

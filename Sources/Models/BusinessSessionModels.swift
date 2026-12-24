@@ -15,7 +15,7 @@ struct BusinessSessionRegistrationPayload: Encodable {
     let timeZone: String
 }
 
-struct BusinessAccountSession: Decodable, Identifiable, Hashable {
+struct BusinessAccountSession: Decodable, Identifiable, Hashable, Sendable {
     let id: String
     let deviceID: String
     let deviceName: String
@@ -45,7 +45,7 @@ struct BusinessSessionRegistrationResponse: Decodable {
     let currentSession: BusinessAccountSession
 }
 
-struct BusinessSessionsResponse: Decodable {
+struct BusinessSessionsResponse: Decodable, Sendable {
     let ok: Bool
     let currentSessionID: String
     let sessions: [BusinessAccountSession]
@@ -58,7 +58,7 @@ struct BusinessSessionActionResponse: Decodable {
     let signedOut: Bool?
 }
 
-struct BusinessSecurityLoginEvent: Decodable, Identifiable, Hashable {
+struct BusinessSecurityLoginEvent: Decodable, Identifiable, Hashable, Sendable {
     let id: String
     let sessionID: String
     let deviceID: String

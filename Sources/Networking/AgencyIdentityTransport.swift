@@ -23,6 +23,10 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
         case recoveryConfirm = "/api/business/v1/auth/recovery/confirm"
         case access = "/api/business/v1/access"
         case logout = "/api/business/v1/auth/logout"
+        case currentSession = "/api/business/v1/auth/session"
+        case sessions = "/api/business/v1/auth/sessions"
+        case revokeSession = "/api/business/v1/auth/sessions/revoke"
+        case revokeOthers = "/api/business/v1/auth/sessions/revoke-others"
     }
     enum Failure: LocalizedError {
         case unavailable, invalid, denied, locked, limited, conflict, login, unconfirmed, primary, emailAlreadyConnected
@@ -53,6 +57,12 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
         let account: Account
         let session: Session
     }
+    struct CurrentSession: Decodable, Sendable {
+        let ok: Bool
+        let account: Account
+        let expiresAt: String
+    }
+    struct RevokeSession: Encodable, Sendable { let sessionID: String }
     struct Challenge: Decodable, Sendable {
         let ok: Bool
         let challengeID, expiresAt: String
@@ -86,7 +96,7 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
                         enabled: Bool) throws -> URLRequest {
         guard enabled, policy.isConfigured, let url = policy.apiURL(route.rawValue),
               policy.isTrustedOrigin(url) else { throw Failure.unavailable }
-        let needsCredentials = route == .access || route == .logout
+        let needsCredentials = [.access, .logout, .currentSession, .sessions, .revokeSession, .revokeOthers].contains(route)
         guard needsCredentials == (credentials != nil) else { throw Failure.invalid }
         guard (body?.count ?? 0) <= 8_192 else { throw Failure.invalid }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData,

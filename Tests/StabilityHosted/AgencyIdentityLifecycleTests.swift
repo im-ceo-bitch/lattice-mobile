@@ -4,7 +4,7 @@ import XCTest
 
 /// Only the Debug test host can inject this server; no network or real accounts.
 private actor IdentityFixture: AgencyIdentityServing {
-    enum Mode: Sendable, Equatable { case success, denied, wrongAccount, expired, slowLogin }
+    enum Mode: Sendable, Equatable { case success, denied, wrongAccount, expired, slowLogin, restoreOffline, restoreRevoked }
     private let mode: Mode
     private var routes = [AgencyIdentityTransport.Route]()
     private var revocations = 0
@@ -51,6 +51,13 @@ private actor IdentityFixture: AgencyIdentityServing {
             }
             if mode == .denied { throw AgencyIdentityTransport.Failure.denied }
             json = ["ok": true, "account": ["uid": "server-uid-001", "until_s": Int(Date().timeIntervalSince1970) + 500]]
+        case .currentSession:
+            guard credentials?.bearer == bearer else { throw AgencyIdentityTransport.Failure.login }
+            if mode == .restoreOffline { throw AgencyIdentityTransport.Failure.unavailable }
+            if mode == .restoreRevoked { throw AgencyIdentityTransport.Failure.login }
+            json = ["ok": true, "account": ["iumrahID": "personal-001", "displayName": "Test User", "email": "test@example.com"], "expiresAt": deadline]
+        case .sessions, .revokeSession, .revokeOthers:
+            throw AgencyIdentityTransport.Failure.unavailable
         case .logout: json = ["ok": true]
         }
         return try JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: json))
@@ -63,13 +70,20 @@ private actor IdentityFixture: AgencyIdentityServing {
     func logoutCount() -> Int { revocations }
 }
 
+@MainActor private final class MemoryPersonalSession: AgencySessionPersisting {
+    var value: AgencyStoredSession?
+    func load() throws -> AgencyStoredSession? { value }
+    func save(_ value: AgencyStoredSession) throws { self.value = value }
+    func clear() throws { value = nil }
+}
+
 final class AgencyIdentityLifecycleTests: XCTestCase {
-    @MainActor private func store(_ fixture: IdentityFixture, companyEnabled: Bool = true) -> AgencyIdentityStore {
+    @MainActor private func store(_ fixture: IdentityFixture, companyEnabled: Bool = true, persistence: (any AgencySessionPersisting)? = nil) -> AgencyIdentityStore {
         AgencyIdentityStore(testTransport: fixture, deviceProvider: {
             .init(installationID: "installation-01234567890", secret: String(repeating: "d", count: 43),
                   name: "Fixture", model: "Fixture", platform: "ios", osVersion: "27.3",
                   appVersion: "1.0", locale: "ru")
-        }, companyEnabled: companyEnabled)
+        }, companyEnabled: companyEnabled, persistence: persistence)
     }
     @MainActor private func until(_ predicate: @escaping @MainActor () -> Bool,
                                   file: StaticString = #filePath, line: UInt = #line) async {
@@ -246,5 +260,42 @@ final class AgencyIdentityLifecycleTests: XCTestCase {
         XCTAssertThrowsError(try AgencyCreationJournal.resolve(replacement, uid: uid))
         try AgencyCreationJournal.resolve(value, uid: uid)
         XCTAssertNil(try AgencyCreationJournal.load(uid: uid))
+    }
+
+    @MainActor func testRestartRestoresWithoutPasswordAndLogoutClears() async {
+        let disk = MemoryPersonalSession()
+        let server = IdentityFixture()
+        let first = store(server, persistence: disk)
+        first.restore()
+        await until { first.restoreState == .ready }
+        first.login(email: "test@example.com", password: "TestPassword123")
+        await until { first.personalSession != nil && !first.busy }
+        XCTAssertNotNil(disk.value)
+        let restarted = store(server, persistence: disk)
+        restarted.restore()
+        await until { restarted.personalSession != nil }
+        let calls = await server.calls()
+        XCTAssertEqual(calls.filter { $0 == .login }.count, 1)
+        XCTAssertTrue(calls.contains(.currentSession))
+        restarted.close()
+        XCTAssertNil(disk.value)
+        XCTAssertNil(restarted.personalSession)
+    }
+
+    @MainActor func testOfflinePreservesCredentialAndRevocationClears() async {
+        let disk = MemoryPersonalSession()
+        disk.value = .init(bearer: String(repeating: "s", count: 43),
+                           installationID: "installation-01234567890", iumrahID: "personal-001",
+                           email: "test@example.com", expiry: Date().addingTimeInterval(600))
+        let offline = store(IdentityFixture(.restoreOffline), persistence: disk)
+        offline.restore()
+        await until { offline.restoreState == .retry }
+        XCTAssertNotNil(disk.value)
+        XCTAssertNil(offline.personalSession)
+        let revoked = store(IdentityFixture(.restoreRevoked), persistence: disk)
+        revoked.restore()
+        await until { revoked.restoreState == .ready }
+        XCTAssertNil(disk.value)
+        XCTAssertNil(revoked.personalSession)
     }
 }

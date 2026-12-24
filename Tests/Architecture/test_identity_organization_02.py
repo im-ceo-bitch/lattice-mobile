@@ -38,7 +38,7 @@ class AgencyIdentityOrganization(unittest.TestCase):
 
     def test_transport_credentials_boundary(self):
         transport = read("Sources/Networking/AgencyIdentityTransport.swift")
-        for term in ['route == .access || route == .logout', 'needsCredentials == (credentials != nil)',
+        for term in ['[.access, .logout, .currentSession, .sessions, .revokeSession, .revokeOthers].contains(route)', 'needsCredentials == (credentials != nil)',
                      'policy.isTrustedOrigin(url)', 'request.httpShouldHandleCookies = false',
                      'config.httpCookieStorage = nil', 'config.httpShouldSetCookies = false',
                      'config.urlCredentialStorage = nil', 'completionHandler(nil)', 'http.url == request.url']:

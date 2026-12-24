@@ -53,6 +53,12 @@ import OSLog
     @Published private(set) var error: String?
     @Published private(set) var registrationCompleted = false
     @Published private(set) var recoveryCompleted = false
+    enum RestoreState: Equatable { case checking, retry, ready }
+    @Published private(set) var restoreState: RestoreState = .ready
+    private let persistence: (any AgencySessionPersisting)?
+    private var pendingLocalClear = false
+    private var restoreJob: Task<Void, Never>?
+    private var verificationJob: Task<Void, Never>?
     private let transport: any AgencyIdentityServing
     private let enabled: Bool
     let companyAccessAvailable: Bool
@@ -61,7 +67,9 @@ import OSLog
     private let deviceProvider: @MainActor () throws -> AgencyIdentityTransport.Device
     private let diagnostics = Logger(subsystem: "com.iumrah.root", category: "public-auth")
 
-    init() {
+    init(persistSession: Bool = false) {
+        persistence = persistSession ? AgencyPersonalSessionVault() : nil
+        restoreState = persistSession ? .checking : .ready
         transport = AgencyIdentityTransport()
         enabled = AgencyIdentityPolicy.isPersonalIdentityEnabled
         companyAccessAvailable = AgencyIdentityPolicy.isEnabled
@@ -71,7 +79,9 @@ import OSLog
     #if DEBUG
     // Test-only injection, absent from the distribution build. No UI launch
     // argument, environment variable or runtime switch opens this path.
-    init(testTransport: any AgencyIdentityServing, deviceProvider: @escaping @MainActor () throws -> AgencyIdentityTransport.Device, companyEnabled: Bool = true) {
+    init(testTransport: any AgencyIdentityServing, deviceProvider: @escaping @MainActor () throws -> AgencyIdentityTransport.Device, companyEnabled: Bool = true, persistence: (any AgencySessionPersisting)? = nil) {
+        self.persistence = persistence
+        restoreState = persistence == nil ? .ready : .checking
         transport = testTransport
         enabled = true
         companyAccessAvailable = companyEnabled
@@ -181,29 +191,106 @@ import OSLog
             }
             try Task.checkCancellation()
             guard generation == key else { throw CancellationError() }
-            // Complete personal authentication BEFORE asking for a company.
-            // The session is memory-only and never grants staff or tenant privileges.
-            let account = PersonalSession(iumrahID: result.account.iumrahID,
-                                          email: result.account.email, displayName: result.account.displayName,
-                                          expiry: sessionExpiry,
-                                          monotonicDeadline: ContinuousClock.now.advanced(by: .seconds(max(0, sessionExpiry.timeIntervalSinceNow))))
-            personalCredential = credentials
-            personalSession = account
-            diagnostics.notice("Personal session established")
-            challenge = nil; challengeEmail = nil
-            expiryJob?.cancel()
-            expiryJob = Task { [weak self] in
-                do {
-                    try await Task.sleep(for: .seconds(max(0, sessionExpiry.timeIntervalSinceNow)))
-                    guard let self, self.personalSession?.id == account.id else { return }
-                    self.close(notice: "Время сеанса истекло. Войдите снова.")
-                } catch {}
-            }
+            // Persist only a confirmed personal credential; never a company lease.
+            try persistence?.save(.init(bearer: credentials.bearer, installationID: device.installationID,
+                                        iumrahID: result.account.iumrahID, email: result.account.email, expiry: sessionExpiry))
+            activate(result.account, credentials: credentials, expiry: sessionExpiry)
+
         } catch {
             // Reject and revoke an unconfirmed or canceled personal login.
             let transport = transport
             Task.detached { _ = await transport.logout(credentials) }
             throw error
+        }
+    }
+
+    private func activate(_ profile: AgencyIdentityTransport.Account,
+                          credentials: AgencyIdentityTransport.Credentials, expiry: Date) {
+        let account = PersonalSession(iumrahID: profile.iumrahID, email: profile.email,
+                                      displayName: profile.displayName, expiry: expiry,
+                                      monotonicDeadline: ContinuousClock.now.advanced(by: .seconds(max(0, expiry.timeIntervalSinceNow))))
+        personalCredential = credentials
+        personalSession = account
+        restoreState = .ready
+        diagnostics.notice("Personal session established")
+        challenge = nil; challengeEmail = nil
+        expiryJob?.cancel()
+        expiryJob = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSinceNow)))
+                guard let self, self.personalSession?.id == account.id else { return }
+                self.close(notice: "Время сеанса истекло. Войдите снова.")
+            } catch {}
+        }
+    }
+
+    func restore() {
+        guard let persistence, personalSession == nil, !busy, restoreJob == nil, restoreState != .ready else { return }
+        if pendingLocalClear {
+            do { try persistence.clear(); pendingLocalClear = false; restoreState = .ready }
+            catch { restoreState = .retry }
+            return
+        }
+        restoreState = .checking
+        generation = UUID()
+        let key = generation
+        restoreJob = Task { @MainActor in
+            defer { if generation == key { restoreJob = nil } }
+            do {
+                guard let stored = try persistence.load() else { restoreState = .ready; return }
+                guard stored.expiry > Date() else { try persistence.clear(); restoreState = .ready; return }
+                let device = try deviceProvider()
+                guard device.installationID == stored.installationID else {
+                    try persistence.clear(); restoreState = .ready; return
+                }
+                let credentials = AgencyIdentityTransport.Credentials(bearer: stored.bearer, device: device)
+                let reply: AgencyIdentityTransport.CurrentSession = try await transport.send(.currentSession,
+                    payload: [String: String](), credentials: credentials)
+                try Task.checkCancellation()
+                guard generation == key else { return }
+                guard reply.ok, reply.account.iumrahID == stored.iumrahID,
+                      AgencyIdentityPolicy.matchesEmail(reply.account.email, expected: stored.email),
+                      reply.account.displayName.utf16.count <= 240,
+                      !reply.account.displayName.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }),
+                      let expiry = AgencyIdentityPolicy.serverDate(reply.expiresAt), expiry > Date(), stored.expiry > Date()
+                else { throw AgencyIdentityTransport.Failure.unconfirmed }
+                activate(reply.account, credentials: credentials, expiry: min(stored.expiry, expiry))
+            } catch AgencyIdentityTransport.Failure.login {
+                guard generation == key, !Task.isCancelled else { return }
+                do { try persistence.clear(); restoreState = .ready; error = "Сеанс завершён. Войдите снова." }
+                catch { pendingLocalClear = true; restoreState = .retry }
+            } catch {
+                guard generation == key, !Task.isCancelled else { return }
+                restoreState = .retry
+            }
+        }
+    }
+
+    /// Account-scoped calls only, never the legacy staff session endpoints.
+    func personalSessions() async throws -> BusinessSessionsResponse {
+        try await sessionRequest(.sessions, payload: [String: String]())
+    }
+    func revokePersonalSession(_ id: String) async throws {
+        let result: AgencyIdentityTransport.Receipt = try await sessionRequest(.revokeSession,
+            payload: AgencyIdentityTransport.RevokeSession(sessionID: id))
+        guard result.ok else { throw AgencyIdentityTransport.Failure.unconfirmed }
+    }
+    func revokeOtherPersonalSessions() async throws {
+        let result: AgencyIdentityTransport.Receipt = try await sessionRequest(.revokeOthers, payload: [String: String]())
+        guard result.ok else { throw AgencyIdentityTransport.Failure.unconfirmed }
+    }
+    private func sessionRequest<T: Decodable & Sendable, P: Encodable & Sendable>(
+        _ route: AgencyIdentityTransport.Route, payload: P) async throws -> T {
+        guard let account = personalSession, account.isCurrent(), let credentials = personalCredential
+        else { throw AgencyIdentityTransport.Failure.login }
+        do {
+            let result: T = try await transport.send(route, payload: payload, credentials: credentials)
+            try Task.checkCancellation()
+            guard personalSession?.id == account.id, account.isCurrent() else { throw CancellationError() }
+            return result
+        } catch AgencyIdentityTransport.Failure.login {
+            if personalSession?.id == account.id { close(notice: "Сеанс завершён. Войдите снова.") }
+            throw AgencyIdentityTransport.Failure.login
         }
     }
 
@@ -276,6 +363,7 @@ import OSLog
                 let message = (error as? AgencyIdentityTransport.Failure)?.localizedDescription
                     ?? "Не удалось подтвердить результат. Проверьте соединение."
                 diagnostics.notice("Personal identity request failed")
+                if kind == .companyAccess { self.recheckPersonalSession() }
                 self.error = self.recoveryCompleted && self.personalSession == nil ? "Пароль изменён. Войдите с новым паролем. " + message : (self.registrationCompleted && self.personalSession == nil ? "Аккаунт создан. " + message : message)
             }
         }
@@ -309,20 +397,53 @@ import OSLog
     /// ContinuousClock sleeps can resume late after suspension. Always re-check
     /// the server deadline when foreground returns, without extending privileges.
     func validateForegroundSession(now: Date = Date()) {
+        if personalSession == nil, restoreState != .ready { restore(); return }
         if let personalSession, !personalSession.isCurrent(now: now) {
             close(notice: "Время сеанса истекло. Войдите снова.")
         } else if let session, session.expiry <= now || !session.lease.isCurrent(now: now) {
             closeCompany(notice: "Время доступа к компании истекло. Откройте компанию снова.")
         }
+        recheckPersonalSession()
+    }
+
+    func recheckPersonalSession() {
+        guard persistence != nil, let account = personalSession, verificationJob == nil else { return }
+        verificationJob = Task { @MainActor in
+            defer { if personalSession?.id == account.id { verificationJob = nil } }
+            do {
+                let reply: AgencyIdentityTransport.CurrentSession = try await sessionRequest(.currentSession, payload: [String: String]())
+                guard personalSession?.id == account.id else { return }
+                guard reply.ok, reply.account.iumrahID == account.iumrahID,
+                      AgencyIdentityPolicy.matchesEmail(reply.account.email, expected: account.email),
+                      let expiry = AgencyIdentityPolicy.serverDate(reply.expiresAt), expiry > Date()
+                else { return }
+                // Never extend the already established server deadline.
+                if expiry < account.expiry, let credentials = personalCredential {
+                    closeCompany()
+                    activate(reply.account, credentials: credentials, expiry: expiry)
+                    verificationJob = nil
+                }
+            } catch { /* a temporary network or service error does not sign out */ }
+        }
     }
 
     func close(notice: String? = nil) {
         generation = UUID()
+        restoreJob?.cancel(); restoreJob = nil
+        verificationJob?.cancel(); verificationJob = nil
+        var logoutCredential = personalCredential
+        if logoutCredential == nil, let persistence,
+           let stored = try? persistence.load(), let device = try? deviceProvider(),
+           stored.installationID == device.installationID {
+            logoutCredential = .init(bearer: stored.bearer, device: device)
+        }
+        do { try persistence?.clear(); pendingLocalClear = false; restoreState = .ready }
+        catch { pendingLocalClear = true; restoreState = .retry }
         job?.cancel(); job = nil
         activeOperation = nil
         expiryJob?.cancel(); expiryJob = nil
         closeCompany()
-        let credentials = personalCredential
+        let credentials = logoutCredential
         personalCredential = nil
         if personalSession != nil { diagnostics.notice("Personal session closed") }
         personalSession = nil; challenge = nil; challengeEmail = nil; busy = false; error = notice; registrationCompleted = false; recoveryCompleted = false
