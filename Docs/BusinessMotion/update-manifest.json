@@ -1,0 +1,82 @@
+{
+  "name": "iumrah-business-motion-system-01",
+  "base": "lattice-mobile-main.zip",
+  "base_sha256": "369164095ef1e2cde995219dcefb4c37453db45debf3ab9a6bd4f4e57a1f88d1",
+  "target": "lattice-mobile",
+  "deploy_yaml_changed": false,
+  "project_yml_changed": false,
+  "files": {
+    "Docs/BusinessMotion/README.md": {
+      "before_sha256": null,
+      "after_sha256": "6b12f9220f3e09da887fb91d2812590b07101d249dc7b3d06121d2104189968f"
+    },
+    "Docs/BusinessMotion/design-delta-01.json": {
+      "before_sha256": null,
+      "after_sha256": "f2797bdecb80869c98b615f76c4bfaff4e0ba2d597d27c61c1bc07680da34b32"
+    },
+    "Resources/Assets.xcassets/BusinessOrbitWordmark.imageset/Contents.json": {
+      "before_sha256": null,
+      "after_sha256": "26ef15d9a02aa790ef3bd2da528d90da06220255e2b862848997035180d76a96"
+    },
+    "Resources/Assets.xcassets/BusinessOrbitWordmark.imageset/wordmark.png": {
+      "before_sha256": null,
+      "after_sha256": "054381fb6da7adb154d54db663e87d7c68a398568621338cd223c5c0820d91ff"
+    },
+    "Sources/Core/BusinessMotion/BusinessOrbitPalette.swift": {
+      "before_sha256": null,
+      "after_sha256": "136ac662032bf594b9578eb9c3ed714e7bf8269a4444326b430913d1d8045faf"
+    },
+    "Sources/Core/BusinessMotion/BusinessOrganic.swift": {
+      "before_sha256": null,
+      "after_sha256": "3b5b2b5e67006a7383a753a7ee41f4a6e4cc660145f9d107dc5127ae93c50f7c"
+    },
+    "Sources/Core/BusinessMotion/BusinessOrganicGeometry.swift": {
+      "before_sha256": null,
+      "after_sha256": "a0d0b101144c7049eac4afb9ec4b5f3f157a5ae355c19418fe06a762be645375"
+    },
+    "Sources/Core/BusinessOrbit.swift": {
+      "before_sha256": "adc5c2bc2b6eee19d24bcd3d34c2e120e6da31323e8d6821ad9b6499be2ecd3c",
+      "after_sha256": "7357649b8a6e2880e2a614dfe82cd814581c20e38a10c8fbf4419e55d9f0dc7e"
+    },
+    "Sources/Core/IumrahOrbitV5.swift": {
+      "before_sha256": "017e434eca181fd315b5871ffa6057ef935f6173e70226a8eeab2f9c404a7209",
+      "after_sha256": "c76db948b94497f0770755a035b78409e704ea3fb34d005e82b99d5b8ddae05a"
+    },
+    "Sources/Views/AgencyBrandFields.swift": {
+      "before_sha256": "61d9a8990681aaa34790134cad262b5bae44d2d1c5ea2a2c9f3632f8fa642cfa",
+      "after_sha256": "12cdae8f5843e45de4ee73c22f32a8d57c793c28ac7911655a8001ff2f53be3c"
+    },
+    "Sources/Views/AgencyEntryView.swift": {
+      "before_sha256": "f03016edcb0c559feb3cbbbcd554df8dc28073caf0cbf598e4b767646264fa00",
+      "after_sha256": "dc0c8aab727d39d910e80f0c8335e30aad21535b28e073304f1a0c813e9d1ff2"
+    },
+    "Sources/Views/BusinessAppUnlockView.swift": {
+      "before_sha256": "b7d394a82d399fd64602163dfa822fba8284950310f69e7133042267df947b15",
+      "after_sha256": "3ca42d4efeef133e28f4d64760d9ea288febd42e795684076b1b847b24254103"
+    },
+    "Sources/Views/BusinessLaunchMark.swift": {
+      "before_sha256": "9e32933dce0a390c5c8c88a4a1f5b46653c25d4e7715de704f66234d106a3e0e",
+      "after_sha256": "bbfc88315fa84c3a2b42a8f461fa76d9a4498f937b13f25fa97b7ee6cab685fb"
+    },
+    "Sources/Views/LoginView.swift": {
+      "before_sha256": "72170f6d2867802e2d6cffcfbbe9adbe6e769af3aaf6d11c2dbc04bf94a7a551",
+      "after_sha256": "3c1fb7f388dc8b43ffcd7b857cd5f4e6873068743d92b854d2dd4773428d2b6e"
+    },
+    "Sources/Views/PersonalOrganizationsView.swift": {
+      "before_sha256": "6cb9241253525dc9555b4a6680d4705a923fe75c89adac857816eacfbcca81de",
+      "after_sha256": "415430dfbbfe6a66233595ce7e58bb20f31a86efa4f2036d8c49aacc616d459a"
+    },
+    "Tests/Architecture/test_business_motion.py": {
+      "before_sha256": null,
+      "after_sha256": "c25877d15242c52897fb9e51dcf6243f5810533a6ddebc02edc430a8e3a31e9e"
+    },
+    "Tests/StabilityHosted/BusinessMotionTests.swift": {
+      "before_sha256": null,
+      "after_sha256": "c53acfdc910a3003178bee649434907c6f3be8b202345439b3d677a6da2499ec"
+    },
+    "scripts/verify_business_brand.py": {
+      "before_sha256": "0f728a6fd617f572849fe62067ddf6fcb93eb86c1547f3611e2a4ad9e3f20996",
+      "after_sha256": "227af82ccbb20ecbd5aed57cf45a8ca7993938dd495f93298128967e63ca5f90"
+    }
+  }
+}

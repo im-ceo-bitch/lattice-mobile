@@ -25,6 +25,20 @@ if stability.is_file():
         if before != change["before_sha256"]:
             raise SystemExit(f"Stability design delta preimage mismatch: {name}")
         changes[name] = change
+# The approved motion-only update chains after Stability without accepting
+# unrelated pre-existing baseline drift.
+motion = root / "Docs/BusinessMotion/design-delta-01.json"
+if motion.is_file():
+    doc = json.loads(motion.read_text())
+    if doc["base"] != "Docs/Stability/stage-01-design-delta.json":
+        raise SystemExit("Unexpected business motion design delta base")
+    for name, change in doc["allowed_changes"].items():
+        if name not in data["files"]:
+            raise SystemExit(f"Unknown protected file: {name}")
+        before = changes.get(name, {}).get("after_sha256", data["files"][name])
+        if before != change["before_sha256"]:
+            raise SystemExit(f"Business motion design delta preimage mismatch: {name}")
+        changes[name] = change
 bad = []
 for name, expected in data["files"].items():
     p = root / name

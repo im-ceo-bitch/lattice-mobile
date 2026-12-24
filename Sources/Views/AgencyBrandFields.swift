@@ -96,6 +96,10 @@ struct AgencyAccentFields: View {
                 .textInputAutocapitalization(.characters).autocorrectionDisabled()
                 .keyboardType(.asciiCapable).businessInputSurface()
                 .accessibilityLabel("HEX-код акцентного цвета")
+            BusinessOrbit(diameter: 152)
+                .agencyBrand(AgencyBrandPalette(accent))
+                .frame(maxWidth: .infinity)
+                .accessibilityIdentifier("business.brand.orbit.preview")
             HStack {
                 Text("Предпросмотр").font(.headline)
                 Spacer()

@@ -238,6 +238,8 @@ struct PersonalOrganizationsView: View {
                             action("Скрыть код") { self.issued = nil; reload() }
                         } else if let createdOrg {
                             creationSuccess(createdOrg)
+                        } else if companyCreationInFlight {
+                            creationProgress
                         } else if loaded && showJoin && selected == nil {
                             joinCompany
                         } else if let selected {
@@ -356,6 +358,9 @@ struct PersonalOrganizationsView: View {
         Text(stepTitles[creationStep]).font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
         switch creationStep {
         case 0:
+            BusinessOrbit(diameter: 176, paletteMode: .platform)
+                .frame(maxWidth: .infinity)
+                .accessibilityHidden(true)
             Text("iUmrah Business — рабочее пространство туристического агентства. Здесь вы организуете умра-пакеты, управляете поездками и командой. Мы подготовим профиль вашей компании и два адреса в экосистеме iUmrah. Проверку организации вы пройдёте после настройки.")
                 .font(.body).foregroundStyle(BusinessDesign.muted)
             action("Начать настройку") { creationStep = 1 }
@@ -453,6 +458,25 @@ struct PersonalOrganizationsView: View {
             guard available else { notice = "Этот идентификатор уже занят. Выберите другой."; return }
             checkedDomain = label; creationStep = 4
         }
+    }
+
+    // Show Organic only while the real, journaled server creation request runs.
+    // The same request ID and existing success/failure/cancellation flow are unchanged.
+    private var companyCreationInFlight: Bool {
+        job != nil && pending != nil &&
+            (activeCTA == "Создать компанию" || activeCTA == "Повторить запрос")
+    }
+
+    private var creationProgress: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            BusinessOrganic(diameter: 176)
+                .frame(maxWidth: .infinity)
+            Text("Создаём компанию").font(BusinessDesign.TypeStyle.hero)
+                .accessibilityAddTraits(.isHeader)
+            Text("Ожидаем подтверждение рабочего пространства от сервера.")
+                .foregroundStyle(BusinessDesign.muted)
+        }
+        .accessibilityIdentifier("business.company.creation.progress")
     }
 
     @ViewBuilder private var pendingCreation: some View {

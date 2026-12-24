@@ -14,7 +14,7 @@ struct BusinessAppUnlockView: View {
                 BusinessDesign.background.ignoresSafeArea()
                 ScrollView {
                     VStack(spacing: 22) {
-                        BusinessOrbit(diameter: 186, pinnedSymbol: showingBiometrics ? "faceid" : "lock.shield.fill", isActive: !pinFocused)
+                        BusinessOrbit(diameter: 186, pinnedSymbol: showingBiometrics ? "faceid" : "lock.shield.fill", isActive: !pinFocused, paletteMode: .platform)
                             .accessibilityIdentifier("business.orbit.unlock")
                         VStack(spacing: 7) {
                             Text("Приложение заблокировано")

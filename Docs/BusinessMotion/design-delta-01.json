@@ -1,0 +1,25 @@
+{
+  "base": "Docs/Stability/stage-01-design-delta.json",
+  "allowed_changes": {
+    "Sources/Core/BusinessOrbit.swift": {
+      "before_sha256": "adc5c2bc2b6eee19d24bcd3d34c2e120e6da31323e8d6821ad9b6499be2ecd3c",
+      "after_sha256": "7357649b8a6e2880e2a614dfe82cd814581c20e38a10c8fbf4419e55d9f0dc7e",
+      "reason": "Approved Orbit adapter: supplied wordmark, scoped company palette, reusable overrides."
+    },
+    "Sources/Core/IumrahOrbitV5.swift": {
+      "before_sha256": "017e434eca181fd315b5871ffa6057ef935f6173e70226a8eeab2f9c404a7209",
+      "after_sha256": "c76db948b94497f0770755a035b78409e704ea3fb34d005e82b99d5b8ddae05a",
+      "reason": "Approved native Orbit: configurable palette/wordmark width, theme, system animation cadence; geometry unchanged."
+    },
+    "Sources/Views/BusinessLaunchMark.swift": {
+      "before_sha256": "9e32933dce0a390c5c8c88a4a1f5b46653c25d4e7715de704f66234d106a3e0e",
+      "after_sha256": "bbfc88315fa84c3a2b42a8f461fa76d9a4498f937b13f25fa97b7ee6cab685fb",
+      "reason": "Approved Organic emblem in existing layered splash; preserves wordmark layers and host duration."
+    },
+    "Sources/Views/LoginView.swift": {
+      "before_sha256": "72170f6d2867802e2d6cffcfbbe9adbe6e769af3aaf6d11c2dbc04bf94a7a551",
+      "after_sha256": "3c1fb7f388dc8b43ffcd7b857cd5f4e6873068743d92b854d2dd4773428d2b6e",
+      "reason": "Approved explicit platform-blue Orbit on public authentication surfaces."
+    }
+  }
+}

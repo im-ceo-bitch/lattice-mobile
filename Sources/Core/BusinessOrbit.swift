@@ -1,12 +1,21 @@
 import SwiftUI
 
-/// Brand adapters only; the shared Orbit source is identical in iOS and Business.
+/// Reusable Business Orbit. The existing native geometry and service reveals are
+/// independent of the wordmark and the optional, company-scoped color palette.
 struct BusinessOrbit: View {
+    enum PaletteMode { case automatic, platform }
+
     var diameter: CGFloat = 240
     var pinnedSymbol: String? = nil
     var isActive = true
+    var paletteMode: PaletteMode = .automatic
+    var lightOnDark: Bool? = nil
+    var services: [IumrahOrbitV5Service] = BusinessOrbit.defaultServices
 
-    private static let symbols: [IumrahOrbitV5Service] = [
+    @Environment(\.agencyBrand) private var brand
+    @Environment(\.colorScheme) private var colorScheme
+
+    static let defaultServices: [IumrahOrbitV5Service] = [
         .init(id: "booking", symbol: "checkmark.seal.fill"),
         .init(id: "clients", symbol: "person.2.fill"),
         .init(id: "analytics", symbol: "chart.bar.fill"),
@@ -17,8 +26,32 @@ struct BusinessOrbit: View {
         .init(id: "security", symbol: "lock.shield.fill")
     ]
 
-    var body: some View {
-        IumrahOrbitAdaptive(maxDiameter: diameter, logo: Image("Logo"), services: Self.symbols,
-                           accessibilityTitle: "iumrah Business", pinnedSymbol: pinnedSymbol, isActive: isActive)
+    private var palette: BusinessOrbitPalette {
+        let dark = lightOnDark ?? (colorScheme == .dark)
+        switch paletteMode {
+        case .automatic: return .agency(hex: brand.hex, dark: dark)
+        case .platform: return .platform(dark: dark)
+        }
     }
+
+    var body: some View {
+        // The supplied transparent wordmark has 32% horizontal transparent padding.
+        // 0.56 restores the original visible center-logo width (~0.38 of the frame).
+        // Native template tint uses the exact same alpha mask in both themes.
+        IumrahOrbitAdaptive(maxDiameter: diameter, logo: Image("BusinessOrbitWordmark"),
+                           services: services, lightOnDark: lightOnDark,
+                           accessibilityTitle: "iumrah Business", pinnedSymbol: pinnedSymbol,
+                           isActive: isActive, logoWidthFraction: 0.56, palette: palette)
+    }
+}
+
+#Preview("Orbit — platform") {
+    BusinessOrbit(diameter: 240, paletteMode: .platform)
+        .padding(20).background(Color.white).preferredColorScheme(.light)
+}
+
+#Preview("Orbit — agency") {
+    BusinessOrbit(diameter: 240)
+        .agencyBrand(AgencyBrandPalette("#176B52"))
+        .padding(20).background(Color.black).preferredColorScheme(.dark)
 }

@@ -59,7 +59,7 @@ struct LoginView: View {
         VStack(alignment: .leading, spacing: 20) {
             topBrandRow
             if focusedField == nil {
-                BusinessOrbit(diameter: 190, pinnedSymbol: recovering ? "envelope.fill" : nil, isActive: !working)
+                BusinessOrbit(diameter: 190, pinnedSymbol: recovering ? "envelope.fill" : nil, isActive: !working, paletteMode: .platform)
                     .accessibilityIdentifier("business.orbit.login")
                     .frame(maxWidth: .infinity)
                     .accessibilityHidden(true)
@@ -73,7 +73,7 @@ struct LoginView: View {
         HStack(alignment: .center, spacing: 56) {
             VStack(alignment: .leading, spacing: 24) {
                 topBrandRow
-                BusinessOrbit(diameter: 280, pinnedSymbol: recovering ? "envelope.fill" : nil, isActive: focusedField == nil && !working)
+                BusinessOrbit(diameter: 280, pinnedSymbol: recovering ? "envelope.fill" : nil, isActive: focusedField == nil && !working, paletteMode: .platform)
                     .accessibilityIdentifier("business.orbit.login")
                     .accessibilityHidden(true)
                 heroCopy

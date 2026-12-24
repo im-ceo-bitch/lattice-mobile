@@ -114,7 +114,7 @@ struct AgencyEntryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: BusinessDesign.Space.lg) {
                 if focused == nil {
-                    BusinessOrbit(diameter: 184.8, pinnedSymbol: "building.2", isActive: !identity.busy)
+                    BusinessOrbit(diameter: 184.8, pinnedSymbol: "building.2", isActive: !identity.busy, paletteMode: .platform)
                         .frame(maxWidth: .infinity).accessibilityHidden(true)
                 }
                 if AgencyIdentityPolicy.isPersonalIdentityEnabled {
@@ -152,7 +152,7 @@ struct AgencyEntryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: BusinessDesign.Space.lg) {
                 if focused == nil {
-                    BusinessOrbit(diameter: 184.8, pinnedSymbol: "building.2", isActive: !identity.busy)
+                    BusinessOrbit(diameter: 184.8, pinnedSymbol: "building.2", isActive: !identity.busy, paletteMode: .platform)
                         .frame(maxWidth: .infinity).accessibilityHidden(true)
                 }
                 Text("Ваш аккаунт").font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)

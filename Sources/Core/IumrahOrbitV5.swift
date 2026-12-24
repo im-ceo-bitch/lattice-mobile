@@ -32,6 +32,7 @@ struct IumrahOrbitV5: View {
     var lightOnDark: Bool? = nil
     var logo: Image = Image("IumrahOrbitAccountLogo")
     var logoWidthFraction: CGFloat = 0.38
+    var palette: BusinessOrbitPalette? = nil
     var accessibilityTitle: String = "iumrah Account"
     var pinnedSymbol: String? = nil
     var mergeToCenter: Bool = false
@@ -45,6 +46,7 @@ struct IumrahOrbitV5: View {
         lightOnDark: Bool? = nil,
         logo: Image = Image("IumrahOrbitAccountLogo"),
         logoWidthFraction: CGFloat = 0.38,
+        palette: BusinessOrbitPalette? = nil,
         accessibilityTitle: String = "iumrah Account",
         pinnedSymbol: String? = nil,
         mergeToCenter: Bool = false
@@ -57,6 +59,7 @@ struct IumrahOrbitV5: View {
         self.lightOnDark = lightOnDark
         self.logo = logo
         self.logoWidthFraction = logoWidthFraction
+        self.palette = palette
         self.accessibilityTitle = accessibilityTitle
         self.pinnedSymbol = pinnedSymbol
         self.mergeToCenter = mergeToCenter
@@ -74,12 +77,14 @@ struct IumrahOrbitV5: View {
     private var shouldRun: Bool {
         visible && isActive && scenePhase == .active && !reduceMotion && !services.isEmpty
     }
-    private var foreground: Color { (lightOnDark ?? (colorScheme == .dark)) ? .white : .black }
+    private var darkSurface: Bool { lightOnDark ?? (colorScheme == .dark) }
+    private var foreground: Color { darkSurface ? .white : .black }
+    private var resolvedPalette: BusinessOrbitPalette { palette ?? .platform(dark: darkSurface) }
     private var side: CGFloat { max(1, diameter) }
     private var scale: CGFloat { side / 360 }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !shouldRun || (pinnedSymbol != nil && pinSettled && !mergeToCenter) || (mergeToCenter && mergeSettled))) { timeline in
+        TimelineView(.animation(paused: !shouldRun || (pinnedSymbol != nil && pinSettled && !mergeToCenter) || (mergeToCenter && mergeSettled))) { timeline in
             let time = elapsed + (resumedAt.map { max(0, timeline.date.timeIntervalSince($0)) } ?? 0)
             let motionTime = reduceMotion ? 0 : (frozenTime ?? time)
             let assemblyTime = mergeToCenter ? (reduceMotion || mergeSettled ? 1.0 : min(1, max(0, mergeStarted.map { timeline.date.timeIntervalSince($0) / 1.8 } ?? 0))) : 0
@@ -91,6 +96,7 @@ struct IumrahOrbitV5: View {
                 time: motionTime, rotation: rotation, duration: revealDuration, still: reduceMotion
             ))
 
+            let palette = resolvedPalette
             ZStack {
                 Canvas { context, _ in
                     for row in IumrahOrbitV5Geometry.radii.indices {
@@ -102,7 +108,7 @@ struct IumrahOrbitV5: View {
                                 let x = CGFloat(180 + (p.x - 180) * (1 - merge)) * scale
                                 let y = CGFloat(180 + (p.y - 180) * (1 - merge)) * scale
                                 let rect = CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)
-                                context.fill(Path(ellipseIn: rect), with: .color(Self.color(at: p.angle).opacity(v * (1 - merge))))
+                                context.fill(Path(ellipseIn: rect), with: .color(Self.color(at: p.angle, palette: palette).opacity(v * (1 - merge))))
                             }
                         }
                     }
@@ -112,13 +118,13 @@ struct IumrahOrbitV5: View {
                 if let reveal, let symbol = pinnedSymbol ?? (services.isEmpty ? nil : services[reveal.slot % services.count].symbol) {
                     let radius = CGFloat(reveal.radius * (1 - 0.85 * merge)) * scale
                     Circle()
-                        .fill(Self.color(at: reveal.center.angle))
+                        .fill(Self.color(at: reveal.center.angle, palette: palette))
                         .frame(width: radius * 2, height: radius * 2)
                         .overlay {
                             Image(systemName: symbol)
                                 .font(.system(size: 32 * scale * CGFloat(0.55 + 0.45 * reveal.expansion), weight: .semibold))
                                 .symbolRenderingMode(.monochrome)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Self.symbolColor(at: reveal.center.angle, palette: palette))
                                 .opacity(reveal.symbolOpacity)
                         }
                         .opacity(1 - merge)
@@ -133,12 +139,12 @@ struct IumrahOrbitV5: View {
                         let disappear = 1 - IumrahOrbitV5Geometry.ease((merge - 0.58) / 0.42)
                         let bubble = 2 * CGFloat(18 * appear * (1 - 0.55 * merge)) * scale
                         Circle()
-                            .fill(Self.color(at: point.angle))
+                            .fill(Self.color(at: point.angle, palette: palette))
                             .frame(width: bubble, height: bubble)
                             .overlay {
                                 Image(systemName: service.symbol)
                                     .font(.system(size: 21 * scale * CGFloat(1 - 0.55 * merge), weight: .semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(Self.symbolColor(at: point.angle, palette: palette))
                                     .opacity(appear)
                             }
                             .opacity(appear * disappear)
@@ -152,7 +158,7 @@ struct IumrahOrbitV5: View {
                     .resizable()
                     .scaledToFit()
                     .foregroundStyle(foreground)
-                    .frame(width: side * min(0.46, max(0.12, logoWidthFraction)))
+                    .frame(width: side * min(0.62, max(0.12, logoWidthFraction)))
                     .accessibilityHidden(true)
             }
             .frame(width: side, height: side)
@@ -210,20 +216,15 @@ struct IumrahOrbitV5: View {
 
     // Continuous sRGB interpolation. Spatial palette is anchored to the screen,
     // so the rotating points flow through colors exactly as in the V5 prototype.
-    private static let palette: [UInt32] = BusinessAnimationPalette.orbit
+    // The default remains BusinessAnimationPalette.orbit; company colors are scoped per view.
+    private static func color(at angle: Double, palette: BusinessOrbitPalette) -> Color {
+        let (r, g, b) = BusinessOrbitPalette.channels(palette.sample(at: angle))
+        return Color(red: r, green: g, blue: b)
+    }
 
-    private static func color(at angle: Double) -> Color {
-        let f = IumrahOrbitV5Geometry.huePosition(angle) * Double(palette.count)
-        let i = Int(f) % palette.count
-        let q = f - floor(f)
-        let a = palette[i]
-        let b = palette[(i + 1) % palette.count]
-        func channel(_ shift: UInt32) -> Double {
-            let x = Double((a >> shift) & 255)
-            let y = Double((b >> shift) & 255)
-            return (x + (y - x) * q) / 255
-        }
-        return Color(red: channel(16), green: channel(8), blue: channel(0))
+    private static func symbolColor(at angle: Double, palette: BusinessOrbitPalette) -> Color {
+        // Preserve the original white platform glyphs; adapt tenant glyphs for contrast.
+        palette.isAgency && BusinessOrbitPalette.usesDarkGlyph(on: palette.sample(at: angle)) ? .black : .white
     }
 }
 
@@ -237,12 +238,14 @@ struct IumrahOrbitAdaptive: View {
     var pinnedSymbol: String? = nil
     var isActive = true
     var mergeToCenter = false
+    var logoWidthFraction: CGFloat = 0.38
+    var palette: BusinessOrbitPalette? = nil
 
     var body: some View {
         GeometryReader { proxy in
             IumrahOrbitV5(services: services, diameter: min(maxDiameter, proxy.size.width),
                           isActive: isActive, lightOnDark: lightOnDark, logo: logo,
-                          accessibilityTitle: accessibilityTitle, pinnedSymbol: pinnedSymbol,
+                          logoWidthFraction: logoWidthFraction, palette: palette, accessibilityTitle: accessibilityTitle, pinnedSymbol: pinnedSymbol,
                           mergeToCenter: mergeToCenter)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
