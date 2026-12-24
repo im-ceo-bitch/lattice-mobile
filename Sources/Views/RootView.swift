@@ -2,30 +2,42 @@ import SwiftUI
 
 /// The public entry point is independent of staff authentication and its cookie.
 struct RootView: View {
-    @State private var launchRevealing = true
+    @State private var minimumRevealComplete = false
+    @State private var entryReady = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var launchRevealing: Bool { !minimumRevealComplete || !entryReady }
 
     var body: some View {
         ZStack {
-            // Do not construct the public entry underneath the launch animation.
+            // Restore the actual route concurrently with the launch mark.
+            // Never expose intermediate account/directory screens at cold start.
+            AgencyEntryView(rootPresentation: true, onLaunchResolved: { entryReady = true })
+                .allowsHitTesting(!launchRevealing)
+                .accessibilityHidden(launchRevealing)
             if launchRevealing {
-                BusinessLaunchMark().transition(.opacity).zIndex(1)
-            } else {
-                AgencyEntryView(rootPresentation: true).transition(.opacity)
+                ZStack {
+                    BusinessDesign.background.ignoresSafeArea()
+                    BusinessLaunchMark()
+                    if minimumRevealComplete {
+                        VStack {
+                            Spacer()
+                            ProgressView().accessibilityLabel("Открываем Business")
+                                .padding(.bottom, 36)
+                        }
+                    }
+                }.transition(.opacity).zIndex(1)
             }
         }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { BusinessDesign.background.ignoresSafeArea() }
-            .tint(BusinessDesign.ink)
-            .allowsHitTesting(!launchRevealing)
-            .accessibilityHidden(launchRevealing)
-            .task {
-                guard launchRevealing else { return }
-                if !reduceMotion { try? await Task.sleep(for: .seconds(1.28)) }
-                guard !Task.isCancelled else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) { launchRevealing = false }
-            }
-    }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { BusinessDesign.background.ignoresSafeArea() }
+        .tint(BusinessDesign.ink)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: launchRevealing)
+        .task {
+            guard !minimumRevealComplete else { return }
+            if !reduceMotion { try? await Task.sleep(for: .seconds(1.28)) }
+            guard !Task.isCancelled else { return }
+            minimumRevealComplete = true
+        }
 }
 
 // Retained for the separate internal staff product; never mounted by RootView.

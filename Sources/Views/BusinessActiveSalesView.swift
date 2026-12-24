@@ -26,14 +26,24 @@ private func activeSaleError(_ error: Error) -> String {
     return "Связь потеряна. Данные не подтверждены; обновите состояние."
 }
 
+private func activeSaleAccessLost(_ error: Error) -> Bool {
+    if let rejected = error as? AgencySalesContract.Rejected { return [401, 403, 404].contains(rejected.status) }
+    guard let fault = error as? KeplerOrganizations.Fault else { return false }
+    switch fault { case .login, .denied: return true; default: return false }
+}
+
+@MainActor
 struct BusinessActiveSalesView: View {
     let client: KeplerOrganizations
     let org: KeplerOrganizations.Organization
     let valid: () -> Bool
     @Environment(\.scenePhase) private var phase
+    @StateObject private var cadence = AgencyPollingCadence(interval: 15)
     @State private var sales: [ActiveSale] = []
     @State private var more = false
     @State private var ready = false
+    @State private var refreshing = false
+    @State private var accessDenied = false
     @State private var message: String?
     @State private var selected: String?
     @State private var creating = false
@@ -44,12 +54,17 @@ struct BusinessActiveSalesView: View {
     var body: some View {
         List {
             Section {
-                Button { creating = true } label: { Label("Новая продажа", systemImage: "plus.circle.fill").font(.headline) }
+                Button { creating = true } label: { Label("Новая продажа", systemImage: "plus.circle.fill").font(.headline) }.disabled(accessDenied)
             }
-            if let message { Section { Text(message).foregroundStyle(.secondary).font(.footnote) } }
+            if let message {
+                Section {
+                    Text(message).foregroundStyle(.secondary).font(.footnote)
+                    Button("Обновить") { Task { await refresh(force: true) } }
+                }
+            }
             Section("Мои продажи") {
-                if !ready { ProgressView() }
-                else if sales.isEmpty { ContentUnavailableView("Нет продаж", systemImage: "ticket", description: Text("Создайте продажу на основании группового выезда.")) }
+                if !ready && message == nil { ProgressView() }
+                else if ready && sales.isEmpty && message == nil { ContentUnavailableView("Нет продаж", systemImage: "ticket", description: Text("Создайте продажу на основании группового выезда.")) }
                 ForEach(filtered) { sale in
                     Button { selected = sale.id } label: {
                         HStack(spacing: 14) {
@@ -70,15 +85,15 @@ struct BusinessActiveSalesView: View {
         .navigationTitle("Активные продажи").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .searchable(text: $query, prompt: "Пакет или статус")
-        .refreshable { await refresh() }
+        .refreshable { await refresh(force: true) }
         .task(id: phase) {
             guard phase == .active else { return }
             while !Task.isCancelled && valid() {
-                if selected == nil && !creating { await refresh() }
-                try? await Task.sleep(for: .seconds(4))
+                if selected == nil && !creating { await refresh(force: false) }
+                try? await Task.sleep(for: .seconds(15))
             }
         }
-        .onChange(of: phase) { _, next in if next == .background { sales = []; ready = false; creating = false } }
+        .onChange(of: phase) { _, next in if next == .background { sales = []; ready = false; creating = false; message = nil; more = false; cadence.reset() } }
         .sheet(isPresented: $creating) {
             NavigationStack {
                 ActiveSaleCreateView(client: client, org: org, valid: valid) { id in
@@ -87,18 +102,35 @@ struct BusinessActiveSalesView: View {
             }
         }
         .navigationDestination(item: $selected) { id in
-            ActiveSaleFlowView(client: client, org: org, id: id, valid: valid)
+            ActiveSaleFlowView(client: client, org: org, id: id, valid: valid, onUpdate: { sale in
+                if let index = sales.firstIndex(where: { $0.id == sale.id }) {
+                    if sales[index] != sale && sales[index].revision <= sale.revision { sales[index] = sale }
+                } else { sales.insert(sale, at: 0) }
+            })
         }
         .privacySensitive()
         .overlay { if phase != .active { Rectangle().fill(.background).ignoresSafeArea() } }
     }
-    @MainActor private func refresh() async {
-        guard valid(), phase == .active else { return }
+    @MainActor private func refresh(force: Bool) async {
+        guard valid(), phase == .active, !refreshing, cadence.begin(force: force) else { return }
+        refreshing = true; defer { refreshing = false }
         do {
             let (items, more) = try await client.activeSales(org)
             guard valid(), !Task.isCancelled, phase == .active else { return }
-            sales = items; self.more = more; ready = true; message = nil
-        } catch { if !Task.isCancelled { sales = []; message = activeSaleError(error); ready = true } }
+            if sales != items { sales = items }
+            if self.more != more { self.more = more }
+            if !ready { ready = true }
+            if accessDenied { accessDenied = false }
+            if message != nil { message = nil }
+            cadence.succeed()
+        } catch {
+            guard valid(), phase == .active, !Task.isCancelled else { return }
+            let lost = activeSaleAccessLost(error)
+            cadence.fail(accessLost: lost)
+            if lost { sales = []; ready = false; more = false; accessDenied = true }
+            let nextMessage = (ready ? "Показан последний подтверждённый список. " : "") + activeSaleError(error)
+            if message != nextMessage { message = nextMessage }
+        }
     }
 }
 
@@ -136,7 +168,7 @@ private struct ActiveSaleCreateView: View {
                         }
                     }.disabled(attempted)
                 }
-                if !loading && groups.isEmpty { Text("Нет готовых групповых выездов.").foregroundStyle(.secondary) }
+                if !loading && groups.isEmpty && message == nil { Text("Нет готовых групповых выездов.").foregroundStyle(.secondary) }
             }
             if let group {
                 Section("Клиенты") { Stepper("\(party) человек", value: $party, in: 1...max(1,min(20,group.maximum))).disabled(attempted) }
@@ -173,14 +205,19 @@ private struct ActiveSaleCreateView: View {
     }
 }
 
+@MainActor
 private struct ActiveSaleFlowView: View {
     let client: KeplerOrganizations; let org: KeplerOrganizations.Organization; let id: String; let valid: () -> Bool
+    var onUpdate: (ActiveSale) -> Void = { _ in }
+    @StateObject private var cadence = AgencyPollingCadence(interval: 3)
     @Environment(\.scenePhase) private var phase
     @State private var detail: ActiveSaleDetail?
     @State private var payment: ActiveSalePayment?
     @State private var paymentMessage: String?
     @State private var message: String?
     @State private var lastSync: Date?
+    @State private var refreshing = false
+    @State private var snapshotStale = false
     @State private var busy = false
     @State private var editor: Edit?
     @State private var cancel = false
@@ -210,12 +247,14 @@ private struct ActiveSaleFlowView: View {
     private var saleList: some View {
         List {
             if let detail {
-                saleSummary(detail)
-                if detail.sale.state != "cancelled" {
-                    contactSection(detail)
-                    passportsSection(detail)
-                }
-                reservationSection(detail)
+                Group {
+                    saleSummary(detail)
+                    if detail.sale.state != "cancelled" {
+                        contactSection(detail)
+                        passportsSection(detail)
+                    }
+                    reservationSection(detail)
+                }.disabled(snapshotStale)
             } else if message == nil { ProgressView() }
             if let message {
                 Section {
@@ -234,12 +273,12 @@ private struct ActiveSaleFlowView: View {
         .task(id: phase) {
             guard phase == .active else { return }
             while !Task.isCancelled && valid() {
-                if !busy && editor == nil && viewDocument == nil { await refresh(force: false) }
+                if !busy && editor == nil && viewDocument == nil && !connectOpen { await refresh(force: false) }
                 try? await Task.sleep(for: .seconds(3))
             }
         }
         .onChange(of: phase) { _, next in
-            if next == .background { editor = nil; viewDocument = nil; detail = nil; payment = nil; lastSync = nil; message = nil }
+            if next == .background { editor = nil; viewDocument = nil; detail = nil; payment = nil; lastSync = nil; message = nil; snapshotStale = false; cadence.reset() }
         }
     }
 
@@ -400,28 +439,48 @@ private struct ActiveSaleFlowView: View {
         }
     }
     @MainActor private func refresh(force: Bool) async {
-        guard valid(), phase == .active, !busy else { return }
+        guard valid(), phase == .active, !busy, !refreshing, cadence.begin(force: force) else { return }
+        refreshing = true; defer { refreshing = false }
         do {
             let status = try await client.activeSaleStatus(org, id: id)
             guard valid(), phase == .active, !Task.isCancelled, !busy, editor == nil else { return }
-            if force || detail?.sale.revision != status.revision {
+            guard status.id == id, status.revision >= (detail?.sale.revision ?? 0) else { throw KeplerOrganizations.Fault.unavailable }
+            if force || snapshotStale || detail?.sale.revision != status.revision {
                 let loaded = try await client.activeSale(org, id: id)
-                guard valid(), phase == .active, !Task.isCancelled, !busy, editor == nil,
-                      loaded.ok, loaded.sale.id == id, loaded.sale.revision >= (detail?.sale.revision ?? 0) else { return }
-                detail = loaded
+                guard valid(), phase == .active, !Task.isCancelled, !busy, editor == nil else { return }
+                guard loaded.ok, loaded.sale.id == id, loaded.sale.revision >= status.revision,
+                      loaded.sale.revision >= (detail?.sale.revision ?? 0) else { throw KeplerOrganizations.Fault.unavailable }
+                if detail != loaded {
+                    detail = loaded
+                    onUpdate(loaded.sale)
+                    lastSync = Date()
+                }
             }
-            lastSync = Date(); message = nil
+            if lastSync == nil || force || snapshotStale { lastSync = Date() }
+            if snapshotStale { snapshotStale = false }
+            if message != nil { message = nil }
+            cadence.succeed()
             if status.state == "reserved" && !payBusy && (force || payRefreshAt == nil || Date().timeIntervalSince(payRefreshAt ?? .distantPast) >= 15) { await refreshPayment() }
         } catch {
-            if !Task.isCancelled { detail = nil; payment = nil; viewDocument = nil; lastSync = nil; message = activeSaleError(error) }
+            guard valid(), phase == .active, !Task.isCancelled, !busy, editor == nil else { return }
+            let lost = activeSaleAccessLost(error)
+            cadence.fail(accessLost: lost)
+            if lost {
+                detail = nil; payment = nil; viewDocument = nil; lastSync = nil
+                connectOpen = false; connectSale = nil
+            } else { payment = nil }
+            let stale = detail != nil
+            if snapshotStale != stale { snapshotStale = stale }
+            let nextMessage = (stale ? "Показаны последние подтверждённые данные. Действия доступны после обновления. " : "") + activeSaleError(error)
+            if message != nextMessage { message = nextMessage }
         }
     }
     @MainActor private func save(_ operation: () async throws -> ActiveSaleDetail) async throws {
-        guard valid(), phase == .active, !busy else { throw KeplerOrganizations.Fault.denied }
+        guard valid(), phase == .active, !busy, !snapshotStale else { throw KeplerOrganizations.Fault.denied }
         busy = true; defer { busy = false }
         let result = try await operation()
-        guard valid(), phase == .active, !Task.isCancelled, result.ok, result.sale.id == id else { throw KeplerOrganizations.Fault.unavailable }
-        detail = result; lastSync = Date(); editor = nil
+        guard valid(), phase != .background, !Task.isCancelled, result.ok, result.sale.id == id else { throw KeplerOrganizations.Fault.unavailable }
+        detail = result; onUpdate(result.sale); lastSync = Date(); snapshotStale = false; editor = nil
     }
     @MainActor private func change(_ reserve: Bool) async {
         guard let detail else { return }
@@ -430,7 +489,7 @@ private struct ActiveSaleFlowView: View {
         if reserve { await refreshPayment() }
     }
     @MainActor private func document(_ slot: Int) async {
-        guard valid(), phase == .active else { return }
+        guard valid(), phase == .active, !snapshotStale else { return }
         if detail?.travelers.first(where: { $0.slot == slot })?.pdfVersion != nil {
             viewDocument = Document(slot: slot, image: nil); return
         }
@@ -441,12 +500,12 @@ private struct ActiveSaleFlowView: View {
         } catch { message = activeSaleError(error) }
     }
     @MainActor private func refreshPayment() async {
-        guard valid(), phase == .active, !payBusy else { return }; payBusy = true; defer { payBusy = false; payRefreshAt = Date() }
-        do { let r = try await client.salePayment(org, id: id); guard valid(), phase == .active, !Task.isCancelled, r.ok, r.sandbox else { return }; payment = r; paymentMessage = nil; payRefreshAt = Date() }
+        guard valid(), phase == .active, !payBusy, !snapshotStale else { return }; payBusy = true; defer { payBusy = false; payRefreshAt = Date() }
+        do { let r = try await client.salePayment(org, id: id); guard valid(), phase == .active, !Task.isCancelled, r.ok, r.sandbox else { return }; if payment != r { payment = r }; if paymentMessage != nil { paymentMessage = nil }; payRefreshAt = Date() }
         catch { if !Task.isCancelled { payment = nil; paymentMessage = activeSaleError(error) } }
     }
     @MainActor private func prepare(_ total: Int) async {
-        guard valid(), phase == .active, !payBusy else { return }
+        guard valid(), phase == .active, !payBusy, !snapshotStale else { return }
         let n: Int
         if let attemptedDeposit { n = attemptedDeposit }
         else if mode == 0 { n = total }
@@ -456,21 +515,21 @@ private struct ActiveSaleFlowView: View {
             n = NSDecimalNumber(decimal: decimal * 100).intValue
         }
         attemptedDeposit = n; payBusy = true; defer { payBusy = false }
-        do { let r = try await client.prepareSalePayment(org, id: id, deposit: n); guard valid(), phase == .active, r.ok, r.sandbox else { return }; payment = r; paymentMessage = nil; payRefreshAt = Date() }
+        do { let r = try await client.prepareSalePayment(org, id: id, deposit: n); guard valid(), phase == .active, r.ok, r.sandbox else { return }; if payment != r { payment = r }; if paymentMessage != nil { paymentMessage = nil }; payRefreshAt = Date() }
         catch { paymentMessage = activeSaleError(error) }
     }
     @MainActor private func recoverPayment() async {
-        guard valid(), phase == .active, !payBusy else { return }
+        guard valid(), phase == .active, !payBusy, !snapshotStale else { return }
         payBusy = true; defer { payBusy = false }
         do {
             let r = try await client.recoverSalePayment(org, id: id)
             guard valid(), phase == .active, r.ok, r.sandbox else { return }
-            payment = r; paymentMessage = nil
+            if payment != r { payment = r }; if paymentMessage != nil { paymentMessage = nil }
         } catch { paymentMessage = activeSaleError(error) }
     }
     @MainActor private func checkout(_ installment: String) async {
-        guard valid(), phase == .active, !payBusy else { return }; payBusy = true; defer { payBusy = false }
-        do { let r = try await client.checkoutSalePayment(org, id: id, installment: installment); guard valid(), phase == .active, r.ok, r.sandbox else { return }; payment = r; paymentMessage = nil; payRefreshAt = Date() }
+        guard valid(), phase == .active, !payBusy, !snapshotStale else { return }; payBusy = true; defer { payBusy = false }
+        do { let r = try await client.checkoutSalePayment(org, id: id, installment: installment); guard valid(), phase == .active, r.ok, r.sandbox else { return }; if payment != r { payment = r }; if paymentMessage != nil { paymentMessage = nil }; payRefreshAt = Date() }
         catch { paymentMessage = activeSaleError(error) }
     }
 }

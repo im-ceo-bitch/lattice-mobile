@@ -7,8 +7,11 @@ import SwiftUI
 struct AgencyEntryView: View {
     let rootPresentation: Bool
 
-    init(rootPresentation: Bool = false) {
+    private let onLaunchResolved: (() -> Void)?
+
+    init(rootPresentation: Bool = false, onLaunchResolved: (() -> Void)? = nil) {
         self.rootPresentation = rootPresentation
+        self.onLaunchResolved = onLaunchResolved
         _identity = StateObject(wrappedValue: AgencyIdentityStore(persistSession: rootPresentation))
     }
     @Environment(\.dismiss) private var dismiss
@@ -28,10 +31,31 @@ struct AgencyEntryView: View {
     @State private var expired = false
     @State private var companyChoice: AgencyCompanyEntryAction?
     @State private var attemptedCompany = false
+    @State private var explicitAccountPage = false
+    @State private var returnedFromBackground = false
+    @State private var resolvedOrganizationSessionID: UUID?
+
+    private var awaitingCompany: Bool {
+        !explicitAccountPage && (!attemptedCompany || identity.busy || identity.companyNeedsRenewal)
+    }
+    private var startupReady: Bool {
+        if identity.restoreState == .retry { return true }
+        guard identity.restoreState == .ready else { return false }
+        if let session = identity.session { return resolvedOrganizationSessionID == session.client.sessionID }
+        if identity.personalSession != nil { return !awaitingCompany }
+        return true
+    }
     private enum Field: Hashable { case email, code, first, last, password, confirmation }
     @FocusState private var focused: Field?
 
     var body: some View {
+        lifecycleContent
+            .onChange(of: startupReady, initial: true) { _, ready in
+                if rootPresentation && ready { onLaunchResolved?() }
+            }
+    }
+
+    private var routeContent: some View {
         // Keep the public, signed-out screen independent of UIKit navigation.
         // The persistent host owns session cleanup across login/logout transitions.
         ZStack {
@@ -52,7 +76,8 @@ struct AgencyEntryView: View {
                 }
                 .id(session.client.sessionID)
             } else if let account = identity.personalSession {
-                companyEntry(account)
+                if awaitingCompany { BusinessWorkspaceLoadingView() }
+                else { companyEntry(account) }
             } else if rootPresentation {
                 entryContent
             } else {
@@ -71,6 +96,10 @@ struct AgencyEntryView: View {
             }
         }
         .background(BusinessDesign.background)
+    }
+
+    private var lifecycleContent: some View {
+        routeContent
         .interactiveDismissDisabled(identity.busy || identity.personalSession != nil)
         .privacySensitive()
         .task { if rootPresentation { identity.restore() } }
@@ -83,13 +112,17 @@ struct AgencyEntryView: View {
         }
         .onChange(of: phase) { _, next in
             if next == .background {
+                returnedFromBackground = true
                 // Preserve the server challenge while the user retrieves the email code.
                 // The authenticated lease still expires at the server-issued deadline.
                 clearSecrets()
                 if !rootPresentation { identity.close(notice: "Для защиты данных войдите снова.") }
                 else { identity.suspendInteractiveAuthentication() }
             } else if next == .active {
-                identity.validateForegroundSession()
+                identity.validateForegroundSession(recheckRemote: returnedFromBackground)
+                returnedFromBackground = false
+                if identity.companyNeedsRenewal { attemptedCompany = false }
+                openCompanyIfNeeded()
             }
         }
         .onChange(of: auth.state) { _, next in if !rootPresentation && next != .signedOut { finish() } }
@@ -97,11 +130,20 @@ struct AgencyEntryView: View {
         .onChange(of: identity.recoveryCompleted) { _, completed in if completed { recovery = false; clearSecrets() } }
         .onChange(of: identity.personalSession?.id) { _, _ in
             if identity.personalSession == nil { sessionsPresented = false }
-            clearSecrets(); registration = false; recovery = false; companyChoice = nil; attemptedCompany = false; focused = nil
+            clearSecrets(); registration = false; recovery = false; companyChoice = nil; attemptedCompany = false; explicitAccountPage = false; focused = nil
             openCompanyIfNeeded()
         }
         .onChange(of: identity.busy) { _, busy in if !busy { openCompanyIfNeeded() } }
-        .onChange(of: identity.session?.client.sessionID) { _, _ in clearSecrets(); registration = false }
+        .onChange(of: identity.session?.client.sessionID) { _, newID in
+            clearSecrets(); registration = false
+            if newID == nil {
+                resolvedOrganizationSessionID = nil
+                if identity.companyNeedsRenewal {
+                    attemptedCompany = false
+                    openCompanyIfNeeded()
+                }
+            }
+        }
         .task(id: identity.challenge?.challengeID) {
             expired = false
             guard let challenge = identity.challenge, let end = AgencyIdentityPolicy.serverDate(challenge.expiresAt) else { return }
@@ -119,8 +161,13 @@ struct AgencyEntryView: View {
                                   onSignOut: { identity.close() },
                                   onSessionRejected: { identity.closeCompany(notice: "Доступ к компании не подтверждён. Откройте её снова."); identity.recheckPersonalSession() },
                                   initialAction: companyChoice,
-                                  onPersonalAccount: { companyChoice = nil; attemptedCompany = true; identity.closeCompany() },
-                                  onOpenSessions: { sessionsPresented = true })
+                                  onPersonalAccount: { companyChoice = nil; attemptedCompany = true; explicitAccountPage = true; identity.closeCompany() },
+                                  onOpenSessions: { sessionsPresented = true },
+                                  onInitialRouteResolved: {
+                                      if identity.session?.client.sessionID == session.client.sessionID {
+                                          resolvedOrganizationSessionID = session.client.sessionID
+                                      }
+                                  })
             .environment(\.personalBusinessClient, session.client)
             .environmentObject(emptyStaffDraft)
     }
@@ -191,7 +238,7 @@ struct AgencyEntryView: View {
                     .accessibilityIdentifier("business.public.account.title")
                 BusinessOperatorRow(title: account.displayName.isEmpty ? account.email : account.displayName,
                                     subtitle: account.email, symbol: "person.crop.circle", chevron: false)
-                Text("Проверяем ваше рабочее пространство. Если у вас ещё нет компании, вы сможете создать её или подключиться по коду.").foregroundStyle(BusinessDesign.muted)
+                Text("Откройте рабочее пространство или управляйте устройствами вашего аккаунта.").foregroundStyle(BusinessDesign.muted)
                 Button("Открыть Business") { selectCompany(.existing) }
                     .buttonStyle(BusinessActionStyle(isLoading: identity.busy))
                     .disabled(identity.busy)
@@ -213,13 +260,15 @@ struct AgencyEntryView: View {
     }
 
     private func openCompanyIfNeeded() {
-        guard identity.personalSession != nil, identity.session == nil, !identity.busy, !attemptedCompany else { return }
+        guard phase == .active, identity.personalSession != nil, identity.session == nil, !identity.busy, !attemptedCompany, !explicitAccountPage else { return }
         attemptedCompany = true
         selectCompany(.existing)
     }
 
     private func selectCompany(_ choice: AgencyCompanyEntryAction) {
         guard !identity.busy else { return }
+        explicitAccountPage = false
+        attemptedCompany = true
         identity.clearCompanyError()
         clearSecrets()
         companyChoice = choice
@@ -328,4 +377,18 @@ struct AgencyEntryView: View {
     }
     private func clearSecrets() { password = ""; repeatPassword = ""; code = "" }
     private func finish() { identity.close(); clearSecrets(); dismiss() }
+}
+
+/// A single neutral routing state, separate from authentication and company creation.
+struct BusinessWorkspaceLoadingView: View {
+    var body: some View {
+        VStack(spacing: 18) {
+            ProgressView()
+            Text("Открываем рабочее пространство").font(.subheadline)
+                .foregroundStyle(BusinessDesign.muted)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(BusinessDesign.background)
+        .accessibilityElement(children: .combine)
+    }
 }

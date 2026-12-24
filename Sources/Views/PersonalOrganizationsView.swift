@@ -33,6 +33,7 @@ struct PersonalOrganizationsView: View {
     var initialAction: AgencyCompanyEntryAction? = nil
     var onPersonalAccount: (() -> Void)? = nil
     var onOpenSessions: (() -> Void)? = nil
+    var onInitialRouteResolved: (() -> Void)? = nil
     @Environment(\.personalBusinessClient) private var current
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
@@ -58,6 +59,17 @@ struct PersonalOrganizationsView: View {
     @State private var generation = UUID()
     @State private var loaded = false
     @State private var initialBootstrapped = false
+    @State private var initialRouteResolved = false
+    @State private var openingOrganization = false
+    @State private var refreshing = false
+    @State private var wasBackgrounded = false
+    @State private var needsForegroundRefresh = false
+    @State private var lastWorkspaceAttempt: TimeInterval?
+    @State private var planningDirty = false
+    private var routing: Bool {
+        standalone && (!initialRouteResolved || openingOrganization)
+    }
+    private var mutationBusy: Bool { job != nil && (!refreshing || selected == nil) }
     @State private var creationStep = 0
     @State private var creatorRole: API.CreatorRole = .owner
     @State private var invitationPreview: API.InvitationPreview?
@@ -86,7 +98,7 @@ struct PersonalOrganizationsView: View {
     @State private var ownerDataReady = false
     @State private var planCounts: PlanCounts?
     @State private var workspaceNotice: String?
-    private struct PlanCounts {
+    private struct PlanCounts: Equatable {
         let products: Int
         let departures: Int
         let incomplete: Int
@@ -132,6 +144,15 @@ struct PersonalOrganizationsView: View {
         (standalone || (!lock.isLocked && auth.user?.login == client.workspaceLogin))
     }
     private var valid: Bool { sessionValid && phase == .active }
+    private var readScopeCurrent: Bool { sessionValid && (standalone ? phase != .background : phase == .active) }
+
+    // Authorization scope is not the same thing as a transient scene interruption.
+    private func destinationScope(_ item: PlanningAccess) -> Bool {
+        readScopeCurrent && standalone && selected?.id == item.org.id &&
+            selected?.role == item.org.role && selected?.legal == item.org.legal &&
+            selected?.isPendingOwner == item.org.isPendingOwner &&
+            expiry == item.expiresAt && item.expiresAt > Date()
+    }
     private var validName: Bool {
         AgencyIdentityPolicy.validCompany(name: name, slug: slug)
     }
@@ -139,6 +160,7 @@ struct PersonalOrganizationsView: View {
         AgencyIdentityPolicy.validCompanyName(name) && AgencyIdentityPolicy.validDomainLabel(slug)
     }
     private var pageTitle: String {
+        if routing { return "" }
         if createdOrg != nil { return "Компания создана" }
         if selected != nil { return tabs[workspaceSection] }
         if showCreate { return "Новая компания" }
@@ -149,11 +171,16 @@ struct PersonalOrganizationsView: View {
     // enormous nested generic expression. The same modifier order and state are retained.
     var body: some View {
         confirmationLayer.agencyBrand(activeBrand)
+            .allowsHitTesting(phase == .active)
+            .accessibilityHidden(phase != .active)
+            .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
     }
 
     private var workspaceContent: some View {
         Group {
-            if valid, let org = selected, standalone, createdOrg == nil {
+            if sessionValid && routing {
+                BusinessWorkspaceLoadingView()
+            } else if sessionValid, let org = selected, standalone, createdOrg == nil {
                 workspaceTabs(org)
             } else {
                 contentScroll()
@@ -175,7 +202,7 @@ struct PersonalOrganizationsView: View {
                         .tag(index)
                 }
             }
-            .onChange(of: workspaceSection) { _, _ in notice = nil }
+            // Tab selection changes presentation only. Never fetch/reset workspace here.
         } menu: {
             sidebar(org)
         } closedControls: {
@@ -205,27 +232,52 @@ struct PersonalOrganizationsView: View {
         .onChange(of: sessionValid) { _, value in if !value { reset() } }
         .onChange(of: phase) { _, next in
             if next == .background {
+                wasBackgrounded = true
+                if issued != nil { needsForegroundRefresh = true }
                 password = ""; token = ""; invitationPreview = nil; issued = nil; sidebarOpen = false
                 if !standalone { reset() }
                 else if job != nil {
+                    // Reconcile an interrupted write once when foreground returns.
+                    // A cancelled background read never wipes a confirmed snapshot.
+                    if !refreshing { needsForegroundRefresh = true }
                     generation = UUID()
                     job?.cancel()
                     job = nil
                     activeCTA = nil
-                    loaded = false
+                    refreshing = false; openingOrganization = false
                 }
+            } else if next == .active {
+                let resume = wasBackgrounded
+                wasBackgrounded = false
+                bootstrapWorkspace()
+                if resume { refreshOnForegroundIfNeeded() }
             }
         }
         .onDisappear { if !standalone { reset() } }
-        .task(id: valid) {
-            guard standalone, valid else { return }
-            if !initialBootstrapped, let initialExpiry, initialExpiry > Date(), expiry == nil {
-                initialBootstrapped = true
-                showCreate = initialAction == .create
-                showJoin = initialAction == .join
-                expiry = initialExpiry
-            }
-            if let expiry, expiry > Date(), job == nil, (!loaded || selected != nil) { reload() }
+        .task { bootstrapWorkspace() }
+    }
+
+    private func bootstrapWorkspace() {
+        guard standalone, valid else { return }
+        if !initialBootstrapped, let initialExpiry, initialExpiry > Date(), expiry == nil {
+            initialBootstrapped = true
+            showCreate = initialAction == .create
+            showJoin = initialAction == .join
+            expiry = initialExpiry
+        }
+        guard !initialRouteResolved, job == nil, let expiry, expiry > Date() else { return }
+        reload(force: false)
+    }
+
+    private func refreshOnForegroundIfNeeded() {
+        guard standalone, valid, initialRouteResolved, job == nil, let expiry, expiry > Date(),
+              issued == nil, !showCreate, !showJoin else { return }
+        let age = ProcessInfo.processInfo.systemUptime - (lastWorkspaceAttempt ?? -Double.infinity)
+        if needsForegroundRefresh || age >= 30 {
+            needsForegroundRefresh = false
+            reload(force: false)
+        } else if planningDirty {
+            refreshPlanningIfDirty()
         }
     }
 
@@ -233,17 +285,21 @@ struct PersonalOrganizationsView: View {
         sessionLifecycle
         .sheet(item: $editProfile) { item in
             AgencyCompanyDraftEditor(client: client, org: item.org, remote: item.draft,
-                                     valid: { valid && selected?.id == item.org.id && (expiry ?? .distantPast) > Date() },
-                                     onSaved: { reload() }).agencyBrand(activeBrand)
+                                     valid: { readScopeCurrent && selected?.id == item.org.id && selected?.role == item.org.role && (expiry ?? .distantPast) > Date() },
+                                     onSaved: { reload(force: false) }).agencyBrand(activeBrand)
         }
     }
 
     private var planningPresented: Binding<Bool> {
-        Binding(get: { planning != nil }, set: { if !$0 { planning = nil; reload() } })
+        Binding(get: { planning != nil }, set: { presented in
+            guard !presented, planning != nil else { return }
+            planning = nil
+            refreshPlanningIfDirty()
+        })
     }
 
     private var activeSalesPresented: Binding<Bool> {
-        Binding(get: { activeSales != nil }, set: { if !$0 { activeSales = nil; reload() } })
+        Binding(get: { activeSales != nil }, set: { if !$0 { activeSales = nil } })
     }
 
     private var morePagePresented: Binding<MorePage?> {
@@ -260,7 +316,13 @@ struct PersonalOrganizationsView: View {
     private func planningDestination(_ item: PlanningAccess) -> some View {
         AgencyPlanningView(client: client, org: item.org, expiresAt: item.expiresAt, initialSection: item.planSection,
             initialCreate: item.createProduct, initialCategory: item.category, embedded: true,
-            valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+            valid: { destinationScope(item) },
+            onSnapshot: { products, departures in
+                guard destinationScope(item) else { return }
+                commitPlans(projectPlans(products, departures))
+                planningDirty = false
+            },
+            onMutationStarted: { if destinationScope(item) { planningDirty = true } })
             .id(client.sessionID.uuidString + ":" + item.org.id).agencyBrand(activeBrand)
             .toolbar(.hidden, for: .tabBar)
     }
@@ -274,7 +336,7 @@ struct PersonalOrganizationsView: View {
 
     private func activeSalesDestination(_ item: PlanningAccess) -> some View {
         BusinessActiveSalesView(client: client, org: item.org,
-            valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+            valid: { destinationScope(item) })
             .id(client.sessionID.uuidString + ":" + item.org.id)
             .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
     }
@@ -282,12 +344,12 @@ struct PersonalOrganizationsView: View {
     private var morePageLayer: some View {
         activeSalesLayer
         .navigationDestination(item: morePagePresented) { page in
-            if let org = selected, valid { moreDestination(page, org: org) }
+            if let org = selected, sessionValid { moreDestination(page, org: org) }
         }
     }
 
     private var issuedInMorePage: Binding<Bool> {
-        Binding(get: { issued != nil }, set: { if !$0 { issued = nil; reload() } })
+        Binding(get: { issued != nil }, set: { if !$0 { finishInvitation() } })
     }
 
     private func moreDestination(_ page: MorePage, org: API.Organization) -> some View {
@@ -295,35 +357,35 @@ struct PersonalOrganizationsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let notice { Text(notice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
                 moreContent(page, org: org)
-            }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
+            }.disabled(mutationBusy).padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .refreshable { reload(); await job?.value }
         .background(BusinessDesign.background)
         .navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar).businessNavigationSurface()
         .sheet(isPresented: issuedInMorePage) {
-            if let code = issued { StaffInvitationSheet(code: code) { issued = nil; reload() } }
+            if let code = issued { StaffInvitationSheet(code: code) { finishInvitation() } }
         }
     }
 
     private var issuedAtRoot: Binding<Bool> {
         Binding(get: { standalone && issued != nil && morePage == nil },
-                set: { if !$0 && morePage == nil { issued = nil; reload() } })
+                set: { if !$0 && morePage == nil { finishInvitation() } })
     }
 
     private var presentationLayer: some View {
         morePageLayer
         .sheet(isPresented: issuedAtRoot) {
-            if let code = issued { StaffInvitationSheet(code: code) { issued = nil; reload() } }
+            if let code = issued { StaffInvitationSheet(code: code) { finishInvitation() } }
         }
-        .sheet(item: $sales, onDismiss: reload) { item in
+        .sheet(item: $sales) { item in
             salesDestination(item)
         }
     }
 
     private func salesDestination(_ item: PlanningAccess) -> some View {
         AgencySalesView(client: client, org: item.org, expiresAt: item.expiresAt, openManagement: item.startsManagement, initialSection: item.salesSection,
-            valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+            valid: { destinationScope(item) })
             .id(client.sessionID.uuidString + ":sales:" + item.org.id).agencyBrand(activeBrand)
     }
 
@@ -358,7 +420,7 @@ struct PersonalOrganizationsView: View {
     private func contentScroll(tab: Int? = nil) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if valid {
+                if sessionValid {
                     if standalone, !accountLabel.isEmpty, selected == nil, !showCreate, !showJoin, createdOrg == nil {
                         HStack {
                             BusinessOperatorRow(title: accountLabel, subtitle: "Личный аккаунт", symbol: "person.crop.circle", chevron: false)
@@ -374,7 +436,7 @@ struct PersonalOrganizationsView: View {
                             Text("Код действует 24 часа и принимается один раз. Отправьте его только выбранному сотруднику.").font(.subheadline)
                             Text(issued).textSelection(.enabled).font(.body.monospaced())
                             ShareLink(item: "Приглашение в iumrah Business: " + issued).buttonStyle(BusinessActionStyle(primary: false))
-                            action("Скрыть код") { self.issued = nil; reload() }
+                            action("Скрыть код") { finishInvitation() }
                         } else if let createdOrg {
                             creationSuccess(createdOrg)
                         } else if companyCreationInFlight {
@@ -425,7 +487,7 @@ struct PersonalOrganizationsView: View {
                         }
                     }
                 } else { ContentUnavailableView("Доступ закрыт", systemImage: "lock") }
-            }.disabled(job != nil).padding(18).businessAdaptiveReadableWidth()
+            }.disabled(mutationBusy).padding(18).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background)
         .scrollDismissesKeyboard(.interactively)
@@ -739,7 +801,7 @@ struct PersonalOrganizationsView: View {
         }
         if org.role == .owner && org.verification != .verified {
             workspaceLink("Верификация компании", subtitle: org.verification?.title ?? "Статус неизвестен", symbol: "checkmark.shield") {
-                workspaceSection = 4; morePage = .verification
+                openMore(.verification, org: org)
             }
         }
         if org.role == .owner && org.workspaceReady != 1 {
@@ -796,13 +858,15 @@ struct PersonalOrganizationsView: View {
     }
     @ViewBuilder private func commercial(_ org: API.Organization, clients: Bool) -> some View {
         Text(clients ? "Клиенты" : "Бронирования").font(BusinessDesign.TypeStyle.hero)
-        if !clients, standalone, AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal), let expiry {
+        let canActiveSale = !clients && standalone && AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) && expiry != nil
+        if canActiveSale, let expiry {
             workspaceLink("Активные продажи", subtitle: "Ваши черновики, бронирования и статус оплаты", symbol: "ticket") { activeSales = PlanningAccess(org: org, expiresAt: expiry) }
-        } else if standalone, API.agencySalesEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), let expiry {
+        }
+        if standalone, API.agencySalesEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), let expiry {
             workspaceLink(clients ? "CRM агентства" : "Реестр броней", subtitle: "Записи вашей организации", symbol: clients ? "person.2" : "ticket") {
                 sales = PlanningAccess(org: org, expiresAt: expiry, salesSection: clients ? 3 : 2)
             }
-        } else {
+        } else if !canActiveSale {
             ContentUnavailableView(clients ? "CRM пока недоступна" : "Бронирования пока недоступны",
                 systemImage: clients ? "person.2" : "ticket",
                 description: Text("Этот раздел появится после подключения коммерческих функций для вашей роли. Данные не имитируются."))
@@ -824,7 +888,7 @@ struct PersonalOrganizationsView: View {
         workspaceLink("Финансы", subtitle: "Состояние подключения", symbol: "creditcard") { openMore(.finance, org: org) }
         workspaceLink("Уведомления", subtitle: "Состояние подключения", symbol: "bell") { openMore(.notifications, org: org) }
         workspaceLink("Аккаунт и безопасность", subtitle: "Сеанс и выход", symbol: "lock.shield") { openMore(.security, org: org) }
-        if organizations.count > 1 { Button("Выбрать существующую организацию") { clearSelection() }.buttonStyle(BusinessActionStyle(primary: false)) }
+        if organizations.count > 1 { Button("Выбрать существующую организацию") { leaveWorkspace() }.buttonStyle(BusinessActionStyle(primary: false)) }
     }
     private func openMore(_ page: MorePage, org: API.Organization) {
         if page == .brand {
@@ -960,7 +1024,13 @@ struct PersonalOrganizationsView: View {
             action("Создать приглашение") { issueInvitation(org, role: role) }
         }
     }
+    private func finishInvitation() {
+        guard issued != nil else { return }
+        issued = nil
+        reload(force: false)
+    }
     private func issueInvitation(_ org: API.Organization, role: API.Role) {
+        guard valid, selected?.id == org.id, org.managesTeam, ownerDataReady else { return }
         run {
             let code = try await client.invite(org, role: role)
             try Task.checkCancellation()
@@ -975,7 +1045,7 @@ struct PersonalOrganizationsView: View {
                 Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
                 Text(detail).font(.caption).foregroundStyle(BusinessDesign.muted)
             }.padding(16).frame(maxWidth: .infinity, minHeight: 125, alignment: .leading).businessCard()
-        }.buttonStyle(.plain).disabled(job != nil)
+        }.buttonStyle(.plain).disabled(mutationBusy)
     }
     private func sidebar(_ org: API.Organization) -> some View {
         ScrollView {
@@ -998,11 +1068,11 @@ struct PersonalOrganizationsView: View {
 
     private func action(_ title: String, _ perform: @escaping () -> Void) -> some View {
         Button(title) {
-            guard job == nil else { return }
+            guard !mutationBusy else { return }
             activeCTA = title
             perform()
             if job == nil { activeCTA = nil }
-        }.buttonStyle(BusinessActionStyle(isLoading: job != nil && activeCTA == title))
+        }.buttonStyle(BusinessActionStyle(isLoading: mutationBusy && activeCTA == title)).disabled(mutationBusy)
     }
     private func apply(_ change: Change) {
         switch change {
@@ -1069,75 +1139,167 @@ struct PersonalOrganizationsView: View {
             notice = "Не удалось проверить сохранённый запрос. Создание компании приостановлено."
         }
     }
-    @MainActor private func open(_ org: API.Organization) async throws {
-        // The directory is authoritative for tenant and role. Optional reads
-        // cannot prevent an otherwise confirmed company from opening.
-        try Task.checkCancellation()
-        guard valid, (expiry ?? .distantPast) > Date() else { throw API.Fault.login }
-        let sameCompany = selected?.id == org.id && selected?.role == org.role
-        let changedVersion = selected?.version != org.version
-        if !sameCompany || changedVersion { name = org.name; slug = org.slug }
-        selected = org
-        if !sameCompany {
-            workspaceSection = 0; morePage = nil; branding = nil
-            members = []; remote = nil; ownerDataReady = false; planCounts = nil; categoryCounts = [:]
-        }
-        workspaceNotice = nil
-        if standalone {
-            do {
-                let currentBrand = try await client.workspace(org)
-                try Task.checkCancellation()
-                guard valid, selected?.id == org.id else { throw API.Fault.login }
-                branding = currentBrand
-            } catch {
-                try Task.checkCancellation()
-                if let fault = error as? API.Fault {
-                    switch fault { case .login, .denied: throw error; default: break }
-                }
-                workspaceNotice = "Фирменный стиль не получен. Потяните вниз для обновления."
+    // Each endpoint settles independently. An authorization failure is never
+    // treated as optional data; only non-authority failures may degrade a snapshot.
+    private enum WorkspacePart<Value> {
+        case notRequired, loaded(Value), unavailable
+        var failed: Bool { if case .unavailable = self { return true }; return false }
+    }
+
+    private func workspacePart<Value>(_ operation: () async throws -> Value) async throws -> WorkspacePart<Value> {
+        do {
+            let value = try await operation()
+            try Task.checkCancellation()
+            return .loaded(value)
+        } catch {
+            try Task.checkCancellation()
+            if error is CancellationError { throw error }
+            if let fault = error as? API.Fault {
+                switch fault { case .login, .denied: throw error; default: break }
             }
+            return .unavailable
         }
-        if org.managesTeam {
-            do {
-                async let people = client.team(org)
-                let newDraft = org.role == .owner ? try await client.draft(org) : nil
-                let newMembers = try await people
-                try Task.checkCancellation()
-                guard valid, selected?.id == org.id else { throw API.Fault.login }
-                members = newMembers; remote = newDraft; ownerDataReady = true
-            } catch {
-                try Task.checkCancellation()
-                if let fault = error as? API.Fault {
-                    switch fault { case .login, .denied: throw error; default: break }
-                }
-                ownerDataReady = false
-                workspaceNotice = "Часть данных компании не обновлена. Показаны последние подтверждённые данные."
-            }
+    }
+
+    private struct TeamProjection {
+        let members: [API.Member]
+        let draft: API.Draft?
+    }
+    private struct PlanProjection {
+        let counts: PlanCounts
+        let categories: [String: Int]
+    }
+    private func readBrand(_ org: API.Organization, policy: AgencyReadPolicy) async throws -> WorkspacePart<API.WorkspaceRecord> {
+        guard standalone else { return .notRequired }
+        return try await workspacePart { try await client.workspace(org, policy: policy) }
+    }
+    private func readTeam(_ org: API.Organization, policy: AgencyReadPolicy) async throws -> WorkspacePart<TeamProjection> {
+        guard org.managesTeam else { return .notRequired }
+        return try await workspacePart {
+            async let people = client.team(org, policy: policy)
+            let draft = org.role == .owner ? try await client.draft(org, policy: policy) : nil
+            return TeamProjection(members: try await people, draft: draft)
         }
-        if standalone, AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) {
+    }
+    private func projectPlans(_ allProducts: [BusinessTourPlan], _ allDepartures: [BusinessDeparturePlan]) -> PlanProjection {
+        let products = allProducts.filter { !$0.archived }
+        let departures = allDepartures.filter { !$0.archived }
+        let next = departures.filter { $0.startDate >= Calendar.current.startOfDay(for: Date()) }
+            .sorted { $0.startDate < $1.startDate }
+        return PlanProjection(
+            counts: PlanCounts(products: products.count, departures: departures.count,
+                incomplete: products.filter { !AgencyPlanningContract.canStartDeparture($0) }.count,
+                upcoming: Array(next.prefix(3))),
+            categories: Dictionary(grouping: products, by: \.category).mapValues(\.count))
+    }
+
+    private func readPlans(_ org: API.Organization, policy: AgencyReadPolicy) async throws -> WorkspacePart<PlanProjection> {
+        guard standalone, AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) else { return .notRequired }
+        return try await workspacePart {
+            let plans = try await client.remotePlans(in: org, policy: policy)
+            return projectPlans(plans.products, plans.departures)
+        }
+    }
+
+    private func commitPlans(_ projection: PlanProjection) {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            if planCounts != projection.counts { planCounts = projection.counts }
+            if categoryCounts != projection.categories { categoryCounts = projection.categories }
+        }
+    }
+
+    private func refreshPlanningIfDirty() {
+        guard planningDirty, let org = selected, valid else { return }
+        run(refreshAfter: false, isRefresh: true) {
             do {
-                let plans = try await client.remotePlans(in: org)
+                let part = try await readPlans(org, policy: .reload)
                 try Task.checkCancellation()
-                guard valid, selected?.id == org.id else { throw API.Fault.login }
-                let activeProducts = plans.products.filter { !$0.archived }
-                let activeDepartures = plans.departures.filter { !$0.archived }
-                categoryCounts = Dictionary(grouping: activeProducts, by: \.category).mapValues(\.count)
-                let next = activeDepartures.filter { $0.startDate >= Calendar.current.startOfDay(for: Date()) }
-                    .sorted { $0.startDate < $1.startDate }
-                planCounts = PlanCounts(products: activeProducts.count, departures: activeDepartures.count,
-                    incomplete: activeProducts.filter { !AgencyPlanningContract.canStartDeparture($0) }.count,
-                    upcoming: Array(next.prefix(3)))
-            } catch {
-                try Task.checkCancellation()
-                if let fault = error as? API.Fault {
-                    switch fault { case .login, .denied: throw error; default: break }
+                guard selected?.id == org.id, valid else { return }
+                if case let .loaded(projection) = part {
+                    commitPlans(projection)
+                    planningDirty = false
+                } else if part.failed {
+                    workspaceNotice = "Не удалось подтвердить изменения планирования. Обновите данные."
                 }
-                workspaceNotice = "Не все данные рабочей области обновлены. Потяните вниз, чтобы повторить."
+            } catch API.Fault.denied {
+                if selected?.id == org.id {
+                    planCounts = nil; categoryCounts = [:]
+                    needsForegroundRefresh = true
+                }
+                throw API.Fault.denied
             }
         }
     }
+
+    @MainActor private func open(_ org: API.Organization, policy: AgencyReadPolicy = .cached) async throws {
+        try Task.checkCancellation()
+        guard readScopeCurrent, (expiry ?? .distantPast) > Date() else { throw API.Fault.login }
+        let key = generation
+        let sameCompany = selected?.id == org.id && selected?.role == org.role &&
+            selected?.legal == org.legal && selected?.isPendingOwner == org.isPendingOwner
+        let changedVersion = selected?.version != org.version
+        if !sameCompany {
+            // A role/tenant change must immediately remove old privileged surfaces.
+            clearSelection()
+            issued = nil
+            openingOrganization = true
+        }
+        defer { if generation == key { openingOrganization = false } }
+
+        do {
+            if !sameCompany {
+                await client.invalidateOrganizationReads(org.id)
+                try Task.checkCancellation()
+            }
+            async let brandRead = readBrand(org, policy: policy)
+            async let teamRead = readTeam(org, policy: policy)
+            async let planRead = readPlans(org, policy: policy)
+            let (brand, people, plans) = try await (brandRead, teamRead, planRead)
+            try Task.checkCancellation()
+            guard generation == key, readScopeCurrent, (expiry ?? .distantPast) > Date() else { throw CancellationError() }
+
+            // Commit synchronously: no intermediate unbranded dashboard, missing
+            // cards, or invented zeroes. Keep only previously confirmed data in
+            // the same company/role if an optional endpoint is temporarily down.
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                if !sameCompany || changedVersion { name = org.name; slug = org.slug }
+                if case let .loaded(record) = brand, branding != record { branding = record }
+                if case let .loaded(team) = people {
+                    if members != team.members { members = team.members }
+                    if remote != team.draft { remote = team.draft }
+                    if !ownerDataReady { ownerDataReady = true }
+                }
+                if case let .loaded(projection) = plans {
+                    commitPlans(projection)
+                    planningDirty = false
+                }
+                let nextNotice: String? = (brand.failed || people.failed || plans.failed)
+                    ? "Не все данные получены. Потяните вниз, чтобы повторить обновление." : nil
+                if workspaceNotice != nextNotice { workspaceNotice = nextNotice }
+                if selected != org { selected = org }
+            }
+        } catch API.Fault.denied {
+            if generation == key {
+                clearSelection(); organizations = []; loaded = false
+            }
+            throw API.Fault.denied
+        }
+    }
+    private func leaveWorkspace() {
+        guard valid, !mutationBusy else { return }
+        if refreshing {
+            generation = UUID(); job?.cancel(); job = nil; refreshing = false
+        }
+        clearSelection()
+    }
+
     private func clearSelection() {
         selected = nil
+        planningDirty = false
         sidebarOpen = false; sidebarPage = nil; invitationPreview = nil; categoryCounts = [:]
         workspaceSection = 0; morePage = nil; branding = nil; brandEditVersion = nil; brandEdit = API.Workspace(); planCounts = nil; ownerDataReady = false; workspaceNotice = nil
         members = []
@@ -1157,6 +1319,8 @@ struct PersonalOrganizationsView: View {
         generation = UUID()
         job?.cancel()
         job = nil
+        refreshing = false; openingOrganization = false; initialRouteResolved = false
+        wasBackgrounded = false; needsForegroundRefresh = false; lastWorkspaceAttempt = nil
         activeCTA = nil; createdOrg = nil; createdBrand = nil; creationStep = 0; onboarding = API.Workspace(); brandEdit = API.Workspace(); checkedDomain = nil
         showCreate = false; showJoin = false; pendingDirectoryChecked = false
         clearSelection()
@@ -1169,46 +1333,68 @@ struct PersonalOrganizationsView: View {
         loaded = false
         notice = nil
     }
-    private func reload() { run { } }
+    private func reload(force: Bool = true) {
+        run(isRefresh: true, policy: force ? .reload : .cached) { }
+    }
 
-    private func run(refreshAfter: Bool = true, _ operation: @escaping @MainActor () async throws -> Void) {
-        guard valid, job == nil, expiry == nil || (expiry ?? .distantPast) > Date() else { return }
+    private func run(refreshAfter: Bool = true, isRefresh: Bool = false, policy: AgencyReadPolicy = .cached, _ operation: @escaping @MainActor () async throws -> Void) {
+        guard valid, expiry == nil || (expiry ?? .distantPast) > Date() else { return }
         if standalone, expiry == nil { return }
+        if job != nil {
+            // Only a read-only refresh may be superseded. Never repeat or cancel
+            // a write merely because the user initiates another action.
+            guard refreshing, !isRefresh, selected != nil else { return }
+            generation = UUID(); job?.cancel(); job = nil
+        }
+        generation = UUID()
         let key = generation
-        notice = nil
+        refreshing = isRefresh
+        if !isRefresh { notice = nil }
         job = Task { @MainActor in
+            var readingDirectory = false
             defer {
-                if generation == key { job = nil; activeCTA = nil }
+                if generation == key {
+                    job = nil; refreshing = false; activeCTA = nil
+                    if standalone && !initialRouteResolved && readScopeCurrent {
+                        initialRouteResolved = true
+                        onInitialRouteResolved?()
+                    }
+                }
             }
             do {
                 try Task.checkCancellation()
                 try await operation()
-                guard valid, generation == key, refreshAfter, issued == nil else { return }
+                guard readScopeCurrent, generation == key, refreshAfter, issued == nil else { return }
                 let previous = selected?.id
-                let values = try await client.organizations()
+                readingDirectory = true
+                lastWorkspaceAttempt = ProcessInfo.processInfo.systemUptime
+                let values = try await client.organizations(policy: policy)
                 try Task.checkCancellation()
-                guard valid, generation == key else { return }
-                organizations = values
-                loaded = true
-                restoreCreation()
+                guard readScopeCurrent, generation == key else { return }
+                readingDirectory = false
+                if isRefresh, notice != nil { notice = nil }
+                if organizations != values { organizations = values }
+                if !loaded { loaded = true }
+                if !isRefresh || !initialRouteResolved || pending != nil || !journalAvailable { restoreCreation() }
                 if let previous {
-                    if let org = values.first(where: { $0.id == previous }) { try await open(org) }
+                    if let org = values.first(where: { $0.id == previous }) { try await open(org, policy: policy) }
                     else { clearSelection(); notice = "Доступ к компании больше не подтверждён." }
                 }
                 else if standalone && values.count == 1 && pending == nil && createdOrg == nil {
                     showCreate = false; showJoin = false
-                    try await open(values[0])
+                    try await open(values[0], policy: policy)
                 } else if standalone && values.isEmpty && pending != nil {
                     showCreate = true; showJoin = false
                 }
             } catch {
-                guard valid, generation == key, !Task.isCancelled else { return }
+                guard readScopeCurrent, generation == key, !Task.isCancelled, !(error is CancellationError) else { return }
                 switch error as? API.Fault {
                 case .login:
                     reset()
                     if standalone { (onSessionRejected ?? onSignOut)?() }
                     else { notice = "Войдите снова в личный аккаунт." }
                 case .denied:
+                    if readingDirectory { clearSelection(); organizations = []; loaded = false }
                     notice = "Операция недоступна для вашей роли или приглашение недействительно. Обновите данные."
                 case .limited: notice = "Лимит попыток. Дождитесь окончания ограничения."
                 case .conflict: notice = "Изменились данные, права или адрес уже занят. Проверьте список перед повтором."

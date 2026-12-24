@@ -2,7 +2,7 @@ import Foundation
 
 /// The host supplies a trusted origin and credentials tied to a single personal sign-in.
 /// The credentials provider must fail after logout or rotation of that session.
-struct KeplerOrganizations {
+struct KeplerOrganizations: Sendable {
     struct Identity: Sendable, Equatable {
         let uid, bearer, deviceID, deviceSecret: String
     }
@@ -11,6 +11,23 @@ struct KeplerOrganizations {
     let sessionID: UUID
     let workspaceLogin: String
     let identity: @Sendable () async throws -> Identity
+    private let transport: LeaseTransport
+
+    init(origin: URL, uid: String, sessionID: UUID, workspaceLogin: String,
+         identity: @escaping @Sendable () async throws -> Identity) {
+        self.origin = origin; self.uid = uid; self.sessionID = sessionID
+        self.workspaceLogin = workspaceLogin; self.identity = identity
+        self.transport = LeaseTransport()
+    }
+
+    func closeTransport() {
+        transport.session.invalidateAndCancel()
+        let reads = transport.reads
+        Task { await reads.close() }
+    }
+    func invalidateOrganizationReads(_ id: String) async {
+        await transport.reads.invalidateOrganization(id)
+    }
 
     enum Fault: Error { case invalid, login, denied, conflict, limited, unavailable }
     enum Role: String, Codable, CaseIterable {
@@ -40,7 +57,7 @@ struct KeplerOrganizations {
         var id: String { rawValue }
         func address(label: String) -> String { label + "." + rawValue }
     }
-    struct Organization: Decodable, Identifiable {
+    struct Organization: Decodable, Identifiable, Equatable {
         let id, name, slug, legal: String
         let role: Role
         let version: Int
@@ -54,14 +71,14 @@ struct KeplerOrganizations {
         var domainAddress: String? { workspaceReady == 1 ? domainAddresses.first : domainRoot?.address(label: slug) }
         var verification: CompanyVerification? { CompanyVerification(rawValue: legal) }
     }
-    struct Member: Decodable, Identifiable {
+    struct Member: Decodable, Identifiable, Equatable {
         let id, recipient: String
         let member: String?
         let role: Role
         let expiry, version: Int
     }
-    struct Draft: Decodable {
-        struct Contents: Decodable {
+    struct Draft: Decodable, Equatable {
+        struct Contents: Decodable, Equatable {
             let name, country: String
             let legalName, email, phone, slug, origins, currency, capacity: String?
             let family, separate, shared, telegram, whatsapp: Bool?
@@ -101,7 +118,7 @@ struct KeplerOrganizations {
             accent.range(of: "^#[0-9A-Fa-f]{6}$", options: .regularExpression) != nil
         }
     }
-    struct WorkspaceRecord: Decodable {
+    struct WorkspaceRecord: Decodable, Equatable {
         let version: Int
         let payload: Workspace?
     }
@@ -164,8 +181,26 @@ struct KeplerOrganizations {
         }
     }
 
+    private final class LeaseTransport: @unchecked Sendable {
+        let session: URLSession
+        let reads = AgencyReadRepository()
+
+        init() {
+            let config = URLSessionConfiguration.ephemeral
+            config.urlCache = nil
+            config.httpCookieStorage = nil
+            config.httpShouldSetCookies = false
+            config.urlCredentialStorage = nil
+            config.timeoutIntervalForResource = 30
+            config.httpMaximumConnectionsPerHost = 4
+            session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
+        }
+        deinit { session.invalidateAndCancel() }
+    }
+
     private func send<T: Decodable>(_ method: String, _ path: [String], _ body: Data? = nil,
-                                    operations: Bool = false) async throws -> T {
+                                    operations: Bool = false, policy: AgencyReadPolicy = .cached,
+                                    validate: (@Sendable (T) throws -> Void)? = nil) async throws -> T {
         guard AgencyIdentityPolicy.isEnabled, origin == KeplerEndpointPolicy.productionOrigin, origin.scheme == "https", origin.host != nil, origin.user == nil, origin.password == nil,
               origin.query == nil, origin.fragment == nil, ["", "/"].contains(origin.path),
               path.allSatisfy({ $0.range(of: "^[a-zA-Z0-9_-]+$", options: .regularExpression) != nil }) else { throw Fault.invalid }
@@ -174,6 +209,48 @@ struct KeplerOrganizations {
               [account.bearer, account.deviceID, account.deviceSecret].allSatisfy({
                   !$0.isEmpty && $0.unicodeScalars.allSatisfy { (33...126).contains($0.value) }
               }) else { throw Fault.login }
+
+        func decode(_ data: Data) throws -> T {
+            do {
+                let value = try JSONDecoder().decode(T.self, from: data)
+                try validate?(value)
+                return value
+            } catch let fault as Fault { throw fault }
+            catch { throw Fault.unavailable }
+        }
+
+        if method == "GET", !operations, body == nil, AgencyReadRepository.lifetime(path) != nil {
+            let data = try await transport.reads.read(path, policy: policy) {
+                let bytes = try await self.requestData(method, path, body, operations: operations, account: account)
+                // Cache only a schema- and endpoint-validated response.
+                let decoded: T
+                do { decoded = try JSONDecoder().decode(T.self, from: bytes) } catch { throw Fault.unavailable }
+                try validate?(decoded)
+                return bytes
+            }
+            // A cache hit is not permission to read after logout or lease rotation.
+            try Task.checkCancellation()
+            let refreshed = try await identity()
+            guard refreshed == account else { throw Fault.login }
+            try Task.checkCancellation()
+            return try decode(data)
+        }
+
+        let affected = method == "GET" ? Set<AgencyReadRepository.Path>() : AgencyReadRepository.affected(by: path)
+        if !affected.isEmpty { await transport.reads.beginMutation(affected) }
+        do {
+            let data = try await requestData(method, path, body, operations: operations, account: account)
+            let value = try decode(data)
+            if !affected.isEmpty { await transport.reads.endMutation(affected) }
+            return value
+        } catch {
+            if !affected.isEmpty { await transport.reads.endMutation(affected) }
+            throw error
+        }
+    }
+
+    private func requestData(_ method: String, _ path: [String], _ body: Data?,
+                             operations: Bool, account: Identity) async throws -> Data {
         var url = origin.appending(path: "api/business/v1")
         for part in path { url.appendPathComponent(part) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
@@ -184,14 +261,8 @@ struct KeplerOrganizations {
         request.setValue("Bearer " + account.bearer, forHTTPHeaderField: "Authorization")
         request.setValue(account.deviceID, forHTTPHeaderField: "X-Iumrah-Device-ID")
         request.setValue(account.deviceSecret, forHTTPHeaderField: "X-Iumrah-Device-Secret")
-        let config = URLSessionConfiguration.ephemeral
-        config.urlCache = nil
-        config.httpCookieStorage = nil
-        config.httpShouldSetCookies = false
-        config.urlCredentialStorage = nil
-        config.timeoutIntervalForResource = 30
-        let session = URLSession(configuration: config, delegate: NoRedirect(), delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
+        let session = transport.session
+        guard try await identity() == account else { throw Fault.login }
         try Task.checkCancellation()
         let received: (Data, HTTPURLResponse)
         do {
@@ -220,8 +291,7 @@ struct KeplerOrganizations {
             throw Fault.unavailable
         }
         switch status {
-        case 200:
-            do { return try JSONDecoder().decode(T.self, from: data) } catch { throw Fault.unavailable }
+        case 200: return data
         case 401: throw Fault.login
         case 403: throw Fault.denied
         case 400, 413, 422: throw Fault.invalid
@@ -230,9 +300,12 @@ struct KeplerOrganizations {
         default: throw Fault.unavailable
         }
     }
-    private func list<T: Decodable>(_ path: [String]) async throws -> [T] {
-        let reply: ListReply<T> = try await send("GET", path)
-        guard reply.ok else { throw Fault.unavailable }
+    private func list<T: Decodable>(_ path: [String], policy: AgencyReadPolicy = .cached,
+                                    validate: @escaping @Sendable ([T]) throws -> Void = { _ in }) async throws -> [T] {
+        let reply: ListReply<T> = try await send("GET", path, policy: policy, validate: { (reply: ListReply<T>) in
+            guard reply.ok else { throw Fault.unavailable }
+            try validate(reply.items)
+        })
         return reply.items
     }
     private func write<T: Encodable>(_ method: String, _ path: [String], _ body: T,
@@ -259,12 +332,12 @@ struct KeplerOrganizations {
     private func planningAllowed(_ organization: Organization) -> Bool {
         AgencyPlanningContract.canEdit(role: organization.role.rawValue, legal: organization.legal)
     }
-    func remotePlans(in organization: Organization) async throws -> RemotePlans {
+    func remotePlans(in organization: Organization, policy: AgencyReadPolicy = .cached) async throws -> RemotePlans {
         guard planningAllowed(organization) else { throw Fault.denied }
-        let reply: RemotePlans = try await send("GET", ["organizations", organization.id, "planning"])
-        guard reply.ok, AgencyPlanningContract.validSnapshot(products: reply.products, departures: reply.departures)
-        else { throw Fault.unavailable }
-        return reply
+        return try await send("GET", ["organizations", organization.id, "planning"], policy: policy, validate: { (reply: RemotePlans) in
+            guard reply.ok, AgencyPlanningContract.validSnapshot(products: reply.products, departures: reply.departures)
+            else { throw Fault.unavailable }
+        })
     }
     func saveProductPlan(_ plan: BusinessTourPlan, in organization: Organization) async throws -> BusinessTourPlan {
         guard planningAllowed(organization) else { throw Fault.denied }
@@ -312,12 +385,12 @@ struct KeplerOrganizations {
         guard reply.ok, reply.account.uid == uid else { throw Fault.login }
         return Date(timeIntervalSince1970: Double(reply.account.until_s))
     }
-    func organizations() async throws -> [Organization] {
-        let values: [Organization] = try await list(["organizations"])
-        guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
-            AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0 && $0.verification != nil
-        }) else { throw Fault.unavailable }
-        return values
+    func organizations(policy: AgencyReadPolicy = .cached) async throws -> [Organization] {
+        try await list(["organizations"], policy: policy, validate: { (values: [Organization]) in
+            guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
+                AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0 && $0.verification != nil
+            }) else { throw Fault.unavailable }
+        })
     }
     func domainAvailable(label: String) async throws -> Bool {
         guard AgencyIdentityPolicy.validDomainLabel(label) else { throw Fault.invalid }
@@ -334,10 +407,11 @@ struct KeplerOrganizations {
               value.workspace == nil || AgencyIdentityPolicy.validDomainLabel(value.slug) else { throw Fault.unavailable }
         return id
     }
-    func workspace(_ org: Organization) async throws -> WorkspaceRecord {
-        let records: [WorkspaceRecord] = try await list(["organizations", org.id, "branding"])
-        guard records.count == 1, let record = records.first, record.version >= 0 else { throw Fault.unavailable }
-        return record
+    func workspace(_ org: Organization, policy: AgencyReadPolicy = .cached) async throws -> WorkspaceRecord {
+        let records: [WorkspaceRecord] = try await list(["organizations", org.id, "branding"], policy: policy, validate: { (records: [WorkspaceRecord]) in
+            guard records.count == 1, let record = records.first, record.version >= 0 else { throw Fault.unavailable }
+        })
+        return records[0]
     }
     func saveWorkspace(_ workspace: Workspace, to org: Organization, version: Int) async throws {
         guard workspace.valid, org.managesTeam, version >= 0, AgencyIdentityPolicy.validDomainLabel(org.slug) else { throw Fault.invalid }
@@ -352,17 +426,18 @@ struct KeplerOrganizations {
         guard org.role == .owner else { throw Fault.denied }
         return ["organizations", org.id, action]
     }
-    func team(_ org: Organization) async throws -> [Member] {
+    func team(_ org: Organization, policy: AgencyReadPolicy = .cached) async throws -> [Member] {
         guard org.managesTeam else { throw Fault.denied }
-        let values: [Member] = try await list(["organizations", org.id, "team"])
-        guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
-            AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0
-        }) else { throw Fault.unavailable }
-        return values
+        return try await list(["organizations", org.id, "team"], policy: policy, validate: { (values: [Member]) in
+            guard Set(values.map(\.id)).count == values.count, values.allSatisfy({
+                AgencyIdentityPolicy.validIdentityID($0.id) && $0.version > 0
+            }) else { throw Fault.unavailable }
+        })
     }
-    func draft(_ org: Organization) async throws -> Draft? {
-        let values: [Draft] = try await list(owned(org, "draft"))
-        guard values.count <= 1, values.allSatisfy({ $0.version > 0 }) else { throw Fault.unavailable }
+    func draft(_ org: Organization, policy: AgencyReadPolicy = .cached) async throws -> Draft? {
+        let values: [Draft] = try await list(owned(org, "draft"), policy: policy, validate: { (values: [Draft]) in
+            guard values.count <= 1, values.allSatisfy({ $0.version > 0 }) else { throw Fault.unavailable }
+        })
         return values.first
     }
     func transfer(_ profile: OperatorSetup, to org: Organization, version: Int) async throws {

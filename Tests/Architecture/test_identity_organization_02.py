@@ -89,7 +89,7 @@ class AgencyIdentityOrganization(unittest.TestCase):
         for term in ['BusinessTabView(', 'OperatorSessionRoot(', 'auth.login(', 'APIClient.shared']:
             self.assertNotIn(term, entry)
         public_root = read("Sources/Views/RootView.swift").split("private struct LegacyStaffRootView")[0]
-        self.assertIn("AgencyEntryView(rootPresentation: true)", public_root)
+        self.assertIn("AgencyEntryView(rootPresentation: true, onLaunchResolved:", public_root)
         for term in ["OperatorSessionRoot(", "LoginView()", "auth.state", "APIClient.shared"]:
             self.assertNotIn(term, public_root)
         app = read("Sources/App/IumrahBusinessApp.swift")
@@ -120,7 +120,7 @@ class AgencyIdentityOrganization(unittest.TestCase):
     def test_owner_versioned_draft_and_no_silent_replay(self):
         editor = read("Sources/Views/AgencyCompanyDraftEditor.swift")
         for term in ['org.role == .owner', 'let expected = version', 'client.transfer(candidate, to: org, version: expected)',
-                     'client.draft(org)', 'conflict = true', '!conflict', 'server == ours', 'onSaved()', 'ticket == key']:
+                     'client.draft(org, policy: .reload)', 'conflict = true', '!conflict', 'server == ours', 'onSaved()', 'ticket == key']:
             self.assertIn(term, editor)
         for term in ['UserDefaults', 'OperatorSetupStore(', 'APIClient.shared', 'logo =']:
             self.assertNotIn(term, editor)

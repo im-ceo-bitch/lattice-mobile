@@ -11,7 +11,9 @@ class StabilityStageOne(unittest.TestCase):
     def test_public_launch_and_navigation_are_separate(self):
         root = read("Sources/Views/RootView.swift").split("private struct LegacyStaffRootView")[0]
         self.assertIn("if launchRevealing {", root)
-        self.assertIn("} else {\n                AgencyEntryView(rootPresentation: true)", root)
+        self.assertIn("AgencyEntryView(rootPresentation: true, onLaunchResolved:", root)
+        self.assertLess(root.index("AgencyEntryView(rootPresentation:"), root.index("if launchRevealing {"))
+        self.assertIn("!minimumRevealComplete || !entryReady", root)
         self.assertNotIn(".overlay {", root)
         entry = read("Sources/Views/AgencyEntryView.swift")
         self.assertIn("} else if rootPresentation {\n                entryContent", entry)
@@ -24,7 +26,7 @@ class StabilityStageOne(unittest.TestCase):
         store = read("Sources/App/AgencyIdentityStore.swift")
         entry = read("Sources/Views/AgencyEntryView.swift")
         self.assertIn("identity.suspendInteractiveAuthentication()", entry)
-        self.assertIn("identity.validateForegroundSession()", entry)
+        self.assertIn("identity.validateForegroundSession(recheckRemote: returnedFromBackground)", entry)
         self.assertIn("!Task.isCancelled, identity.challenge?.challengeID == challenge.challengeID", entry)
         cancel = store.split("func suspendInteractiveAuthentication()", 1)[1].split("func validateForegroundSession", 1)[0]
         self.assertIn("activeOperation != .registerStart", cancel)

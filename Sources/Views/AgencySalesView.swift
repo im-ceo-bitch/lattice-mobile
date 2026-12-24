@@ -53,7 +53,7 @@ struct AgencySalesView: View {
                     }
                 }
                 page("Продажи и места") {
-                    if active, let data = store.snapshot {
+                    if store.scopeIsCurrent, let data = store.snapshot {
                         header(data)
                         if !data.overviewOnly {
                             searchField
@@ -102,8 +102,8 @@ struct AgencySalesView: View {
         } message: {
             Text("Исходный ключ повтора хранится только в этой сессии. Выйдя, сначала проверьте реестр Kepler, прежде чем создавать новую запись.")
         }
-        .task { if active { await store.refresh() } }
-        .task {
+        .task { if active, store.status == .idle { await store.refresh() } }
+        .task(id: phase) {
             while !Task.isCancelled && active {
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
                 if active { store.tick() }
@@ -115,7 +115,11 @@ struct AgencySalesView: View {
                 if !Task.isCancelled { finish() }
             } catch {}
         }
-        .onChange(of: active) { _, value in if !value { finish() } }
+        .onChange(of: store.scopeIsCurrent) { _, current in if !current { finish() } }
+            .onChange(of: phase) { _, next in if next == .background { finish() } }
+            .allowsHitTesting(phase == .active)
+            .accessibilityHidden(phase != .active)
+            .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
         .onChange(of: store.status) { _, value in
             if value == .denied || value == .closed { path = []; review = nil; search = "" }
         }
@@ -130,7 +134,7 @@ struct AgencySalesView: View {
             LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                 Text(store.organization.name).font(.subheadline.weight(.semibold)).foregroundStyle(BusinessDesign.muted)
                 statusCard(management: management)
-                if active, store.status != .denied, store.status != .closed { content() }
+                if store.scopeIsCurrent, store.status != .denied, store.status != .closed { content() }
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .scrollBounceBehavior(.always)

@@ -34,7 +34,8 @@ struct AgencyCompanyDraftEditor: View {
         _version = State(initialValue: remote?.version ?? 0)
     }
     private var dirty: Bool { form != original || version == 0 }
-    private var eligible: Bool { valid() && phase == .active && org.role == .owner }
+    private var scopeCurrent: Bool { valid() && phase != .background && org.role == .owner }
+    private var eligible: Bool { scopeCurrent && phase == .active }
     private var canSave: Bool {
         eligible && !busy && !conflict && dirty && form.issues.isEmpty &&
             [form.name, form.country, form.legalName, form.phone, form.origins, form.currency].allSatisfy {
@@ -84,7 +85,11 @@ struct AgencyCompanyDraftEditor: View {
             .confirmationDialog("Закрыть без сохранения?", isPresented: $discard, titleVisibility: .visible) {
                 Button("Закрыть", role: .destructive) { close() }
             }
-            .onChange(of: phase) { _, next in if next != .active { close() } }
+            .onChange(of: phase) { _, next in if next == .background { close() } }
+            .onChange(of: valid()) { _, current in if !current { close() } }
+            .allowsHitTesting(phase == .active)
+            .accessibilityHidden(phase != .active)
+            .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
             .onDisappear { cancel() }
         }
     }
@@ -146,7 +151,7 @@ struct AgencyCompanyDraftEditor: View {
         run {
             try await client.transfer(candidate, to: org, version: expected)
             try Task.checkCancellation()
-            guard eligible else { return }
+            guard scopeCurrent else { return }
             onSaved()
             dismiss()
         }
@@ -155,9 +160,9 @@ struct AgencyCompanyDraftEditor: View {
         guard eligible, !busy else { return }
         inspecting = true
         run {
-            let latest = try await client.draft(org)
+            let latest = try await client.draft(org, policy: .reload)
             try Task.checkCancellation()
-            guard eligible else { return }
+            guard scopeCurrent else { return }
             // After an ambiguous write, only consider it confirmed if the
             // complete application payload matches, ignoring the opaque UUID.
             if let latest {
@@ -183,7 +188,7 @@ struct AgencyCompanyDraftEditor: View {
         pending = Task { @MainActor in
             defer { if ticket == key { pending = nil; busy = false } }
             do { try await operation() } catch {
-                guard ticket == key, !Task.isCancelled, eligible else { return }
+                guard ticket == key, !Task.isCancelled, scopeCurrent else { return }
                 switch error as? KeplerOrganizations.Fault {
                 case .invalid: notice = "Проверьте введённые данные."
                 default:

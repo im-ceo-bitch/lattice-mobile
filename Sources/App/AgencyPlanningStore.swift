@@ -44,11 +44,16 @@ final class AgencyPlanningStore: ObservableObject {
     private let valid: @MainActor () -> Bool
     private var ticket = UUID()
     private var closed = false
+    private let onSnapshot: @MainActor ([BusinessTourPlan], [BusinessDeparturePlan]) -> Void
+    private let onMutationStarted: @MainActor () -> Void
 
     init(client: API, organization: API.Organization, expiresAt: Date,
-         valid: @escaping @MainActor () -> Bool) {
+         valid: @escaping @MainActor () -> Bool,
+         onSnapshot: @escaping @MainActor ([BusinessTourPlan], [BusinessDeparturePlan]) -> Void = { _, _ in },
+         onMutationStarted: @escaping @MainActor () -> Void = {}) {
         self.client = client; self.organization = organization
         self.sessionID = client.sessionID; self.expiresAt = expiresAt; self.valid = valid
+        self.onSnapshot = onSnapshot; self.onMutationStarted = onMutationStarted
     }
 
     var scopeIsCurrent: Bool {
@@ -79,7 +84,7 @@ final class AgencyPlanningStore: ObservableObject {
         guard scopeIsCurrent, ticket == expected else { throw Problem.scopeEnded }
     }
 
-    func refresh() async throws {
+    func refresh(policy: AgencyReadPolicy = .reload) async throws {
         guard scopeIsCurrent else { close(); throw Problem.scopeEnded }
         guard !busy else { throw Problem.refreshRequired }
         let key = ticket
@@ -87,13 +92,16 @@ final class AgencyPlanningStore: ObservableObject {
         defer { if ticket == key { busy = false } }
         do {
             try check(key)
-            let result = try await client.remotePlans(in: organization)
+            let result = try await client.remotePlans(in: organization, policy: policy)
             try check(key)
-            products = result.products.sorted { $0.updatedAt > $1.updatedAt }
-            departures = result.departures.sorted { $0.startDate < $1.startDate }
+            let nextProducts = result.products.sorted { $0.updatedAt > $1.updatedAt }
+            let nextDepartures = result.departures.sorted { $0.startDate < $1.startDate }
+            if products != nextProducts { products = nextProducts }
+            if departures != nextDepartures { departures = nextDepartures }
             let currentDepartures = departures
             validations = validations.filter { id, value in currentDepartures.contains { $0.id == id && $0 == value.plan } }
             status = .ready
+            onSnapshot(products, departures)
         } catch {
             if ticket == key {
                 if !scopeIsCurrent { close() }
@@ -132,6 +140,7 @@ final class AgencyPlanningStore: ObservableObject {
         defer { if ticket == key { busy = false } }
         do {
             try check(key)
+            onMutationStarted()
             let result: Receipt
             switch submitted {
             case .product(let product):
@@ -156,12 +165,15 @@ final class AgencyPlanningStore: ObservableObject {
             guard AgencyPlanningContract.validSnapshot(products: nextProducts, departures: nextDepartures) else {
                 throw API.Fault.unavailable
             }
-            products = nextProducts.sorted { $0.updatedAt > $1.updatedAt }
-            departures = nextDepartures.sorted { $0.startDate < $1.startDate }
+            let sortedProducts = nextProducts.sorted { $0.updatedAt > $1.updatedAt }
+            let sortedDepartures = nextDepartures.sorted { $0.startDate < $1.startDate }
+            if products != sortedProducts { products = sortedProducts }
+            if departures != sortedDepartures { departures = sortedDepartures }
             if case .departure(let departure) = result.record, let validation = result.validation {
                 validations[departure.id] = CheckedDeparture(plan: departure, result: validation)
             }
             status = .ready
+            onSnapshot(products, departures)
             return result
         } catch {
             if ticket == key {

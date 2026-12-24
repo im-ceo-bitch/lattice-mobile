@@ -238,8 +238,18 @@ final class AgencyIdentityLifecycleTests: XCTestCase {
         let company = try XCTUnwrap(identity.session)
         identity.validateForegroundSession(now: company.expiry.addingTimeInterval(1))
         XCTAssertNil(identity.session)
+        XCTAssertTrue(identity.companyNeedsRenewal)
         XCTAssertEqual(identity.personalSession?.id, account.id)
         do { _ = try await company.client.identity(); XCTFail("Expired lease remained active") } catch {}
+        identity.authorizeCompany()
+        await until { !identity.busy }
+        let renewed = try XCTUnwrap(identity.session)
+        XCTAssertNotEqual(renewed.client.sessionID, company.client.sessionID)
+        XCTAssertFalse(identity.companyNeedsRenewal)
+        XCTAssertEqual(identity.personalSession?.id, account.id)
+        identity.closeCompany()
+        XCTAssertFalse(identity.companyNeedsRenewal)
+        XCTAssertEqual(identity.personalSession?.id, account.id)
         identity.close()
         await waitRevocation(fixture)
     }

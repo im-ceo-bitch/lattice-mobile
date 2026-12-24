@@ -1,0 +1,461 @@
+{
+  "format": "iumrah-business-scenarios-v6",
+  "base_commit": "1b21e82c98f5ebfb861a6db784a863b0c6c7abe8",
+  "base_archive_sha256": "369164095ef1e2cde995219dcefb4c37453db45debf3ab9a6bd4f4e57a1f88d1",
+  "includes": [
+    "Business Motion 01",
+    "Personal Session Foundation 01",
+    "Business Scenarios Stage 1/2",
+    "Active Sale Stage 2/2",
+    "Business Connect 03",
+    "Connect 03 Build Hotfix 01",
+    "Workspace Architecture Hotfix 02",
+    "Request Architecture Hotfix 03"
+  ],
+  "requires_backend": "kepler-backend-01-03-reviewed-20261224.zip",
+  "workflow_changed": false,
+  "project_yml_changed": true,
+  "business_qr_implemented": true,
+  "public_redeem_implemented": false,
+  "delivery_rollout_gated": true,
+  "architecture_checks": {
+    "passed": 243,
+    "skipped": 18,
+    "total": 261,
+    "native_executed": false,
+    "hosted_new_tests": 5
+  },
+  "native_compiled": false,
+  "production_verified": false,
+  "sandbox_only_payments": true,
+  "supersedes_historical_manifests_for_overlapping_files": true,
+  "files": {
+    "Docs/BUSINESS_PRODUCTION_STAGE_01_20261224.md": {
+      "before_sha256": null,
+      "after_sha256": "8fd99054b902e3a285af9a0f20d81511435c760bc0ab5612e6c1825389599536"
+    },
+    "Docs/BusinessMotion/README.md": {
+      "before_sha256": null,
+      "after_sha256": "6b12f9220f3e09da887fb91d2812590b07101d249dc7b3d06121d2104189968f"
+    },
+    "Docs/BusinessMotion/design-delta-01.json": {
+      "before_sha256": null,
+      "after_sha256": "f2797bdecb80869c98b615f76c4bfaff4e0ba2d597d27c61c1bc07680da34b32"
+    },
+    "Docs/BusinessMotion/update-manifest.json": {
+      "before_sha256": null,
+      "after_sha256": "06fcb790bb2a4999f7ec5d2f75433174dd91ae8c2124201cc592a5e4ff0350fb"
+    },
+    "Docs/BusinessProduction/stage-01-manifest.json": {
+      "before_sha256": null,
+      "after_sha256": "8248bd7fb8aafe72a6cbc4a6bdaf210e993d64efeaf2c6ee45a9158aca2e3d37"
+    },
+    "Docs/BusinessScenarios/ACTIVE_SALE_STAGE_02_RU.md": {
+      "before_sha256": null,
+      "after_sha256": "40cb3dab70c541a5042421d392136068f553dcbe7eee405f41cd54c02b5428f3"
+    },
+    "Docs/BusinessScenarios/CONNECT_FINAL_RU.md": {
+      "before_sha256": null,
+      "after_sha256": "88af941fbc8c6234325cb3af3758b19ba1bdca9b5a1216d5811e5aa98ee1bdb1"
+    },
+    "Docs/BusinessScenarios/SCENARIOS_1_0_RU.md": {
+      "before_sha256": null,
+      "after_sha256": "c56abf77d57a40bd524a07448753ca4076affb4cf0ace4a1bd5b2bbbe64c3a26"
+    },
+    "Docs/BusinessScenarios/stage-01-cumulative-manifest.json": {
+      "before_sha256": null,
+      "after_sha256": "e9b2d76718983d3f04c46bf286b2e4526361b5921c98824e0e3b05a71b131393"
+    },
+    "Docs/BusinessScenarios/stage-02-cumulative-manifest.json": {
+      "before_sha256": null,
+      "after_sha256": "ec4af23aa27ec664a5103512e15904affae15ce9edb34b8fc133236ceb8b204b"
+    },
+    "Resources/Assets.xcassets/BusinessOrbitWordmark.imageset/Contents.json": {
+      "before_sha256": null,
+      "after_sha256": "26ef15d9a02aa790ef3bd2da528d90da06220255e2b862848997035180d76a96"
+    },
+    "Resources/Assets.xcassets/BusinessOrbitWordmark.imageset/wordmark.png": {
+      "before_sha256": null,
+      "after_sha256": "054381fb6da7adb154d54db663e87d7c68a398568621338cd223c5c0820d91ff"
+    },
+    "Sources/App/AgencyIdentityStore.swift": {
+      "before_sha256": "82426b0c4a3b3bb7c752ddb04c44de3c7e12ed7d6899f132ffd10ff226b470db",
+      "after_sha256": "f1cecbc662ea83f84d1340e1f5f3dcb9bb26fa376fede15a9f21b25523de394b",
+      "accepted_preimages": [
+        "473712fc6d0b0dd9997fdd159c882a6bd0b8dd690004a5f00f63e3349443b6c8",
+        "e5d2c25a50ab31621c0017d2b71628293ff74b5afb8727bc9fad71a674c5df64"
+      ]
+    },
+    "Sources/Core/AgencyPersonalSessionVault.swift": {
+      "before_sha256": null,
+      "after_sha256": "0432651cb9b70b915de3d2c08c7aa3a9fef00ae7e4d54a1ebe7ca4857d197548"
+    },
+    "Sources/Core/BusinessMotion/BusinessOrbitPalette.swift": {
+      "before_sha256": null,
+      "after_sha256": "136ac662032bf594b9578eb9c3ed714e7bf8269a4444326b430913d1d8045faf"
+    },
+    "Sources/Core/BusinessMotion/BusinessOrganic.swift": {
+      "before_sha256": null,
+      "after_sha256": "3b5b2b5e67006a7383a753a7ee41f4a6e4cc660145f9d107dc5127ae93c50f7c"
+    },
+    "Sources/Core/BusinessMotion/BusinessOrganicGeometry.swift": {
+      "before_sha256": null,
+      "after_sha256": "a0d0b101144c7049eac4afb9ec4b5f3f157a5ae355c19418fe06a762be645375"
+    },
+    "Sources/Core/BusinessOrbit.swift": {
+      "before_sha256": "adc5c2bc2b6eee19d24bcd3d34c2e120e6da31323e8d6821ad9b6499be2ecd3c",
+      "after_sha256": "7357649b8a6e2880e2a614dfe82cd814581c20e38a10c8fbf4419e55d9f0dc7e"
+    },
+    "Sources/Core/IumrahOrbitV5.swift": {
+      "before_sha256": "017e434eca181fd315b5871ffa6057ef935f6173e70226a8eeab2f9c404a7209",
+      "after_sha256": "c76db948b94497f0770755a035b78409e704ea3fb34d005e82b99d5b8ddae05a"
+    },
+    "Sources/Models/AgencyPlanningContract.swift": {
+      "before_sha256": "2ea1bb5a3b87a378a1fc556fea3a773c24d9fa860443f55f8a7e5a8a20c2ab1e",
+      "after_sha256": "f3e5d82bdad7bc3ca67f68b7e2d72f8ef732e89c35fdd2d6483387f915f53d61"
+    },
+    "Sources/Models/BusinessActiveSale.swift": {
+      "before_sha256": null,
+      "after_sha256": "d40ebd981ad463c481d0a2c58560fa8eba1ea03c9d4528fff881318e7f4df6f4",
+      "accepted_preimages": [
+        "a9ce2a4a0385b373b46a49061346ed0452036a4894ec04b1c68da3b9643bccea"
+      ]
+    },
+    "Sources/Models/BusinessSessionModels.swift": {
+      "before_sha256": "8ea6f816ee7b8af24c4c73ba0ef4ff3a55da6aa5c9ca973ae6666fbfb11cc991",
+      "after_sha256": "dab6da4f06c78dc5de7e13ad7ec09b3546a18c028d5ae7524784fa4bc4b71e6d"
+    },
+    "Sources/Models/BusinessTourPlanning.swift": {
+      "before_sha256": "d6fbc29945ecf08e8d563ff84293e4c7153672deb29b42c8cb8cbecbf1ef165d",
+      "after_sha256": "8e8e3f729edeec94ab940395dedb40754f963bd1201b2484b5d00928852d58b7"
+    },
+    "Sources/Networking/AgencyIdentityTransport.swift": {
+      "before_sha256": "7f78f5d599d6a6fb368939ffedd6d69a57779762f015403c644d9905d27e2f3c",
+      "after_sha256": "27f68ace6b205e854240075fe11cae5c37fe90ad16feb73ac7aa913b0e4d9c3c"
+    },
+    "Sources/Networking/AgencyPlanningCatalog.swift": {
+      "before_sha256": null,
+      "after_sha256": "aaa20dc85ce1d3fdb9f107867eb58a8de0fc825b9c2b50eaafa857a81724f222"
+    },
+    "Sources/Networking/KeplerOrganizations.swift": {
+      "before_sha256": "3797d5695fca33e72f3eb1e2a1feffd83445b91036b7dc178fc95a8830814ffa",
+      "after_sha256": "72f4329e83095b9d5ed7977fdc66143c64137273489798500e4cc97fc10340de",
+      "accepted_preimages": [
+        "4b64c138cd1ee6818a2c941fd0165d599e39bd4def191bf78cd82008379c1e30",
+        "e6f8763c61474d1e47055090a035bff4591921a87ebc2252c028e02fbd4c97eb",
+        "ef44a4124e438041414d80445ccb016a74d03d498894b13fe638610efc35a66b"
+      ]
+    },
+    "Sources/Views/ActiveSaleConnectView.swift": {
+      "before_sha256": null,
+      "after_sha256": "6b4541b338805fb2db4eb69c14af9c293cb7ea86e8f20cf74749437de497cc6b",
+      "accepted_preimages": [
+        "7abdc48dc295672ebfcf30909a07fb03a66694603f35e1fdbb623f1a165761d8"
+      ]
+    },
+    "Sources/Views/ActiveSaleDocumentScanner.swift": {
+      "before_sha256": null,
+      "after_sha256": "87268f29be4d89cc10bfe2cd3e71a50654af4c45b5f368b8d4d8f55800484a66",
+      "accepted_preimages": [
+        "c4c7e856bb0df03c73b437d56f7f9135be670a9e32b3dd4b18e290fe78608c53"
+      ]
+    },
+    "Sources/Views/ActiveSalePDFViewer.swift": {
+      "before_sha256": null,
+      "after_sha256": "b2ec6da0b2308a629df72721d88ee1595c9b54756a095c1fd674968dd5a7919b"
+    },
+    "Sources/Views/AgencyBrandFields.swift": {
+      "before_sha256": "61d9a8990681aaa34790134cad262b5bae44d2d1c5ea2a2c9f3632f8fa642cfa",
+      "after_sha256": "7c7ff4b4b8b9e2682e08788d83a7eac277b3bb4bc0e462d0df596ce822751e74",
+      "accepted_preimages": [
+        "12cdae8f5843e45de4ee73c22f32a8d57c793c28ac7911655a8001ff2f53be3c"
+      ]
+    },
+    "Sources/Views/AgencyEntryView.swift": {
+      "before_sha256": "f03016edcb0c559feb3cbbbcd554df8dc28073caf0cbf598e4b767646264fa00",
+      "after_sha256": "9bdce1939e54f4e3f65b5689fa26c1777f8198befedaeebbbf821a2e29db16d4",
+      "accepted_preimages": [
+        "4092080d0463d993645bd0bf906dbe1116e034fa48a9d531a511b3a0464fd53e",
+        "931c23d1bd45c003f0face54e8e47fb83431f9f8292eac6752bd744cf44b8574",
+        "dc0c8aab727d39d910e80f0c8335e30aad21535b28e073304f1a0c813e9d1ff2"
+      ]
+    },
+    "Sources/Views/AgencyPlanEditor.swift": {
+      "before_sha256": "53f1fbc97949d4c1688018d371becc3b475c48e1a84c0d5ac53d70acc9e4594b",
+      "after_sha256": "e06d02091f0b3a7948dbe90e4cef7f5d4c679b5481fabbb8c9d18e8df2b90887",
+      "accepted_preimages": [
+        "00cd2880c021c90d489c0e3ff4ddf3e718d62fa84e4d97a1a41943c23f90de7b"
+      ]
+    },
+    "Sources/Views/AgencyPlanningCatalogPicker.swift": {
+      "before_sha256": null,
+      "after_sha256": "c05f73d58731671bb1749139694aacb956a0adad7b558fadc1052fe1f251ea6e",
+      "accepted_preimages": [
+        "2fdb211c29cb22b21eafe977afbefce1739eaa1610c75d9876d2fea44d7547db"
+      ]
+    },
+    "Sources/Views/AgencyPlanningForms.swift": {
+      "before_sha256": "ad7d5c0b4e5b884fffd190b225807f9014e1a56078ee9148c8a2de2117dc95b3",
+      "after_sha256": "47c47df3758da4186a3c40d788095fd3cc625ac1509fd4713dd4a016fe529121"
+    },
+    "Sources/Views/AgencyPlanningView.swift": {
+      "before_sha256": "92314856501743d7604c6e55f6b85c03bb083ccc031ea9e159f7e7f454229356",
+      "after_sha256": "cc9b08848b58fd86d066a5189ac46779a2bc8d3018f3c5a7b05a26d43f41cb35",
+      "accepted_preimages": [
+        "3c5dfd09e83b885fe368d47de6688852dbc1b6ae992e0a846174d019da63163b",
+        "887c37349454f1e3c26ba2a5332f2f2d0dc2d480571f4a83030c0b152ea24360"
+      ]
+    },
+    "Sources/Views/BusinessActiveSalesView.swift": {
+      "before_sha256": null,
+      "after_sha256": "6aac5960bb93d8156d26ec1010933e8d54f774f5d591cc41f718336ad9738349",
+      "accepted_preimages": [
+        "4a65f0079bb243a135ee785bdcdc3f5ad8cce881cf38cd21c111c57f5b37fb1b",
+        "5b2c0275211085f8ccc3990cdeafa5d7bdd5c8b38746e731c4b3a0717aa6e71f",
+        "cfd45aa2c46ce742bbe5f7a228d0af0500ea22f356650e90f7ae1c58ff57336e",
+        "f67cc1fe64f6d8ce76e9783bfb038404534ee8a0a36100d6c72f56b084a65b16"
+      ]
+    },
+    "Sources/Views/BusinessAppUnlockView.swift": {
+      "before_sha256": "b7d394a82d399fd64602163dfa822fba8284950310f69e7133042267df947b15",
+      "after_sha256": "3ca42d4efeef133e28f4d64760d9ea288febd42e795684076b1b847b24254103"
+    },
+    "Sources/Views/BusinessLaunchMark.swift": {
+      "before_sha256": "9e32933dce0a390c5c8c88a4a1f5b46653c25d4e7715de704f66234d106a3e0e",
+      "after_sha256": "bbfc88315fa84c3a2b42a8f461fa76d9a4498f937b13f25fa97b7ee6cab685fb"
+    },
+    "Sources/Views/BusinessSessionsView.swift": {
+      "before_sha256": "ec0b3e78c2d0cd515b515db4330a4d4490913fd26920071b8b9caee058d70515",
+      "after_sha256": "dbf4ce8946769e1143ea05a7cae308a08202046de7a07a56d1f7c50f8fb7f899"
+    },
+    "Sources/Views/LoginView.swift": {
+      "before_sha256": "72170f6d2867802e2d6cffcfbbe9adbe6e769af3aaf6d11c2dbc04bf94a7a551",
+      "after_sha256": "3c1fb7f388dc8b43ffcd7b857cd5f4e6873068743d92b854d2dd4773428d2b6e"
+    },
+    "Sources/Views/PersonalOrganizationsView.swift": {
+      "before_sha256": "6cb9241253525dc9555b4a6680d4705a923fe75c89adac857816eacfbcca81de",
+      "after_sha256": "45cd30a7e87cb4fdf96e693145f76e41b27550769a6496a3c017b1ac4a378997",
+      "accepted_preimages": [
+        "190ff32c020815bc32d3cf19e8137a09d26f7a13512323a4b38951c4ae557cb5",
+        "25be2d4492443f2648e26d6ea672ba2ebc2fc8870b42db9b405e82d7aa9a8921",
+        "2e5639b42d036744cd47192ac33c955e4a956e76363f3d2e06f62f17c7c19fdc",
+        "415430dfbbfe6a66233595ce7e58bb20f31a86efa4f2036d8c49aacc616d459a",
+        "912bdc4244d1d8c2006e9f3fd0eb2bbbe2e3e55e6054dc685217c210a6751ce6",
+        "fa9f6e17268e2ecd3447d814127151faededf060dc6304221aaf948291d8592c"
+      ]
+    },
+    "Sources/Views/StaffInvitationSheet.swift": {
+      "before_sha256": null,
+      "after_sha256": "41a4afedf660cd27be771005cfded4dee59b2ca95ac8a8c76acc851cdd4c314e"
+    },
+    "Tests/AgencyPlanning/AgencyPlanningChecks.swift": {
+      "before_sha256": "190c16a088fde25ba4f3aec8e07e96006ebabf61c9eb3d8b768c66b0183b0c6a",
+      "after_sha256": "4d0fc367c357fb2bc6fe66b94eba69eb0e75a13db1ce28e99526f159d73b55d1"
+    },
+    "Tests/Architecture/test_agency_planning_03.py": {
+      "before_sha256": "b60e02aae3d4e7e5aa0797430486dce59e8ee952584e1a190ce0fd4e6f3d5c0e",
+      "after_sha256": "3415d29acb7ecd790e26b3b868650a8494ed2e3bab2de7430747985267893e82",
+      "accepted_preimages": [
+        "d9707ad50b84b504c1e27e7d27da042171ba077bd8a6141f98b5a4c1b48ce60e"
+      ]
+    },
+    "Tests/Architecture/test_business_active_sale.py": {
+      "before_sha256": null,
+      "after_sha256": "1f257fd9661913def735392787e042cd0d94b48b6c675ffd4bde9efadf914ad8",
+      "accepted_preimages": [
+        "291a85215262baee86f49f2a2298175f90a96f1dc2daabfa62b7a09f9bea1863"
+      ]
+    },
+    "Tests/Architecture/test_business_connect.py": {
+      "before_sha256": null,
+      "after_sha256": "e437de3d2054390500b79e1ed66b750bd47d9903fa0190b81f0d914b892374be"
+    },
+    "Tests/Architecture/test_business_motion.py": {
+      "before_sha256": null,
+      "after_sha256": "c25877d15242c52897fb9e51dcf6243f5810533a6ddebc02edc430a8e3a31e9e"
+    },
+    "Tests/Architecture/test_business_personal_session_persistence.py": {
+      "before_sha256": null,
+      "after_sha256": "d3b027e0b4e53aa2137ba0bcf205ce7ce70392272ae6ebeadeae5c80db5e8708"
+    },
+    "Tests/Architecture/test_business_scenarios_stage01.py": {
+      "before_sha256": null,
+      "after_sha256": "b39c82761d1b8f253a2d98d2a2b7fc8f78eebd29a9705fb4e3a6b9d53f330449"
+    },
+    "Tests/Architecture/test_company_onboarding_stage_04.py": {
+      "before_sha256": "b955bb33322f1b6762370a38b2f365efb7142a50c72d763fba66bd6958b30356",
+      "after_sha256": "98252ad2d3ef3a1f65dffbdc2bc7a4cecebcb18cdfa0579f059371e31b35641c"
+    },
+    "Tests/Architecture/test_company_onboarding_workspace.py": {
+      "before_sha256": "74692ef5ca56e0a3d57a6a36d88f68c81fb99e22b876114a4e048632f5bf3e6f",
+      "after_sha256": "2592fe2bd2cc6571dc05e1bfbfabf99e712881cb97bc53dbf54ef5a10669ca4e",
+      "accepted_preimages": [
+        "6260343f198587375051c5a3c527c3af7df8808bda968f38e361d90d61200e6c"
+      ]
+    },
+    "Tests/Architecture/test_identity_organization_02.py": {
+      "before_sha256": "d4af116d39991b46172fa4cfc3e02b634f7ca8da85468b3bad208f3b16796f14",
+      "after_sha256": "4e1415e0f1d4927804179db4250bfb9b2b738ad807fc45b0721ebe2138cf004c",
+      "accepted_preimages": [
+        "2251c5ecf2e0f2ff7bc8eefea08f2f004c34a7d2ce30bf56cab01075f733d2a2",
+        "86b2a34360348e6a8b1841ef1e7600b6bb0df15100218a907fda012c0a7cb85e",
+        "8761e85265108a442f29da08f727123acbda5bceabc491c44e42496e6ddf5c24"
+      ]
+    },
+    "Tests/Architecture/test_operator_company.py": {
+      "before_sha256": "4f942cba8b4a50e72224964f90862831127d1c3216c6c350dcfd3e7c763a4ee3",
+      "after_sha256": "c6d68e836ef2bde50a507adfb91a025f3b6d92c2f1ffb922e0c14da29930ad15"
+    },
+    "Tests/Architecture/test_stability_stage_02.py": {
+      "before_sha256": "05d3fba467cad148eb1163082548d06c0e78ed8ea86d89f50ae28f1c55c14977",
+      "after_sha256": "9ec06b664bf3f2a9a73705602af00c3385868122b128a87215f01c5163b0e8ad"
+    },
+    "Tests/StabilityHosted/AgencyIdentityLifecycleTests.swift": {
+      "before_sha256": "70525d6d213d5ffd6dddac617b9e60a05bba599adf9b4fae8b7fd85602e094a7",
+      "after_sha256": "a80988a5ab4572c869d2b81875c2d10e1ef0a0f0f07aaa8fdc337c84e00bd93d",
+      "accepted_preimages": [
+        "a80f9291a4122df8573d2c259f418f0742ecf82a45a115b8c68b0769a2c5f759"
+      ]
+    },
+    "Tests/StabilityHosted/BusinessActiveSaleTests.swift": {
+      "before_sha256": null,
+      "after_sha256": "734380fd84900592abc24f11a6d63a398ea2a35712870ba706a8579578ff3696"
+    },
+    "Tests/StabilityHosted/BusinessMotionTests.swift": {
+      "before_sha256": null,
+      "after_sha256": "c53acfdc910a3003178bee649434907c6f3be8b202345439b3d677a6da2499ec"
+    },
+    "Tests/TechnicalFoundationNative/AgencyIdentityNativeTests.swift": {
+      "before_sha256": "8cfe2a8eee1c070ba66941a159d4250e6b023a6c1e5470a73ef710f2142fbbf1",
+      "after_sha256": "824ec4925792ee8c5606ce30fdf87172f696994d06fe9538364ae3134274aad5"
+    },
+    "project.yml": {
+      "before_sha256": "34a5d3ee2da4659b4da33858bf8ca5177b51d1c26f0616bd7132d27a241c428d",
+      "after_sha256": "772660aa5d9ef33a92e4c4fb189774cddde59622a3b3f2ee9136ae3917b355e8"
+    },
+    "scripts/verify_business_brand.py": {
+      "before_sha256": "0f728a6fd617f572849fe62067ddf6fcb93eb86c1547f3611e2a4ad9e3f20996",
+      "after_sha256": "227af82ccbb20ecbd5aed57cf45a8ca7993938dd495f93298128967e63ca5f90"
+    },
+    "Docs/BusinessScenarios/stage-03-cumulative-manifest.json": {
+      "before_sha256": null,
+      "after_sha256": "12b5565d7f7316c385e538e27ecc15a174b6331ac52b724dc7326863d056ab64"
+    },
+    "Tests/Architecture/test_business_compile_hotfix.py": {
+      "before_sha256": null,
+      "after_sha256": "752f586ee2bd9dd79ffcbe0cf56b1808447abef7a66d0993f0e9b3a47e7f32d3"
+    },
+    "Docs/BusinessScenarios/CONNECT_03_BUILD_HOTFIX_01_RU.md": {
+      "before_sha256": null,
+      "after_sha256": "9a647d1b74b01d971f0005e14146e5632eda37755bb5d2fced3be199fd2ce4dc"
+    },
+    "scripts/verify_business_connect_compile.sh": {
+      "before_sha256": null,
+      "after_sha256": "04e43051a2261297e9656c8aad53f6204c30a3b57b9155134f735a1ddca10c04"
+    },
+    "Docs/BusinessScenarios/WORKSPACE_ARCHITECTURE_HOTFIX_02_RU.md": {
+      "before_sha256": null,
+      "after_sha256": "c618f16a189341aa2da17fea91438d7cdf45bcea38ff0ddde291b2308668efe3"
+    },
+    "Docs/BusinessScenarios/stage-03-hotfix-01-cumulative-manifest.json": {
+      "before_sha256": null,
+      "after_sha256": "100ceaffefa57933bc341fc66c9b3f41d31b452727b8b71296280eb289588373"
+    },
+    "Sources/Views/AgencyCompanyDraftEditor.swift": {
+      "before_sha256": "588c9a20537f2dad0015edf2ec300ff1794e608240f066bd3a888e2834041798",
+      "after_sha256": "f2f3ffcf4af1a35047a722bff92790df2825440eaeb1c49e8ec5926eafb95250",
+      "accepted_preimages": [
+        "4e6ab92d353f22ea46f36c41e22c387725e26ba323a0b93c63b8b36879cda182"
+      ]
+    },
+    "Sources/Views/AgencyGroupWorkspaceView.swift": {
+      "before_sha256": "f203b28286f3b840ba7cc81a7be7abc0a140d1f8c06737131c738016831a905c",
+      "after_sha256": "ac51efbad09e51163af44d0553e84cfafdb4bbf5a86ed844fcb20571074dc8c2"
+    },
+    "Sources/Views/AgencySalesView.swift": {
+      "before_sha256": "ddf94f33080beef7d365975ecdcbdfb6495612a70b4d50a2f7084ab6b15f1c2b",
+      "after_sha256": "3716f2aa73f7606abfb957dccd687250506c1f9a3ed11630d8e7c80ea1e1cba6",
+      "accepted_preimages": [
+        "749387da5cab81365fa26affa08d8408c6c34b00c0efb61d4955df45a87d96b0"
+      ]
+    },
+    "Sources/Views/RootView.swift": {
+      "before_sha256": "3a3ba2adbff56c05103d6eb5589458b31f202aa692a31a9b54984ff7a493efed",
+      "after_sha256": "0dff308daa6d7ae1db345d67f6dad56e12239b2a1630d9b33d15c8a6631bfb16"
+    },
+    "Tests/Architecture/test_business_workspace_architecture_02.py": {
+      "before_sha256": null,
+      "after_sha256": "58076de949a0a0db62b922d5b168215728d7e2e1d3e28ff278b528a8bc1cb922",
+      "accepted_preimages": [
+        "ecdffe6150e841d011b4a53f52f0fae7885ba6b214f0655cc39bf1bd772c14c8"
+      ]
+    },
+    "Tests/Architecture/test_stability_stage_01.py": {
+      "before_sha256": "1832ec73485a2db981d5b4de1f750ea0f30b689c5d69a9fdcb230e273f170dc5",
+      "after_sha256": "42ef0f69f1aafe2b01425d31570ecc7a065e97bd74efe7be7df352e117745de2",
+      "accepted_preimages": [
+        "a7e892acb184f98e98f00d9fd85e5b6244d58894163eeff72ebc204ca29888ce"
+      ]
+    },
+    "Docs/BusinessScenarios/REQUEST_ARCHITECTURE_HOTFIX_03_RU.md": {
+      "before_sha256": null,
+      "after_sha256": "9eee8343b7114b7d54e00e6ece0d372148e90b27fc2110f6217c56a52adba4e6"
+    },
+    "Docs/BusinessScenarios/stage-03-architecture-hotfix-02-cumulative-manifest.json": {
+      "before_sha256": null,
+      "after_sha256": "f7328578f382a28c27e2ee7dff4ab3bd0e7c7a9b7ecc199fcbd83e9e935b04ae"
+    },
+    "Sources/App/AgencyPlanningStore.swift": {
+      "before_sha256": "23afa4e94cb0bb465b5e60e6b11299d01b8d404f662643d5f96e866455f3abd1",
+      "after_sha256": "58647cbf79f0a2a040cc1397b690395aacdb2578d6c3911d11a75b3f72cd829b"
+    },
+    "Sources/Networking/AgencyPollingCadence.swift": {
+      "before_sha256": null,
+      "after_sha256": "3484677a20eccfadcce6c91dd74012e9816cb58de40a62d33ee16a0b26a64062"
+    },
+    "Sources/Networking/AgencyReadRepository.swift": {
+      "before_sha256": null,
+      "after_sha256": "a8243263b410609f9b7d6fedf9ba143e1ccfebd23f63421f5e84abc22f549c05"
+    },
+    "Tests/Architecture/test_business_request_architecture_03.py": {
+      "before_sha256": null,
+      "after_sha256": "60471b312b421f27447ee294ed13e83b193366f956f22f62242c550c19c104e2"
+    },
+    "Tests/StabilityHosted/AgencyReadRepositoryTests.swift": {
+      "before_sha256": null,
+      "after_sha256": "8326a3301689a71a2b67b51ae7e5c3af1ea0f4787263eab0b1ac8cb7797c5f18"
+    }
+  },
+  "archive_log_review": {
+    "xcode": "26.6",
+    "failed_log": "139387792991",
+    "diagnostics": 3,
+    "root_causes": 2,
+    "native_rebuild_verified": false
+  },
+  "backend_changed": false,
+  "previous_archive": {
+    "filename": "iumrah-business-01-03-architecture-hotfix-02.zip",
+    "sha256": "b9d4c4d3be5bc055056a58a764f092eb3a654cc5126b9c21c88849a6275ab48b"
+  },
+  "hotfix_changed_sources_and_tests": [
+    "Sources/App/AgencyIdentityStore.swift",
+    "Sources/App/AgencyPlanningStore.swift",
+    "Sources/Networking/AgencyPollingCadence.swift",
+    "Sources/Networking/AgencyReadRepository.swift",
+    "Sources/Networking/KeplerOrganizations.swift",
+    "Sources/Views/AgencyBrandFields.swift",
+    "Sources/Views/AgencyCompanyDraftEditor.swift",
+    "Sources/Views/AgencyEntryView.swift",
+    "Sources/Views/AgencyPlanningView.swift",
+    "Sources/Views/AgencySalesView.swift",
+    "Sources/Views/BusinessActiveSalesView.swift",
+    "Sources/Views/PersonalOrganizationsView.swift",
+    "Tests/Architecture/test_business_request_architecture_03.py",
+    "Tests/Architecture/test_business_workspace_architecture_02.py",
+    "Tests/Architecture/test_company_onboarding_workspace.py",
+    "Tests/Architecture/test_identity_organization_02.py",
+    "Tests/Architecture/test_stability_stage_01.py",
+    "Tests/StabilityHosted/AgencyReadRepositoryTests.swift"
+  ]
+}

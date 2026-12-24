@@ -12,7 +12,9 @@ class AgencyPlanning03(unittest.TestCase):
     def test_scope_and_role(self):
         view = read("Sources/Views/PersonalOrganizationsView.swift")
         self.assertIn("standalone, AgencyPlanningContract.canEdit", view)
-        self.assertIn("selected?.id == item.org.id && expiry == item.expiresAt", view)
+        self.assertIn("selected?.id == item.org.id", view)
+        self.assertIn("selected?.role == item.org.role", view)
+        self.assertIn("expiry == item.expiresAt && item.expiresAt > Date()", view)
         self.assertIn("planning = nil", view)
         contract = read("Sources/Models/AgencyPlanningContract.swift")
         self.assertIn('["owner", "admin", "operator"].contains(role) && legal != "suspended"', contract)

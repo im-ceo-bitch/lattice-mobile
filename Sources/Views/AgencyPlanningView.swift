@@ -18,13 +18,15 @@ struct AgencyPlanningView: View {
     private let embedded: Bool
 
     init(client: KeplerOrganizations, org: KeplerOrganizations.Organization, expiresAt: Date,
-         initialSection: BusinessTourPlanningSection = .groups, initialCreate: Bool = false, initialCategory: String? = nil, embedded: Bool = false, valid: @escaping @MainActor () -> Bool) {
+         initialSection: BusinessTourPlanningSection = .groups, initialCreate: Bool = false, initialCategory: String? = nil, embedded: Bool = false, valid: @escaping @MainActor () -> Bool,
+         onSnapshot: @escaping @MainActor ([BusinessTourPlan], [BusinessDeparturePlan]) -> Void = { _, _ in },
+         onMutationStarted: @escaping @MainActor () -> Void = {}) {
         self.embedded = embedded
         _category = State(initialValue: initialCategory)
         _section = State(initialValue: initialSection)
         _initialCreate = State(initialValue: initialCreate)
         _store = StateObject(wrappedValue: AgencyPlanningStore(client: client, organization: org,
-                                                              expiresAt: expiresAt, valid: valid))
+                                                              expiresAt: expiresAt, valid: valid, onSnapshot: onSnapshot, onMutationStarted: onMutationStarted))
     }
     private var active: Bool { phase == .active && store.scopeIsCurrent }
     private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -40,7 +42,7 @@ struct AgencyPlanningView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                         companyHeader
-                        if !active || store.status == .closed {
+                        if !store.scopeIsCurrent || store.status == .closed {
                             ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield")
                         } else if (store.status == .loading || store.status == .idle) && !retrying {
                             VStack(alignment: .leading, spacing: 12) {
@@ -81,7 +83,7 @@ struct AgencyPlanningView: View {
             }
             .interactiveDismissDisabled(editor != nil || store.busy)
             .task {
-                if active { try? await store.refresh() }
+                if active, store.status == .idle { try? await store.refresh(policy: .cached) }
                 if initialCreate, active, store.status == .ready, store.canWrite, store.hasRoom {
                     initialCreate = false
                     editor = .product(newProduct())
@@ -94,7 +96,11 @@ struct AgencyPlanningView: View {
                     close()
                 } catch {}
             }
-            .onChange(of: active) { _, isActive in if !isActive { close() } }
+            .onChange(of: store.scopeIsCurrent) { _, current in if !current { close() } }
+            .onChange(of: phase) { _, next in if next == .background { close() } }
+            .allowsHitTesting(phase == .active)
+            .accessibilityHidden(phase != .active)
+            .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
             .onDisappear { store.close() }
             .sheet(isPresented: $chooseProduct, onDismiss: openPendingProduct) { picker }
             .sheet(item: $editor, onDismiss: openPendingProduct) { record in
@@ -262,7 +268,7 @@ struct AgencyPlanningView: View {
     private func openPendingProduct() {
         guard let product = pendingProduct else { return }
         pendingProduct = nil
-        guard active, store.canWrite, store.hasRoom, store.eligibleProducts.contains(product) else {
+        guard store.scopeIsCurrent, phase != .background, store.canWrite, store.hasRoom, store.eligibleProducts.contains(product) else {
             section = .products; return
         }
         section = .groups; search = ""

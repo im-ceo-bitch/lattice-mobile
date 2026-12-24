@@ -45,7 +45,7 @@ struct AgencyPlanEditor: View {
                 BusinessHeaderPills(labels: labels, selected: step) { step = $0 }.disabled(working)
                 ScrollView {
                     VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
-                        if active {
+                        if store.scopeIsCurrent {
                             Text(store.organization.name).font(.caption.weight(.semibold)).foregroundStyle(BusinessDesign.muted)
                             if original.archived {
                                 Label("Архивный черновик · только просмотр", systemImage: "archivebox").font(.subheadline)
@@ -61,7 +61,7 @@ struct AgencyPlanEditor: View {
                         } else { ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield") }
                     }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
                 }.scrollDismissesKeyboard(.interactively).id(step)
-                if active { actions.padding(.horizontal, BusinessDesign.Space.page).padding(.bottom, 12) }
+                if store.scopeIsCurrent { actions.padding(.horizontal, BusinessDesign.Space.page).padding(.bottom, 12) }
             }
             .background(BusinessDesign.background).privacySensitive()
             .navigationTitle(isProduct ? "Продукт" : "Выезд")
@@ -111,7 +111,11 @@ struct AgencyPlanEditor: View {
             } message: {
                 Text("Плановая цена, ресурсы и расчёт вместимости будут очищены. Дата возвращения изменится по новой программе.")
             }
-            .onChange(of: active) { _, current in if !current { finish() } }
+            .onChange(of: store.scopeIsCurrent) { _, current in if !current { finish() } }
+            .onChange(of: phase) { _, next in if next == .background { finish() } }
+            .allowsHitTesting(phase == .active)
+            .accessibilityHidden(phase != .active)
+            .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
             .onChange(of: store.status) { _, status in
                 if status == .closed || status == .denied { finish() }
             }
@@ -208,7 +212,7 @@ struct AgencyPlanEditor: View {
             do {
                 let receipt = try await store.save(candidate, original: before)
                 try Task.checkCancellation()
-                guard active else { return }
+                guard store.scopeIsCurrent, phase != .background else { return }
                 original = receipt.record; draft = receipt.record
                 notice = "Черновик сохранён · версия " + String(receipt.record.revision)
                 step = 3; pendingAttempt = nil; conflictLatest = nil
@@ -216,7 +220,7 @@ struct AgencyPlanEditor: View {
                     onStartDeparture(product); finish()
                 }
             } catch {
-                guard active, !Task.isCancelled else { return }
+                guard store.scopeIsCurrent, phase != .background, !Task.isCancelled else { return }
                 notice = AgencyPlanningStore.message(error)
                 if store.status == .refreshRequired || (error as? AgencyPlanningStore.Problem) == .stale {
                     pendingAttempt = candidate; conflictLatest = nil; step = 3
@@ -234,7 +238,7 @@ struct AgencyPlanEditor: View {
             do {
                 let outcome = try await store.reconcile(original: before, submitted: submitted)
                 try Task.checkCancellation()
-                guard active else { return }
+                guard store.scopeIsCurrent, phase != .background else { return }
                 switch outcome {
                 case .committed:
                     guard let canonical = store.record(submitted.id) else { return }
@@ -255,7 +259,7 @@ struct AgencyPlanEditor: View {
                     notice = "Обнаружено расхождение. Ваши поля не перезаписаны. Откройте актуальную запись только после явного подтверждения."
                 }
             } catch {
-                if active && !Task.isCancelled { notice = AgencyPlanningStore.message(error) }
+                if store.scopeIsCurrent && phase != .background && !Task.isCancelled { notice = AgencyPlanningStore.message(error) }
             }
         }
     }
@@ -264,7 +268,7 @@ struct AgencyPlanEditor: View {
         loadingAction = .refresh
         perform {
             do { try await store.refresh(); notice = nil }
-            catch { if active && !Task.isCancelled { notice = AgencyPlanningStore.message(error) } }
+            catch { if store.scopeIsCurrent && phase != .background && !Task.isCancelled { notice = AgencyPlanningStore.message(error) } }
         }
     }
     private func perform(_ operation: @escaping @MainActor () async -> Void) {

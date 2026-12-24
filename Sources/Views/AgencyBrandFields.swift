@@ -3,12 +3,46 @@ import PhotosUI
 import ImageIO
 import UIKit
 
+@MainActor
+private enum AgencyLogoThumbnails {
+    private final class Entry {
+        let image: UIImage?
+        init(_ image: UIImage?) { self.image = image }
+    }
+    private static let cache: NSCache<NSString, Entry> = {
+        let cache = NSCache<NSString, Entry>()
+        cache.countLimit = 16
+        cache.totalCostLimit = 5 * 1024 * 1024
+        return cache
+    }()
+
+    static func image(for encoded: String) -> UIImage? {
+        guard !encoded.isEmpty, encoded.utf8.count <= 44000 else { return nil }
+        let key = encoded as NSString
+        if let cached = cache.object(forKey: key) { return cached.image }
+        var image: UIImage?
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 256,
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+        if let data = Data(base64Encoded: encoded),
+           let source = CGImageSourceCreateWithData(data as CFData, nil),
+           let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
+            image = UIImage(cgImage: thumb)
+        }
+        cache.setObject(Entry(image), forKey: key, cost: 256 * 256 * 4 + encoded.utf8.count)
+        return image
+    }
+}
+
 struct AgencyLogoView: View {
     let encoded: String
     var size: CGFloat = 64
     var body: some View {
         Group {
-            if let data = Data(base64Encoded: encoded), let image = UIImage(data: data) {
+            if let image = AgencyLogoThumbnails.image(for: encoded) {
                 Image(uiImage: image).resizable().scaledToFit().padding(6)
             } else {
                 Image(systemName: "building.2").font(.title2).foregroundStyle(BusinessDesign.muted)

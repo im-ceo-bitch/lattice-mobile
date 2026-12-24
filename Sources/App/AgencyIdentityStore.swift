@@ -295,9 +295,12 @@ import OSLog
     }
 
     // Explicit company entry; never called by personal registration.
+    @Published private(set) var companyNeedsRenewal = false
+
     func authorizeCompany() {
         guard !busy, session == nil, let account = personalSession,
               account.isCurrent(), let credentials = personalCredential else { return }
+        companyNeedsRenewal = false
         guard companyAccessAvailable else {
             error = "Сервис компаний пока недоступен. Ваш личный аккаунт остаётся активным."
             return
@@ -322,7 +325,7 @@ import OSLog
                 do {
                     try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
                     guard let self, self.session?.client.sessionID == client.sessionID else { return }
-                    self.closeCompany(notice: "Время доступа к компании истекло. Откройте компанию снова.")
+                    self.closeCompany(needsRenewal: true)
                 } catch {}
             }
         }
@@ -333,10 +336,12 @@ import OSLog
         error = nil
     }
 
-    func closeCompany(notice: String? = nil) {
+    func closeCompany(notice: String? = nil, needsRenewal: Bool = false) {
+        companyNeedsRenewal = needsRenewal
         companyExpiryJob?.cancel(); companyExpiryJob = nil
         let previous = session
         _ = previous?.lease.close()
+        previous?.client.closeTransport()
         session = nil
         error = notice
     }
@@ -389,6 +394,9 @@ import OSLog
         } else if activeOperation == .recoveryConfirm {
             challenge = nil; challengeEmail = nil
             error = "Восстановление прервано. Попробуйте новый пароль или запросите новый код."
+        } else if activeOperation == .companyAccess {
+            companyNeedsRenewal = true
+            error = nil
         } else {
             error = "Вход прерван. Повторите попытку."
         }
@@ -396,14 +404,14 @@ import OSLog
 
     /// ContinuousClock sleeps can resume late after suspension. Always re-check
     /// the server deadline when foreground returns, without extending privileges.
-    func validateForegroundSession(now: Date = Date()) {
+    func validateForegroundSession(now: Date = Date(), recheckRemote: Bool = true) {
         if personalSession == nil, restoreState != .ready { restore(); return }
         if let personalSession, !personalSession.isCurrent(now: now) {
             close(notice: "Время сеанса истекло. Войдите снова.")
         } else if let session, session.expiry <= now || !session.lease.isCurrent(now: now) {
-            closeCompany(notice: "Время доступа к компании истекло. Откройте компанию снова.")
+            closeCompany(needsRenewal: true)
         }
-        recheckPersonalSession()
+        if recheckRemote { recheckPersonalSession() }
     }
 
     func recheckPersonalSession() {

@@ -55,7 +55,7 @@ struct AgencyGroupWorkspaceView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                         statusCard
-                        if active, let s = store.state {
+                        if store.current, let s = store.state {
                             header(s)
                             switch section {
                             case 0: overview(s)
@@ -106,7 +106,7 @@ struct AgencyGroupWorkspaceView: View {
         .privacySensitive()
         .interactiveDismissDisabled(store.busy || store.pending || importer)
         .fileImporter(isPresented: $importer, allowedContentTypes: [.pdf, .jpeg], allowsMultipleSelection: true) { result in
-            guard active else { return }
+            guard store.current, phase != .background else { return }
             switch result {
             case .success(let urls):
                 importNotice = nil
@@ -132,12 +132,11 @@ struct AgencyGroupWorkspaceView: View {
             Text("Незавершённый ключ хранится только в этой сессии. Сверьте его с Kepler перед новыми записями.")
         }
         .task { if active { await store.refresh() } }
-        .task {
+        .task(id: phase) {
             while !Task.isCancelled && active {
                 do { try await Task.sleep(for: .seconds(1)) } catch { return }
                 if active { store.tick() }
             }
-            if !Task.isCancelled && !active { finish() }
         }
         .task(id: store.expiresAt) {
             do {
@@ -145,7 +144,11 @@ struct AgencyGroupWorkspaceView: View {
                 if !Task.isCancelled { finish() }
             } catch {}
         }
-        .onChange(of: active) { _, value in if !value { abortSales(); finish() } }
+        .onChange(of: store.current) { _, current in if !current { abortSales(); finish() } }
+            .onChange(of: phase) { _, next in if next == .background { abortSales(); finish() } }
+            .allowsHitTesting(phase == .active)
+            .accessibilityHidden(phase != .active)
+            .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
         .onChange(of: store.status) { _, value in
             if value != .ready { matched = false; inspected = false; target = ""; review = nil }
         }
