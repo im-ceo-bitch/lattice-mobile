@@ -145,36 +145,50 @@ struct PersonalOrganizationsView: View {
         if showJoin { return "Приглашение" }
         return "Организации"
     }
+    // Separate opaque View boundaries keep SwiftUI's type-checker from solving one
+    // enormous nested generic expression. The same modifier order and state are retained.
     var body: some View {
+        confirmationLayer.agencyBrand(activeBrand)
+    }
+
+    private var workspaceContent: some View {
         Group {
             if valid, let org = selected, standalone, createdOrg == nil {
-                NavigationOverlay(isPresented: $sidebarOpen,
-                    configuration: OverlayConfiguration(edgeSwipeEnabled: morePage == nil && planning == nil && sales == nil && activeSales == nil && issued == nil,
-                        openingAnywhere: false, openingAxisRatio: 1.6),
-                    onClosed: {
-                        if let page = sidebarPage { sidebarPage = nil; openMore(page, org: org) }
-                    }) {
-                    TabView(selection: $workspaceSection) {
-                        ForEach(tabs.indices, id: \.self) { index in
-                            contentScroll(tab: index)
-                                .tabItem { Label(tabs[index], systemImage: tabIcons[index]) }
-                                .tag(index)
-                        }
-                    }
-                    .onChange(of: workspaceSection) { _, _ in notice = nil }
-                } menu: {
-                    sidebar(org)
-                } closedControls: {
-                    EmptyView()
-                } openControls: {
-                    Button { sidebarOpen = false } label: {
-                        Label("Закрыть", systemImage: "xmark").padding(14)
-                    }.buttonStyle(.borderedProminent).tint(activeBrand.tint).padding(.bottom, 20)
-                }
+                workspaceTabs(org)
             } else {
                 contentScroll()
             }
         }
+    }
+
+    private func workspaceTabs(_ org: API.Organization) -> some View {
+        NavigationOverlay(isPresented: $sidebarOpen,
+            configuration: OverlayConfiguration(edgeSwipeEnabled: morePage == nil && planning == nil && sales == nil && activeSales == nil && issued == nil,
+                openingAnywhere: false, openingAxisRatio: 1.6),
+            onClosed: {
+                if let page = sidebarPage { sidebarPage = nil; openMore(page, org: org) }
+            }) {
+            TabView(selection: $workspaceSection) {
+                ForEach(tabs.indices, id: \.self) { index in
+                    contentScroll(tab: index)
+                        .tabItem { Label(tabs[index], systemImage: tabIcons[index]) }
+                        .tag(index)
+                }
+            }
+            .onChange(of: workspaceSection) { _, _ in notice = nil }
+        } menu: {
+            sidebar(org)
+        } closedControls: {
+            EmptyView()
+        } openControls: {
+            Button { sidebarOpen = false } label: {
+                Label("Закрыть", systemImage: "xmark").padding(14)
+            }.buttonStyle(.borderedProminent).tint(activeBrand.tint).padding(.bottom, 20)
+        }
+    }
+
+    private var navigationChrome: some View {
+        workspaceContent
         .toolbar {
             if standalone && valid && selected != nil && morePage == nil && planning == nil && sales == nil && activeSales == nil {
                 ToolbarItem(placement: .topBarLeading) {
@@ -184,6 +198,10 @@ struct PersonalOrganizationsView: View {
         }
         .privacySensitive().background(BusinessDesign.background)
         .navigationTitle(pageTitle).navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+    }
+
+    private var sessionLifecycle: some View {
+        navigationChrome
         .onChange(of: sessionValid) { _, value in if !value { reset() } }
         .onChange(of: phase) { _, next in
             if next == .background {
@@ -209,55 +227,108 @@ struct PersonalOrganizationsView: View {
             }
             if let expiry, expiry > Date(), job == nil, (!loaded || selected != nil) { reload() }
         }
+    }
+
+    private var profileSheetLayer: some View {
+        sessionLifecycle
         .sheet(item: $editProfile) { item in
             AgencyCompanyDraftEditor(client: client, org: item.org, remote: item.draft,
                                      valid: { valid && selected?.id == item.org.id && (expiry ?? .distantPast) > Date() },
                                      onSaved: { reload() }).agencyBrand(activeBrand)
         }
-        .navigationDestination(isPresented: Binding(get: { planning != nil }, set: { if !$0 { planning = nil; reload() } })) {
-            if let item = planning {
-                AgencyPlanningView(client: client, org: item.org, expiresAt: item.expiresAt, initialSection: item.planSection,
-                    initialCreate: item.createProduct, initialCategory: item.category, embedded: true,
-                    valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
-                    .id(client.sessionID.uuidString + ":" + item.org.id).agencyBrand(activeBrand)
-                    .toolbar(.hidden, for: .tabBar)
-            }
+    }
+
+    private var planningPresented: Binding<Bool> {
+        Binding(get: { planning != nil }, set: { if !$0 { planning = nil; reload() } })
+    }
+
+    private var activeSalesPresented: Binding<Bool> {
+        Binding(get: { activeSales != nil }, set: { if !$0 { activeSales = nil; reload() } })
+    }
+
+    private var morePagePresented: Binding<MorePage?> {
+        Binding(get: { standalone ? morePage : nil }, set: { morePage = $0 })
+    }
+
+    private var planningLayer: some View {
+        profileSheetLayer
+        .navigationDestination(isPresented: planningPresented) {
+            if let item = planning { planningDestination(item) }
         }
-        .navigationDestination(isPresented: Binding(get: { activeSales != nil }, set: { if !$0 { activeSales = nil; reload() } })) {
-            if let item = activeSales {
-                BusinessActiveSalesView(client: client, org: item.org,
-                    valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
-                    .id(client.sessionID.uuidString + ":" + item.org.id)
-                    .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
-            }
+    }
+
+    private func planningDestination(_ item: PlanningAccess) -> some View {
+        AgencyPlanningView(client: client, org: item.org, expiresAt: item.expiresAt, initialSection: item.planSection,
+            initialCreate: item.createProduct, initialCategory: item.category, embedded: true,
+            valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+            .id(client.sessionID.uuidString + ":" + item.org.id).agencyBrand(activeBrand)
+            .toolbar(.hidden, for: .tabBar)
+    }
+
+    private var activeSalesLayer: some View {
+        planningLayer
+        .navigationDestination(isPresented: activeSalesPresented) {
+            if let item = activeSales { activeSalesDestination(item) }
         }
-        .navigationDestination(item: Binding(get: { standalone ? morePage : nil }, set: { morePage = $0 })) { page in
-            if let org = selected, valid {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        if let notice { Text(notice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
-                        moreContent(page, org: org)
-                    }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
-                }
-                .refreshable { reload(); await job?.value }
-                .background(BusinessDesign.background)
-                .navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.inline)
-                .toolbar(.hidden, for: .tabBar).businessNavigationSurface()
-                .sheet(isPresented: Binding(get: { issued != nil }, set: { if !$0 { issued = nil; reload() } })) {
-                    if let code = issued { StaffInvitationSheet(code: code) { issued = nil; reload() } }
-                }
-            }
+    }
+
+    private func activeSalesDestination(_ item: PlanningAccess) -> some View {
+        BusinessActiveSalesView(client: client, org: item.org,
+            valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+            .id(client.sessionID.uuidString + ":" + item.org.id)
+            .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
+    }
+
+    private var morePageLayer: some View {
+        activeSalesLayer
+        .navigationDestination(item: morePagePresented) { page in
+            if let org = selected, valid { moreDestination(page, org: org) }
         }
-        .sheet(isPresented: Binding(get: { standalone && issued != nil && morePage == nil }, set: { if !$0 && morePage == nil { issued = nil; reload() } })) {
-            if let code = issued {
-                StaffInvitationSheet(code: code) { issued = nil; reload() }
-            }
+    }
+
+    private var issuedInMorePage: Binding<Bool> {
+        Binding(get: { issued != nil }, set: { if !$0 { issued = nil; reload() } })
+    }
+
+    private func moreDestination(_ page: MorePage, org: API.Organization) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if let notice { Text(notice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
+                moreContent(page, org: org)
+            }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
+        }
+        .refreshable { reload(); await job?.value }
+        .background(BusinessDesign.background)
+        .navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar).businessNavigationSurface()
+        .sheet(isPresented: issuedInMorePage) {
+            if let code = issued { StaffInvitationSheet(code: code) { issued = nil; reload() } }
+        }
+    }
+
+    private var issuedAtRoot: Binding<Bool> {
+        Binding(get: { standalone && issued != nil && morePage == nil },
+                set: { if !$0 && morePage == nil { issued = nil; reload() } })
+    }
+
+    private var presentationLayer: some View {
+        morePageLayer
+        .sheet(isPresented: issuedAtRoot) {
+            if let code = issued { StaffInvitationSheet(code: code) { issued = nil; reload() } }
         }
         .sheet(item: $sales, onDismiss: reload) { item in
-            AgencySalesView(client: client, org: item.org, expiresAt: item.expiresAt, openManagement: item.startsManagement, initialSection: item.salesSection,
-                valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
-                .id(client.sessionID.uuidString + ":sales:" + item.org.id).agencyBrand(activeBrand)
+            salesDestination(item)
         }
+    }
+
+    private func salesDestination(_ item: PlanningAccess) -> some View {
+        AgencySalesView(client: client, org: item.org, expiresAt: item.expiresAt, openManagement: item.startsManagement, initialSection: item.salesSection,
+            valid: { valid && standalone && selected?.id == item.org.id && expiry == item.expiresAt })
+            .id(client.sessionID.uuidString + ":sales:" + item.org.id).agencyBrand(activeBrand)
+    }
+
+    private var leaseLayer: some View {
+        presentationLayer
         .task(id: expiry) {
             guard let end = expiry else { return }
             do {
@@ -265,7 +336,15 @@ struct PersonalOrganizationsView: View {
                 if !Task.isCancelled && expiry == end { reset() }
             } catch {}
         }
-        .alert(confirm?.question ?? "", isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } }), presenting: confirm) { change in
+    }
+
+    private var confirmationPresented: Binding<Bool> {
+        Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })
+    }
+
+    private var confirmationLayer: some View {
+        leaseLayer
+        .alert(confirm?.question ?? "", isPresented: confirmationPresented, presenting: confirm) { change in
             Button("Подтвердить") { apply(change) }
             Button("Отмена", role: .cancel) {}
         }
@@ -274,7 +353,6 @@ struct PersonalOrganizationsView: View {
         } message: {
             Text("Компания могла быть создана. Проверьте список организаций, прежде чем начинать ещё один запрос.")
         }
-        .agencyBrand(activeBrand)
     }
 
     private func contentScroll(tab: Int? = nil) -> some View {

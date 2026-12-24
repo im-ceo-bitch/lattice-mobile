@@ -8,13 +8,13 @@ struct AgencyHotelCatalogPicker: View {
     @State private var hotels: [AgencyPlanningCatalog.Hotel] = []
     @State private var search = ""
     @State private var loading = false
-    @State private var error = false
+    @State private var loadFailed = false
     @State private var reloadKey = UUID()
     var body: some View {
         NavigationStack {
             List {
                 if loading { ProgressView("Загружаем отели") }
-                else if error { Button("Повторить загрузку") { reloadKey = UUID() } }
+                else if loadFailed { Button("Повторить загрузку") { reloadKey = UUID() } }
                 else {
                     let filtered = hotels.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
                     if filtered.isEmpty { ContentUnavailableView("Отели не найдены", systemImage: "building.2") }
@@ -35,10 +35,10 @@ struct AgencyHotelCatalogPicker: View {
             .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } } }
             .task(id: reloadKey) {
-                loading = true; error = false
+                loading = true; loadFailed = false
                 defer { loading = false }
                 do { hotels = try await AgencyPlanningCatalog.hotels(city: city) }
-                catch { if !Task.isCancelled { error = true } }
+                catch { if !Task.isCancelled { loadFailed = true } }
             }
         }
     }

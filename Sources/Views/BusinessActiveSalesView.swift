@@ -200,67 +200,36 @@ private struct ActiveSaleFlowView: View {
         var id: Int { slot }
     }
     struct Document: Identifiable { let id = UUID(); let slot: Int; let image: UIImage? }
+
     var body: some View {
+        dialogsLayer
+            .privacySensitive()
+            .overlay { if phase != .active { Rectangle().fill(.background).ignoresSafeArea() } }
+    }
+
+    private var saleList: some View {
         List {
             if let detail {
-                Section {
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text(detail.sale.title).font(.title2.bold())
-                        Text("\(detail.sale.party) чел. · " + BusinessPackageCategory.title(detail.sale.category)).foregroundStyle(.secondary)
-                        Text(ActiveSale.money(detail.sale.totalMinor)).font(.largeTitle.weight(.semibold).monospacedDigit())
-                        Label(detail.sale.stateTitle, systemImage: detail.sale.state == "reserved" ? "checkmark.seal.fill" : "circle.dotted").font(.subheadline)
-                    }.padding(.vertical, 8)
-                    if let lastSync {
-                        Label("Обновлено " + lastSync.formatted(date: .omitted, time: .standard), systemImage: "arrow.triangle.2.circlepath").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+                saleSummary(detail)
                 if detail.sale.state != "cancelled" {
-                    Section("Контакт") {
-                        if detail.sale.state == "draft" {
-                            Button { editor = Edit(slot: 0, revision: detail.sale.revision, contact: detail.contact, traveler: nil) } label: {
-                                HStack { Label(detail.contact?.name ?? "Добавить контакт", systemImage: "person.crop.circle"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
-                            }.disabled(busy)
-                        } else if let c = detail.contact { Text(c.name); Text(c.phone).foregroundStyle(.secondary) }
-                    }
-                    Section("Паспорта · \(detail.travelers.count)/\(detail.sale.party)") {
-                        ForEach(1...detail.sale.party, id: \.self) { slot in
-                            let traveler = detail.travelers.first { $0.slot == slot }
-                            HStack {
-                                Button {
-                                    editor = Edit(slot: slot, revision: detail.sale.revision, contact: nil, traveler: traveler)
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        Label(traveler.map { $0.fields.firstName + " " + $0.fields.lastName } ?? "Паломник \(slot)", systemImage: traveler == nil ? "person.text.rectangle" : "checkmark.circle")
-                                        Text(traveler?.pdfVersion != nil ? "PDF сохранён" : (traveler?.hasDocument == true ? "Скан сохранён" : (traveler == nil ? "Сканирование или ручной ввод" : "Данные проверены вручную"))).font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }.buttonStyle(.borderless).disabled(detail.sale.state != "draft" || busy)
-                                Spacer()
-                                if traveler?.hasDocument == true {
-                                    Button { Task { await document(slot) } } label: { Image(systemName: "doc.viewfinder").font(.title3) }.buttonStyle(.borderless).accessibilityLabel("Просмотреть документ \(slot)")
-                                }
-                            }.padding(.vertical, 4)
-                        }
-                    }
+                    contactSection(detail)
+                    passportsSection(detail)
                 }
-                if detail.sale.state == "draft" {
-                    Section("Бронирование") {
-                        Button { reserve = true } label: { Label("Зарезервировать места", systemImage: "checkmark.seal") }
-                            .disabled(detail.contact == nil || detail.travelers.count != detail.sale.party || busy)
-                        Text("Резервирует места в группе компании. Не подтверждает отель, авиабилет или визу.").font(.footnote).foregroundStyle(.secondary)
-                        Button("Отменить черновик", role: .destructive) { cancel = true }.disabled(busy)
-                    }
-                } else if detail.sale.state == "reserved" {
-                    paymentSection(detail)
-                    Section("Подключение клиента") {
-                        Button { connectSale = detail.sale; connectOpen = true } label: { Label("Завершить и открыть QR", systemImage: "qrcode") }.disabled(busy || payBusy)
-                        Text("Можно завершить с неоплаченной или частично оплаченной бронью. Статус оплаты остаётся отдельным.").font(.footnote).foregroundStyle(.secondary)
-                    }
-                }
+                reservationSection(detail)
             } else if message == nil { ProgressView() }
-            if let message { Section { Text(message).font(.footnote).foregroundStyle(.secondary); Button("Обновить") { Task { await refresh(force: true) } } } }
+            if let message {
+                Section {
+                    Text(message).font(.footnote).foregroundStyle(.secondary)
+                    Button("Обновить") { Task { await refresh(force: true) } }
+                }
+            }
         }
         .navigationTitle("Продажа").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
+    }
+
+    private var lifecycleLayer: some View {
+        saleList
         .refreshable { await refresh(force: true) }
         .task(id: phase) {
             guard phase == .active else { return }
@@ -272,6 +241,10 @@ private struct ActiveSaleFlowView: View {
         .onChange(of: phase) { _, next in
             if next == .background { editor = nil; viewDocument = nil; detail = nil; payment = nil; lastSync = nil; message = nil }
         }
+    }
+
+    private var navigationLayer: some View {
+        lifecycleLayer
         .navigationDestination(isPresented: $connectOpen) {
             if let sale = connectSale, sale.state == "reserved" {
                 ActiveSaleConnectView(client: client, org: org, sale: sale, valid: valid)
@@ -281,38 +254,115 @@ private struct ActiveSaleFlowView: View {
                     .toolbar(.hidden, for: .tabBar)
             }
         }
-        .sheet(item: $editor) { edit in
-            NavigationStack {
-                if edit.slot == 0 {
-                    ActiveSaleContactEditor(initial: edit.contact ?? ActiveSaleContact()) { value in
-                        try await save { try await client.saveSaleContact(org, id: id, revision: edit.revision, contact: value.cleaned) }
-                    }
-                } else {
-                    ActiveSaleTravelerEditor(initial: edit.traveler?.fields ?? ActiveSalePassport(), slot: edit.slot, existingPDF: edit.traveler?.pdfVersion != nil) { fields, pages in
-                        try await save { try await client.saveSaleTraveler(org, id: id, revision: edit.revision, slot: edit.slot, fields: fields, pages: pages) }
-                    }
+    }
+
+    private var sheetsLayer: some View {
+        navigationLayer
+        .sheet(item: $editor) { edit in editorSheet(edit) }
+        .sheet(item: $viewDocument) { document in documentSheet(document) }
+    }
+
+    private func editorSheet(_ edit: Edit) -> some View {
+        NavigationStack {
+            if edit.slot == 0 {
+                ActiveSaleContactEditor(initial: edit.contact ?? ActiveSaleContact()) { value in
+                    try await save { try await client.saveSaleContact(org, id: id, revision: edit.revision, contact: value.cleaned) }
+                }
+            } else {
+                ActiveSaleTravelerEditor(initial: edit.traveler?.fields ?? ActiveSalePassport(), slot: edit.slot, existingPDF: edit.traveler?.pdfVersion != nil) { fields, pages in
+                    try await save { try await client.saveSaleTraveler(org, id: id, revision: edit.revision, slot: edit.slot, fields: fields, pages: pages) }
                 }
             }
         }
-        .sheet(item: $viewDocument) { document in
-            NavigationStack {
-                if let image = document.image {
-                    ScrollView { Image(uiImage: image).resizable().scaledToFit().padding() }
-                        .navigationTitle("Паспорт · старый скан").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { viewDocument = nil } } }.privacySensitive()
-                } else {
-                    ActiveSalePDFViewer(client: client, org: org, saleID: id, slot: document.slot, valid: valid)
-                }
+    }
+
+    private func documentSheet(_ document: Document) -> some View {
+        NavigationStack {
+            if let image = document.image {
+                ScrollView { Image(uiImage: image).resizable().scaledToFit().padding() }
+                    .navigationTitle("Паспорт · старый скан").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Готово") { viewDocument = nil } } }.privacySensitive()
+            } else {
+                ActiveSalePDFViewer(client: client, org: org, saleID: id, slot: document.slot, valid: valid)
             }
         }
+    }
+
+    private var dialogsLayer: some View {
+        sheetsLayer
         .confirmationDialog("Отменить продажу?", isPresented: $cancel, titleVisibility: .visible) {
             Button("Удалить данные черновика", role: .destructive) { Task { await change(false) } }
         } message: { Text("Сохранённые данные и документы черновика будут удалены из активного хранилища.") }
         .confirmationDialog("Зарезервировать места?", isPresented: $reserve, titleVisibility: .visible) {
             Button("Зарезервировать") { Task { await change(true) } }
         } message: { Text("Система проверит места и версию группы. Данные брони после этого фиксируются.") }
-        .privacySensitive()
-        .overlay { if phase != .active { Rectangle().fill(.background).ignoresSafeArea() } }
+    }
+
+    private func saleSummary(_ detail: ActiveSaleDetail) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: 9) {
+                Text(detail.sale.title).font(.title2.bold())
+                Text("\(detail.sale.party) чел. · " + BusinessPackageCategory.title(detail.sale.category)).foregroundStyle(.secondary)
+                Text(ActiveSale.money(detail.sale.totalMinor)).font(.largeTitle.weight(.semibold).monospacedDigit())
+                Label(detail.sale.stateTitle, systemImage: detail.sale.state == "reserved" ? "checkmark.seal.fill" : "circle.dotted").font(.subheadline)
+            }.padding(.vertical, 8)
+            if let lastSync {
+                Label("Обновлено " + lastSync.formatted(date: .omitted, time: .standard), systemImage: "arrow.triangle.2.circlepath").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func contactSection(_ detail: ActiveSaleDetail) -> some View {
+        Section("Контакт") {
+            if detail.sale.state == "draft" {
+                Button { editor = Edit(slot: 0, revision: detail.sale.revision, contact: detail.contact, traveler: nil) } label: {
+                    HStack { Label(detail.contact?.name ?? "Добавить контакт", systemImage: "person.crop.circle"); Spacer(); Image(systemName: "chevron.right").foregroundStyle(.tertiary) }
+                }.disabled(busy)
+            } else if let c = detail.contact { Text(c.name); Text(c.phone).foregroundStyle(.secondary) }
+        }
+    }
+
+    private func passportsSection(_ detail: ActiveSaleDetail) -> some View {
+        Section("Паспорта · \(detail.travelers.count)/\(detail.sale.party)") {
+            ForEach(1...detail.sale.party, id: \.self) { slot in
+                travelerRow(detail, slot: slot)
+            }
+        }
+    }
+
+    private func travelerRow(_ detail: ActiveSaleDetail, slot: Int) -> some View {
+        let traveler = detail.travelers.first { $0.slot == slot }
+        return HStack {
+            Button {
+                editor = Edit(slot: slot, revision: detail.sale.revision, contact: nil, traveler: traveler)
+            } label: {
+                VStack(alignment: .leading, spacing: 5) {
+                    Label(traveler.map { $0.fields.firstName + " " + $0.fields.lastName } ?? "Паломник \(slot)", systemImage: traveler == nil ? "person.text.rectangle" : "checkmark.circle")
+                    Text(traveler?.pdfVersion != nil ? "PDF сохранён" : (traveler?.hasDocument == true ? "Скан сохранён" : (traveler == nil ? "Сканирование или ручной ввод" : "Данные проверены вручную"))).font(.caption).foregroundStyle(.secondary)
+                }
+            }.buttonStyle(.borderless).disabled(detail.sale.state != "draft" || busy)
+            Spacer()
+            if traveler?.hasDocument == true {
+                Button { Task { await document(slot) } } label: { Image(systemName: "doc.viewfinder").font(.title3) }.buttonStyle(.borderless).accessibilityLabel("Просмотреть документ \(slot)")
+            }
+        }.padding(.vertical, 4)
+    }
+
+    @ViewBuilder private func reservationSection(_ detail: ActiveSaleDetail) -> some View {
+        if detail.sale.state == "draft" {
+            Section("Бронирование") {
+                Button { reserve = true } label: { Label("Зарезервировать места", systemImage: "checkmark.seal") }
+                    .disabled(detail.contact == nil || detail.travelers.count != detail.sale.party || busy)
+                Text("Резервирует места в группе компании. Не подтверждает отель, авиабилет или визу.").font(.footnote).foregroundStyle(.secondary)
+                Button("Отменить черновик", role: .destructive) { cancel = true }.disabled(busy)
+            }
+        } else if detail.sale.state == "reserved" {
+            paymentSection(detail)
+            Section("Подключение клиента") {
+                Button { connectSale = detail.sale; connectOpen = true } label: { Label("Завершить и открыть QR", systemImage: "qrcode") }.disabled(busy || payBusy)
+                Text("Можно завершить с неоплаченной или частично оплаченной бронью. Статус оплаты остаётся отдельным.").font(.footnote).foregroundStyle(.secondary)
+            }
+        }
     }
     @ViewBuilder private func paymentSection(_ detail: ActiveSaleDetail) -> some View {
         Section {

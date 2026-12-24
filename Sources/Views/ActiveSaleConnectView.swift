@@ -20,76 +20,17 @@ struct ActiveSaleConnectView: View {
     @State private var renew = false
     @State private var revoke = false
     var body: some View {
+        connectDialogs
+            .privacySensitive()
+            .overlay { if phase != .active || !valid() { Rectangle().fill(.background).ignoresSafeArea() } }
+    }
+    private var screenContent: some View {
         ScrollView {
             VStack(spacing: 18) {
-                VStack(spacing: 9) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 54)).foregroundStyle(.green)
-                        .accessibilityHidden(true)
-                    Text("Бронирование создано").font(.title2.bold()).multilineTextAlignment(.center)
-                    Text(sale.title + " · \(sale.party) чел.").foregroundStyle(.secondary)
-                    Text("Места зарезервированы внутри компании.").font(.footnote).foregroundStyle(.secondary)
-                }.frame(maxWidth: .infinity).padding(.top, 12)
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Стоимость").font(.subheadline).foregroundStyle(.secondary)
-                    Text(ActiveSale.money(sale.totalMinor)).font(.system(size: 34, weight: .semibold, design: .default).monospacedDigit())
-                    if let payment, payment.sandbox {
-                        Label(payment.title, systemImage: "creditcard").font(.subheadline)
-                        LabeledContent("Получено в sandbox", value: ActiveSale.money(payment.paidMinor))
-                        LabeledContent("Остаток в sandbox", value: ActiveSale.money(payment.dueMinor))
-                    }
-                    Label("Реальное поступление денег не подтверждено", systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
-                }.padding(18).businessCard()
-                VStack(spacing: 14) {
-                    Text("Подключить клиента").font(.title3.bold())
-                    if let snapshot {
-                        if snapshot.invitationURL != nil, let image = qrImage {
-                            Image(uiImage: image).interpolation(.none).resizable().scaledToFit()
-                                .frame(width: 200, height: 200).padding(16).background(.white, in: RoundedRectangle(cornerRadius: 22))
-                                .accessibilityLabel("QR-код подключения к бронированию")
-                            if snapshot.ready {
-                                Text("Наведите камеру телефона на код.").font(.subheadline).foregroundStyle(.secondary)
-                            } else {
-                                Label("Ссылка подготовлена, но клиентский маршрут ещё не активирован. Не передавайте клиенту до запуска.", systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.orange)
-                            }
-                            if let expires = snapshot.expires {
-                                Text("Действует до " + Date(timeIntervalSince1970: Double(expires)).formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
-                            }
-                            Button("Отозвать QR", role: .destructive) { revoke = true }.font(.footnote).disabled(busy)
-                        } else if snapshot.state == "claimed" {
-                            Label("Клиент подключён", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
-                        } else {
-                            Text(snapshot.state == "expired" ? "Срок приглашения истёк" : "Приглашение не активно").foregroundStyle(.secondary)
-                            Button("Создать новое приглашение") { renew = true }.disabled(busy)
-                        }
-                    } else if message == nil { ProgressView("Создание приглашения…") }
-                }.frame(maxWidth: .infinity).padding(18).businessCard()
-                if let snapshot {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Уведомления").font(.headline)
-                        if snapshot.channels.isEmpty { Text("Для этой продажи каналы не были согласованы.").font(.footnote).foregroundStyle(.secondary) }
-                        ForEach(snapshot.channels) { channel in
-                            HStack {
-                                Image(systemName: channel.channel == "email" ? "envelope" : channel.channel == "sms" ? "message" : "bubble.left").frame(width: 27)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(channel.title).font(.subheadline.weight(.medium))
-                                    Text(!snapshot.ready && ["pending","blocked"].contains(channel.state) ? "Ожидает подключения" : channel.stateTitle).font(.caption).foregroundStyle(channel.state == "delivered" ? Color.green : Color.secondary)
-                                }
-                                Spacer()
-                                if snapshot.ready && snapshot.state == "issued" && ["pending","blocked"].contains(channel.state) {
-                                    Button { Task { await action("send", channel.channel) } } label: { Image(systemName: "paperplane") }.buttonStyle(.bordered).disabled(busy).accessibilityLabel("Отправить " + channel.title)
-                                } else if snapshot.ready && ["accepted","unknown"].contains(channel.state) && channel.channel != "whatsapp" {
-                                    Button { Task { await action("check", channel.channel) } } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.bordered).disabled(busy).accessibilityLabel("Проверить " + channel.title)
-                                } else if channel.state == "delivered" {
-                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                                }
-                            }
-                            if channel.id != snapshot.channels.last?.id { Divider() }
-                        }
-                        if snapshot.channels.contains(where: { ["unknown","sending"].contains($0.state) }) {
-                            Text("Не повторяем автоматически запрос с неизвестным результатом, чтобы клиент не получил дубликат.").font(.footnote).foregroundStyle(.secondary)
-                        }
-                    }.padding(18).businessCard()
-                }
+                successHeader
+                paymentCard
+                invitationCard
+                if let snapshot { notificationCard(snapshot) }
                 if let message { Text(message).font(.footnote).foregroundStyle(.secondary); Button("Обновить") { Task { await load(automatic: true) } }.disabled(busy) }
                 Button("Готово") { dismiss() }.buttonStyle(BusinessActionStyle(primary: true)).disabled(busy)
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
@@ -97,6 +38,9 @@ struct ActiveSaleConnectView: View {
         .background(BusinessDesign.background)
         .navigationTitle("iumrah Connect").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
+    }
+    private var syncLayer: some View {
+        screenContent
         .task(id: phase) {
             guard phase == .active, valid() else { return }
             await load(automatic: true)
@@ -106,14 +50,92 @@ struct ActiveSaleConnectView: View {
             }
         }
         .onChange(of: phase) { _, next in if next == .background { snapshot = nil; qrImage = nil; payment = nil; message = nil } }
+    }
+    private var connectDialogs: some View {
+        syncLayer
         .confirmationDialog("Создать новый QR?", isPresented: $renew, titleVisibility: .visible) {
             Button("Создать") { Task { await renewInvite() } }
         } message: { Text("Предыдущее приглашение будет недействительным.") }
         .confirmationDialog("Отозвать приглашение?", isPresented: $revoke, titleVisibility: .visible) {
             Button("Отозвать", role: .destructive) { Task { await action("revoke", nil) } }
         } message: { Text("Старый QR и отправленные ссылки больше не должны использоваться.") }
-        .privacySensitive()
-        .overlay { if phase != .active || !valid() { Rectangle().fill(.background).ignoresSafeArea() } }
+    }
+    private var successHeader: some View {
+        VStack(spacing: 9) {
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 54)).foregroundStyle(.green)
+                .accessibilityHidden(true)
+            Text("Бронирование создано").font(.title2.bold()).multilineTextAlignment(.center)
+            Text(sale.title + " · \(sale.party) чел.").foregroundStyle(.secondary)
+            Text("Места зарезервированы внутри компании.").font(.footnote).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity).padding(.top, 12)
+    }
+    private var paymentCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Стоимость").font(.subheadline).foregroundStyle(.secondary)
+            Text(ActiveSale.money(sale.totalMinor)).font(.system(size: 34, weight: .semibold, design: .default).monospacedDigit())
+            if let payment, payment.sandbox {
+                Label(payment.title, systemImage: "creditcard").font(.subheadline)
+                LabeledContent("Получено в sandbox", value: ActiveSale.money(payment.paidMinor))
+                LabeledContent("Остаток в sandbox", value: ActiveSale.money(payment.dueMinor))
+            }
+            Label("Реальное поступление денег не подтверждено", systemImage: "info.circle").font(.footnote).foregroundStyle(.secondary)
+        }.padding(18).businessCard()
+    }
+    private var invitationCard: some View {
+        VStack(spacing: 14) {
+            Text("Подключить клиента").font(.title3.bold())
+            if let snapshot {
+                if snapshot.invitationURL != nil, let image = qrImage {
+                    Image(uiImage: image).interpolation(.none).resizable().scaledToFit()
+                        .frame(width: 200, height: 200).padding(16).background(.white, in: RoundedRectangle(cornerRadius: 22))
+                        .accessibilityLabel("QR-код подключения к бронированию")
+                    if snapshot.ready {
+                        Text("Наведите камеру телефона на код.").font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Label("Ссылка подготовлена, но клиентский маршрут ещё не активирован. Не передавайте клиенту до запуска.", systemImage: "exclamationmark.circle").font(.footnote).foregroundStyle(.orange)
+                    }
+                    if let expires = snapshot.expires {
+                        Text("Действует до " + Date(timeIntervalSince1970: Double(expires)).formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button("Отозвать QR", role: .destructive) { revoke = true }.font(.footnote).disabled(busy)
+                } else if snapshot.state == "claimed" {
+                    Label("Клиент подключён", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                } else {
+                    Text(snapshot.state == "expired" ? "Срок приглашения истёк" : "Приглашение не активно").foregroundStyle(.secondary)
+                    Button("Создать новое приглашение") { renew = true }.disabled(busy)
+                }
+            } else if message == nil { ProgressView("Создание приглашения…") }
+        }.frame(maxWidth: .infinity).padding(18).businessCard()
+    }
+    private func notificationCard(_ snapshot: ActiveSaleConnect) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Уведомления").font(.headline)
+            if snapshot.channels.isEmpty { Text("Для этой продажи каналы не были согласованы.").font(.footnote).foregroundStyle(.secondary) }
+            ForEach(snapshot.channels) { channel in
+                channelRow(channel, snapshot: snapshot)
+                if channel.id != snapshot.channels.last?.id { Divider() }
+            }
+            if snapshot.channels.contains(where: { ["unknown","sending"].contains($0.state) }) {
+                Text("Не повторяем автоматически запрос с неизвестным результатом, чтобы клиент не получил дубликат.").font(.footnote).foregroundStyle(.secondary)
+            }
+        }.padding(18).businessCard()
+    }
+    private func channelRow(_ channel: ActiveSaleConnect.Channel, snapshot: ActiveSaleConnect) -> some View {
+        HStack {
+            Image(systemName: channel.channel == "email" ? "envelope" : channel.channel == "sms" ? "message" : "bubble.left").frame(width: 27)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(channel.title).font(.subheadline.weight(.medium))
+                Text(!snapshot.ready && ["pending","blocked"].contains(channel.state) ? "Ожидает подключения" : channel.stateTitle).font(.caption).foregroundStyle(channel.state == "delivered" ? Color.green : Color.secondary)
+            }
+            Spacer()
+            if snapshot.ready && snapshot.state == "issued" && ["pending","blocked"].contains(channel.state) {
+                Button { Task { await action("send", channel.channel) } } label: { Image(systemName: "paperplane") }.buttonStyle(.bordered).disabled(busy).accessibilityLabel("Отправить " + channel.title)
+            } else if snapshot.ready && ["accepted","unknown"].contains(channel.state) && channel.channel != "whatsapp" {
+                Button { Task { await action("check", channel.channel) } } label: { Image(systemName: "arrow.clockwise") }.buttonStyle(.bordered).disabled(busy).accessibilityLabel("Проверить " + channel.title)
+            } else if channel.state == "delivered" {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+        }
     }
     private func qr(_ url: URL) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
