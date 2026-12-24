@@ -103,7 +103,7 @@ class AgencyIdentityOrganization(unittest.TestCase):
         self.assertIn('standalone || (!lock.isLocked', root)
         self.assertIn('.onChange(of: sessionValid)', root)
         self.assertIn('if !rootPresentation { identity.close(notice:', entry)
-        self.assertIn('confirmed.first(where: { $0.id == createdID && $0.role == .owner })', root)
+        self.assertIn('confirmed.first(where: { $0.id == createdID && (value.creatorRole == .manager ? $0.isPendingOwner : $0.role == .owner) })', root)
         self.assertIn('!standalone, auth.user?.role.lowercased() == "superadmin"', root)
         self.assertIn('current?.sessionID == client.sessionID', root)
         self.assertIn('initialBootstrapped = true', root)

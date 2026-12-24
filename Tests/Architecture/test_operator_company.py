@@ -26,7 +26,7 @@ class CompanyChecks(unittest.TestCase):
         self.includes(transfer, "versionID: UUID?", "family, separate, shared, telegram, whatsapp: Bool")
         self.includes(personal, "confirm = .transfer", "setup.saved == draft", "remote?.version ?? 0")
     def test_rights(self):
-        self.includes(api, 'owned(org, "draft")', 'owned(org, "invites")', 'owned(org, "team")', 'guard org.role == .owner', 'member.role != .owner', 'role != .owner')
+        self.includes(api, 'owned(org, "draft")', 'org.isPendingOwner && role == .owner', 'guard org.managesTeam else', '["organizations", org.id, "invites"]', '["organizations", org.id, "team"]', 'guard org.role == .owner', 'member.role != .owner', 'role != .owner')
     def test_no_automatic_replay(self):
         self.includes(api, "case 429", "case 409", "case 403", "case 401", "item.version > after")
         self.assertEqual(api.count("BusinessBoundedResponse.read(session:"), 1)

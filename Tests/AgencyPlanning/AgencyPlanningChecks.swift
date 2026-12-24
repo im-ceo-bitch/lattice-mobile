@@ -68,6 +68,29 @@ struct AgencyPlanningChecks {
         let decoded = try JSONDecoder().decode(BusinessDeparturePlan.self, from: JSONSerialization.data(withJSONObject: body))
         precondition(decoded == departure)
 
+        // Stage 1: selected supplier IDs are preserved, and date changes
+        // invalidate a dated flight selection without touching product history.
+        var selectedProduct = product
+        selectedProduct.makkahHotel = BusinessHotelSelection(id: "catalog-hotel-id", name: product.makkahHotelPlan, city: "makkah")
+        selectedProduct.mealPlan = "Завтрак"
+        precondition(Contract.validForWrite(.product(selectedProduct)))
+        let selectedBytes = try JSONEncoder().encode(selectedProduct)
+        let selectedDecoded = try JSONDecoder().decode(BusinessTourPlan.self, from: selectedBytes)
+        precondition(selectedDecoded == selectedProduct)
+        selectedProduct.makkahHotelPlan = "Новый отель"
+        precondition(!Contract.validForWrite(.product(selectedProduct)))
+        var dated = departure
+        let flight = BusinessFlightSelection(id: "test-route", observedAt: "2026-12-24T12:00:00Z",
+            outbound: "TAS → JED", inbound: "MED → TAS",
+            outboundDay: BusinessPlanningRules.wireDay(dated.startDate),
+            inboundDay: BusinessPlanningRules.wireDay(dated.endDate))
+        dated.selectedFlight = flight; dated.flightResource = flight.summary
+        precondition(Contract.validForWrite(.departure(dated)))
+        dated.endDate = BusinessPlanningRules.plusDays(1, to: dated.endDate)
+        precondition(!Contract.validForWrite(.departure(dated)))
+        dated.moveStart(to: BusinessPlanningRules.plusDays(1, to: dated.startDate))
+        precondition(dated.selectedFlight == nil && dated.flightResource.isEmpty)
+
         var stored = departure
         stored.revision = 1
         stored.updatedAt = Date(timeIntervalSinceReferenceDate: 800_000_001)

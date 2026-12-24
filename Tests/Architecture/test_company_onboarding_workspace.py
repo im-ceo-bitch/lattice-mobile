@@ -9,14 +9,14 @@ class CompanyOnboardingWorkspace(unittest.TestCase):
     def setUp(self):
         self.page=read('Sources/Views/PersonalOrganizationsView.swift')
         self.api=read('Sources/Networking/KeplerOrganizations.swift')
-    def test_explicit_eight_step_creation_and_success(self):
-        for value in ['creationStep = 1','creationStep = 2','action("Проверить и продолжить")','workspace: onboarding','case 4:','AgencyLogoPicker(logo: $onboarding.logo)','case 5:','AgencyAccentFields(accent: $onboarding.accent)','case 6:',
+    def test_explicit_four_step_creation_and_success(self):
+        for value in ['creationStep = 1','creationStep = 2','action("Проверить и продолжить")','workspace: onboarding','case 2:','AgencyLogoPicker(logo: $onboarding.logo)','creatorRole: creatorRole','AgencyAccentFields(accent: $onboarding.accent)','Пропустить оформление',
                       'createdOrg = org','action("Открыть рабочее пространство")','org.workspaceReady == 1']:
             self.assertIn(value,self.page)
         create=self.page.split('private func create(',1)[1].split('private func discard(',1)[0]
         self.assertLess(create.index('AgencyCreationJournal.save'),create.index('client.create'))
         self.assertLess(create.index('confirmed.first'),create.index('AgencyCreationJournal.resolve'))
-        self.assertNotIn('await open(org)',create)
+        self.assertLess(create.index('AgencyCreationJournal.resolve'),create.index('await open(org)'))
         for root in ['iumrah.uz','iumrah.app']:self.assertIn(root,self.api)
     def test_server_reservation_and_legacy_compatibility(self):
         for value in ['let domainRoot: DomainRoot?', 'let workspace: Workspace?',

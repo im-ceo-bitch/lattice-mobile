@@ -14,9 +14,13 @@ struct AgencyPlanningView: View {
     @State private var retrying = false
     @State private var pendingProduct: BusinessTourPlan?
     @State private var initialCreate = false
+    @State private var category: String?
+    private let embedded: Bool
 
     init(client: KeplerOrganizations, org: KeplerOrganizations.Organization, expiresAt: Date,
-         initialSection: BusinessTourPlanningSection = .groups, initialCreate: Bool = false, valid: @escaping @MainActor () -> Bool) {
+         initialSection: BusinessTourPlanningSection = .groups, initialCreate: Bool = false, initialCategory: String? = nil, embedded: Bool = false, valid: @escaping @MainActor () -> Bool) {
+        self.embedded = embedded
+        _category = State(initialValue: initialCategory)
         _section = State(initialValue: initialSection)
         _initialCreate = State(initialValue: initialCreate)
         _store = StateObject(wrappedValue: AgencyPlanningStore(client: client, organization: org,
@@ -26,10 +30,12 @@ struct AgencyPlanningView: View {
     private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        NavigationStack {
+        if embedded { content } else { NavigationStack { content } }
+    }
+    private var content: some View {
             VStack(spacing: 0) {
                 BusinessHeaderPills(labels: BusinessTourPlanningSection.labels, selected: section.rawValue) {
-                    if let next = BusinessTourPlanningSection(rawValue: $0) { section = next; search = "" }
+                    if let next = BusinessTourPlanningSection(rawValue: $0) { section = next; search = ""; category = nil }
                 }
                 ScrollView {
                     VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
@@ -67,7 +73,7 @@ struct AgencyPlanningView: View {
             .background(BusinessDesign.background).privacySensitive()
             .navigationTitle("Туры и выезды").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Закрыть", action: close) }
+                if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Закрыть", action: close) } }
                 ToolbarItem(placement: .primaryAction) {
                     Button { reload() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Обновить планы")
                         .disabled(store.busy || !active || editor != nil)
@@ -78,7 +84,7 @@ struct AgencyPlanningView: View {
                 if active { try? await store.refresh() }
                 if initialCreate, active, store.status == .ready, store.canWrite, store.hasRoom {
                     initialCreate = false
-                    editor = .product(BusinessTourPlan())
+                    editor = .product(newProduct())
                 }
             }
             .task(id: store.expiresAt) {
@@ -97,13 +103,19 @@ struct AgencyPlanningView: View {
                 }
                 .id(record.id)
             }
-        }
+    }
+
+    private func newProduct() -> BusinessTourPlan {
+        var plan = BusinessTourPlan(); plan.category = category ?? "Standard"
+        plan.flightPlan = "Рейс выбирается при создании выезда"
+        plan.transportPlan = "Групповой автобус"
+        return plan
     }
 
     private var companyHeader: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(store.organization.name).font(.subheadline.weight(.semibold)).foregroundStyle(BusinessDesign.muted)
-            Text(section == .groups ? "Выезды" : section == .products ? "Продукты" : "Архив")
+            Text(section == .groups ? "Выезды" : section == .products ? (category.map(BusinessPackageCategory.title) ?? "Продукты") : "Архив")
                 .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
             Text("Планы организации. Бронирования, остатки, публикация и оплата здесь не активируются.")
                 .font(.footnote).foregroundStyle(BusinessDesign.muted)
@@ -128,7 +140,7 @@ struct AgencyPlanningView: View {
             Button {
                 if store.eligibleProducts.isEmpty {
                     section = .products; search = ""
-                    if store.products.filter({ !$0.archived }).isEmpty && store.hasRoom { editor = .product(BusinessTourPlan()) }
+                    if store.products.filter({ !$0.archived }).isEmpty && store.hasRoom { editor = .product(newProduct()) }
                 } else { chooseProduct = true }
             } label: {
                 Text(store.eligibleProducts.isEmpty ? "Подготовить продукт" : "Спланировать выезд")
@@ -144,10 +156,11 @@ struct AgencyPlanningView: View {
     }
     private var productContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Button("Создать продукт") { editor = .product(BusinessTourPlan()) }
+            if category != nil { Button("Все категории") { category = nil }.buttonStyle(BusinessActionStyle(primary: false)) }
+            Button("Создать продукт") { editor = .product(newProduct()) }
                 .buttonStyle(BusinessActionStyle()).disabled(!store.canWrite || !store.hasRoom)
             if !store.hasRoom { quotaNotice }
-            let list = store.products.filter { !$0.archived && matches($0.displayName + " " + $0.origin + " " + $0.category) }
+            let list = store.products.filter { !$0.archived && (category == nil || $0.category == category) && matches($0.displayName + " " + $0.origin + " " + $0.category) }
             if list.isEmpty {
                 ContentUnavailableView(query.isEmpty ? "Нет продуктов" : "Ничего не найдено", systemImage: "square.stack")
             }
@@ -175,7 +188,7 @@ struct AgencyPlanningView: View {
         HStack(alignment: .center, spacing: 8) {
             Button { editor = .product(item) } label: {
                 VStack(alignment: .leading, spacing: 7) {
-                    BusinessOperatorRow(title: item.displayName, subtitle: item.category + " · " + String(item.nights) + " ноч. · " + item.source.title,
+                    BusinessOperatorRow(title: item.displayName, subtitle: BusinessPackageCategory.title(item.category) + " · " + String(item.nights) + " ноч. · " + item.source.title,
                                         symbol: "square.stack", chevron: false)
                     if let price = item.price, item.currency == "USD" {
                         Text("План на человека " + price.formatted(.currency(code: "USD"))).font(.subheadline)
@@ -237,7 +250,7 @@ struct AgencyPlanningView: View {
                 Button {
                     pendingProduct = item; chooseProduct = false
                 } label: {
-                    BusinessOperatorRow(title: item.displayName, subtitle: item.category + " · " + String(item.nights) + " ноч.", symbol: "square.stack")
+                    BusinessOperatorRow(title: item.displayName, subtitle: BusinessPackageCategory.title(item.category) + " · " + String(item.nights) + " ноч.", symbol: "square.stack")
                 }.buttonStyle(.plain)
             }
             .listStyle(.plain)
@@ -253,7 +266,12 @@ struct AgencyPlanningView: View {
             section = .products; return
         }
         section = .groups; search = ""
-        editor = .departure(BusinessDeparturePlan(product: product))
+        var departure = BusinessDeparturePlan(product: product)
+        departure.hotelResource = [product.makkahHotelPlan, product.madinahNights > 0 ? product.madinahHotelPlan : ""].filter { !$0.isEmpty }.joined(separator: " / ")
+        departure.transferResource = product.transportPlan
+        departure.visaResource = product.visaPlan; departure.guideResource = product.guidePlan
+        departure.responsibleRole = "Менеджер группы"
+        editor = .departure(departure)
     }
     private func reload(fromCTA: Bool = false) {
         guard active, !store.busy, editor == nil else { return }

@@ -154,6 +154,10 @@ struct AgencyPlanEditor: View {
                     Button("Продолжить") { step += 1 }.buttonStyle(BusinessActionStyle())
                         .disabled(!canEdit)
                 }
+                if step == 3, dirty, case .product(let product) = draft, AgencyPlanningContract.productHints(product).isEmpty {
+                    Button("Сохранить и создать группу") { submit(draft, startDeparture: true) }
+                        .buttonStyle(BusinessActionStyle(isLoading: loadingAction == .save)).disabled(!canSave || !store.hasRoom)
+                }
                 if dirty {
                     Button("Сохранить черновик") { submit(draft) }.buttonStyle(BusinessActionStyle(primary: step == 3, isLoading: loadingAction == .save))
                         .disabled(!canSave)
@@ -194,7 +198,7 @@ struct AgencyPlanEditor: View {
         }.padding(BusinessDesign.Size.controlInset).businessCard()
     }
 
-    private func submit(_ candidate: AgencyPlanningRecord) {
+    private func submit(_ candidate: AgencyPlanningRecord, startDeparture: Bool = false) {
         guard active, store.canWrite, !working, pendingAttempt == nil,
               AgencyPlanningContract.validForWrite(candidate) else { return }
         let before = original
@@ -208,6 +212,9 @@ struct AgencyPlanEditor: View {
                 original = receipt.record; draft = receipt.record
                 notice = "Черновик сохранён · версия " + String(receipt.record.revision)
                 step = 3; pendingAttempt = nil; conflictLatest = nil
+                if startDeparture, case .product(let product) = receipt.record, store.hasRoom, AgencyPlanningContract.canStartDeparture(product) {
+                    onStartDeparture(product); finish()
+                }
             } catch {
                 guard active, !Task.isCancelled else { return }
                 notice = AgencyPlanningStore.message(error)

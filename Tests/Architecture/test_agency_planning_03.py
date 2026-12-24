@@ -105,7 +105,7 @@ class AgencyPlanning03(unittest.TestCase):
                       "BusinessHeaderPills", "BusinessOperatorRow", "businessCard()", "businessInputSurface()",
                       "AgencyPlanningContract.duplicateDeparture", "500 черновиков"]:
             self.assertIn(token, view)
-        for token in ["Economy", "Standard", "Comfort", "Luxury", "plan.moveStart", "BusinessPlanningRules.calendar.timeZone",
+        for token in ["BusinessPackageCategory.values", "BusinessPackageCategory.title", "plan.moveStart", "BusinessPlanningRules.calendar.timeZone",
                       "plan.flightSeats", "plan.returnSeats", "plan.makkah", "plan.madinah", "plan.vehicles",
                       "BusinessCapacitySummary", ".numberPad", "bookingAllowed"]:
             self.assertIn(token, form if token != "bookingAllowed" else read("Sources/Models/AgencyPlanningContract.swift"))

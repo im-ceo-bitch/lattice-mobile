@@ -83,7 +83,8 @@ private struct AgencyPlanningHints: View {
 struct AgencyProductPlanForm: View {
     @Binding var plan: BusinessTourPlan
     let step: Int
-    private let categories = ["Economy", "Standard", "Comfort", "Luxury"]
+    private let categories = BusinessPackageCategory.values
+    @State private var hotelCity: String?
     var body: some View {
         VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
             switch step {
@@ -91,6 +92,16 @@ struct AgencyProductPlanForm: View {
             case 1: services
             case 2: terms
             default: overview
+            }
+        }
+        .sheet(isPresented: Binding(get: { hotelCity != nil }, set: { if !$0 { hotelCity = nil } })) {
+            if let city = hotelCity {
+                AgencyHotelCatalogPicker(city: city) { hotel in
+                    if city == "makkah" { plan.makkahHotel = hotel; plan.makkahHotelPlan = hotel.name }
+                    else { plan.madinahHotel = hotel; plan.madinahHotelPlan = hotel.name }
+                    if plan.source == .own { plan.source = .mixed }
+                    hotelCity = nil
+                }
             }
         }
     }
@@ -102,7 +113,7 @@ struct AgencyProductPlanForm: View {
                 ForEach(BusinessPlanningSource.allCases) { option in Text(option.title).tag(option) }
             }
             Picker("Категория", selection: $plan.category) {
-                ForEach(categories, id: \.self) { Text($0).tag($0) }
+                ForEach(categories, id: \.self) { Text(BusinessPackageCategory.title($0)).tag($0) }
                 if !categories.contains(plan.category) { Text(plan.category).tag(plan.category) }
             }
             AgencyPlanningField(title: "Город / аэропорт вылета", placeholder: "Ташкент · TAS", value: $plan.origin)
@@ -120,14 +131,22 @@ struct AgencyProductPlanForm: View {
     private var services: some View {
         VStack(alignment: .leading, spacing: 16) {
             AgencyPlanningField(title: "Перелёт", placeholder: "Маршрут, рейс, предпочтения, багаж", value: $plan.flightPlan, multiline: true)
+            Button { hotelCity = "makkah" } label: { Text("Выбрать отель Мекки из каталога") }.buttonStyle(BusinessActionStyle(primary: false))
             AgencyPlanningField(title: "Отель в Мекке", placeholder: "Категория, расположение, питание, номера", value: $plan.makkahHotelPlan, multiline: true)
+                .onChange(of: plan.makkahHotelPlan) { _, value in if let selected = plan.makkahHotel, selected.name != value { plan.makkahHotel = nil } }
             if plan.madinahNights > 0 {
+                Button { hotelCity = "madinah" } label: { Text("Выбрать отель Медины из каталога") }.buttonStyle(BusinessActionStyle(primary: false))
                 AgencyPlanningField(title: "Отель в Медине", placeholder: "Категория, расположение, питание, номера", value: $plan.madinahHotelPlan, multiline: true)
+                    .onChange(of: plan.madinahHotelPlan) { _, value in if let selected = plan.madinahHotel, selected.name != value { plan.madinahHotel = nil } }
             }
+            Button { plan.transportPlan = "Групповой автобус · аэропорты, межгород и маршруты" } label: { Text("Групповой автобус") }.buttonStyle(BusinessActionStyle(primary: false))
             AgencyPlanningField(title: "Транспорт", placeholder: "Аэропорты, межгород и маршруты", value: $plan.transportPlan, multiline: true)
             AgencyPlanningField(title: "Виза", placeholder: "Услуга или не включено", value: $plan.visaPlan, multiline: true)
             AgencyPlanningField(title: "Гид", placeholder: "Формат сопровождения и языки", value: $plan.guidePlan, multiline: true)
-            AgencyPlanningField(title: "Включённые и дополнительные услуги", placeholder: "Питание, зияраты и другое", value: $plan.inclusions, multiline: true)
+            AgencyPlanningField(title: "Питание", placeholder: "Завтрак, полупансион, полный пансион", value: Binding(get: { plan.mealPlan ?? "" }, set: { plan.mealPlan = $0.isEmpty ? nil : $0 }))
+            AgencyPlanningField(title: "Зияраты", placeholder: "Включённая программа", value: Binding(get: { plan.ziyaratPlan ?? "" }, set: { plan.ziyaratPlan = $0.isEmpty ? nil : $0 }), multiline: true)
+            AgencyPlanningField(title: "Дополнительные зияраты", placeholder: "Дополнительная программа", value: Binding(get: { plan.additionalZiyaratPlan ?? "" }, set: { plan.additionalZiyaratPlan = $0.isEmpty ? nil : $0 }), multiline: true)
+            AgencyPlanningField(title: "Другие услуги", value: $plan.inclusions, multiline: true)
         }.padding(BusinessDesign.Size.controlInset).businessCard()
     }
     private var terms: some View {
@@ -146,7 +165,7 @@ struct AgencyProductPlanForm: View {
         VStack(alignment: .leading, spacing: 16) {
             Text(plan.displayName.isEmpty ? "Новый продукт" : plan.displayName).font(BusinessDesign.TypeStyle.hero)
             VStack(alignment: .leading, spacing: 12) {
-                AgencyPlanningSummary(label: "Тип и категория", value: plan.source.title + " · " + plan.category)
+                AgencyPlanningSummary(label: "Тип и категория", value: plan.source.title + " · " + BusinessPackageCategory.title(plan.category))
                 AgencyPlanningSummary(label: "Вылет", value: plan.origin)
                 AgencyPlanningSummary(label: "Перелёт", value: plan.flightPlan)
                 AgencyPlanningSummary(label: "Мекка · " + String(plan.makkahNights) + " ноч.", value: plan.makkahHotelPlan)
@@ -156,6 +175,9 @@ struct AgencyProductPlanForm: View {
                 AgencyPlanningSummary(label: "Транспорт", value: plan.transportPlan)
                 AgencyPlanningSummary(label: "Визы", value: plan.visaPlan)
                 AgencyPlanningSummary(label: "Гид", value: plan.guidePlan)
+                AgencyPlanningSummary(label: "Питание", value: plan.mealPlan ?? "")
+                AgencyPlanningSummary(label: "Зияраты", value: plan.ziyaratPlan ?? "")
+                AgencyPlanningSummary(label: "Дополнительные зияраты", value: plan.additionalZiyaratPlan ?? "")
                 AgencyPlanningSummary(label: "Дополнительно", value: plan.inclusions)
                 AgencyPlanningSummary(label: "Плановая цена на человека", value: plan.targetPrice.isEmpty ? "" : plan.targetPrice + " " + plan.currency)
                 AgencyPlanningSummary(label: "Условия", value: plan.conditions)
@@ -170,6 +192,7 @@ struct AgencyDeparturePlanForm: View {
     @Binding var plan: BusinessDeparturePlan
     let step: Int
     let validation: BusinessServerDepartureValidation?
+    @State private var showFlights = false
     var body: some View {
         VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
             switch step {
@@ -178,6 +201,14 @@ struct AgencyDeparturePlanForm: View {
             case 2: terms
             default: overview
             }
+        }
+        .sheet(isPresented: $showFlights) {
+            AgencyFlightCatalogPicker(start: plan.startDate, end: plan.endDate, originHint: plan.product.origin) { flight in
+                plan.selectedFlight = flight; plan.flightResource = flight.summary
+            }
+        }
+        .onChange(of: BusinessPlanningRules.wireDay(plan.endDate)) { _, value in
+            if let flight = plan.selectedFlight, flight.inboundDay != value { plan.selectedFlight = nil; plan.flightResource = "" }
         }
         .environment(\.calendar, BusinessPlanningRules.calendar)
         .environment(\.timeZone, BusinessPlanningRules.calendar.timeZone)
@@ -215,7 +246,10 @@ struct AgencyDeparturePlanForm: View {
                     .buttonStyle(BusinessActionStyle(primary: false))
             }
             VStack(alignment: .leading, spacing: 12) {
+                Button { showFlights = true } label: { Text("Подобрать рейсы Ignav") }.buttonStyle(BusinessActionStyle(primary: false))
+                if let flight = plan.selectedFlight { Text(flight.summary).font(.footnote).foregroundStyle(BusinessDesign.muted) }
                 AgencyPlanningField(title: "Перелёт", placeholder: "План мест туда и обратно", value: $plan.flightResource, multiline: true)
+                    .onChange(of: plan.flightResource) { _, value in if let selected = plan.selectedFlight, selected.summary != value { plan.selectedFlight = nil } }
                 AgencyPlanningField(title: "Отели", placeholder: "План номерного фонда", value: $plan.hotelResource, multiline: true)
                 AgencyPlanningField(title: "Транспорт", placeholder: "Маршруты, автобусы и места", value: $plan.transferResource, multiline: true)
                 AgencyPlanningField(title: "Виза", placeholder: "План или не включено", value: $plan.visaResource, multiline: true)

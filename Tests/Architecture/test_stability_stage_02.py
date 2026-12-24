@@ -37,7 +37,7 @@ class StabilityStageTwo(unittest.TestCase):
         self.assertLess(create.index("AgencyCreationJournal.save"), create.index("client.create(value)"))
         self.assertLess(create.index("confirmed.first"), create.index("AgencyCreationJournal.resolve"))
         self.assertLess(create.index("AgencyCreationJournal.resolve"), create.index("createdOrg = org"))
-        self.assertNotIn("try await open(org)", create)
+        self.assertLess(create.index("AgencyCreationJournal.resolve"), create.index("try await open(org)"))
         success = view.split("private func creationSuccess(",1)[1].split("private var joinCompany",1)[0]
         self.assertIn('action("Открыть рабочее пространство")', success)
         self.assertIn("try await open(org)", success)

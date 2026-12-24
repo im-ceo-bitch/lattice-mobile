@@ -81,6 +81,9 @@ enum AgencyPlanningContract {
     static func validProduct(_ plan: BusinessTourPlan) -> Bool {
         validName(plan.name) && (0...maximumRevision).contains(plan.revision) && validDate(plan.updatedAt) &&
         (0...90).contains(plan.makkahNights) && (0...90).contains(plan.madinahNights) &&
+        (plan.makkahHotel.map { $0.valid && $0.city == "makkah" && $0.name == plan.makkahHotelPlan } ?? true) &&
+        (plan.madinahHotel.map { $0.valid && $0.city == "madinah" && $0.name == plan.madinahHotelPlan } ?? true) &&
+        bounded([plan.mealPlan ?? "", plan.ziyaratPlan ?? "", plan.additionalZiyaratPlan ?? ""]) &&
         bounded([plan.category, plan.origin, plan.flightPlan, plan.makkahHotelPlan, plan.madinahHotelPlan,
                  plan.transportPlan, plan.visaPlan, plan.guidePlan, plan.inclusions, plan.conditions, plan.currency, plan.targetPrice])
     }
@@ -100,7 +103,7 @@ enum AgencyPlanningContract {
         validProduct(plan.product) && plan.product.revision > 0 &&
         (0...1000).contains(plan.minimum) && (0...1000).contains(plan.maximum) &&
         bounded([plan.targetPrice, plan.flightResource, plan.hotelResource, plan.transferResource,
-                 plan.visaResource, plan.guideResource, plan.responsibleRole]) && validCapacity(plan.capacityPlan)
+                 plan.visaResource, plan.guideResource, plan.responsibleRole]) && validCapacity(plan.capacityPlan) && (plan.selectedFlight.map { $0.valid && $0.outboundDay == BusinessPlanningRules.wireDay(plan.startDate) && $0.inboundDay == BusinessPlanningRules.wireDay(plan.endDate) && $0.summary == plan.flightResource } ?? true)
     }
     static func validForWrite(_ record: AgencyPlanningRecord) -> Bool {
         guard (0..<maximumRevision).contains(record.revision) else { return false }

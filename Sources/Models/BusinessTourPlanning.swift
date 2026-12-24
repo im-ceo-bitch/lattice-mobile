@@ -16,6 +16,43 @@ enum BusinessPlanningSource: String, Codable, CaseIterable, Identifiable, Hashab
     }
 }
 
+enum BusinessPackageCategory {
+    static let values = ["Economy", "Standard", "Comfort", "Luxury"]
+    static func title(_ value: String) -> String {
+        switch value {
+        case "Economy": return "Эконом"
+        case "Standard": return "Стандарт"
+        case "Comfort": return "Комфорт"
+        case "Luxury": return "Люкс"
+        default: return value
+        }
+    }
+    static func symbol(_ value: String) -> String {
+        switch value {
+        case "Economy": return "suitcase.rolling"
+        case "Standard": return "building.2"
+        case "Comfort": return "star"
+        default: return "sparkles"
+        }
+    }
+}
+
+struct BusinessHotelSelection: Codable, Equatable {
+    let id, name, city: String
+    var valid: Bool { !id.isEmpty && id.utf8.count <= 512 && !name.isEmpty && name.utf8.count <= 2048 && ["makkah", "madinah"].contains(city) }
+}
+
+struct BusinessFlightSelection: Codable, Equatable, Identifiable {
+    let id, observedAt, outbound, inbound, outboundDay, inboundDay: String
+    var valid: Bool {
+        !id.isEmpty && id.utf8.count <= 512 && !observedAt.isEmpty && observedAt.utf8.count <= 64 &&
+        !outbound.isEmpty && outbound.utf8.count <= 2048 && !inbound.isEmpty && inbound.utf8.count <= 2048 && outbound.utf8.count + inbound.utf8.count + 1 <= 4096 &&
+        outboundDay.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil &&
+        inboundDay.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil
+    }
+    var summary: String { outbound + "\n" + inbound }
+}
+
 struct BusinessTourPlan: Codable, Identifiable, Equatable {
     var id = UUID()
     var revision = 0
@@ -37,6 +74,11 @@ struct BusinessTourPlan: Codable, Identifiable, Equatable {
     var conditions = ""
     var currency = "USD"
     var targetPrice = ""
+    var makkahHotel: BusinessHotelSelection? = nil
+    var madinahHotel: BusinessHotelSelection? = nil
+    var mealPlan: String? = nil
+    var ziyaratPlan: String? = nil
+    var additionalZiyaratPlan: String? = nil
     var nights: Int { makkahNights + madinahNights }
     var displayName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     var price: Decimal? { BusinessPlanningRules.price(targetPrice) }
@@ -75,6 +117,11 @@ enum BusinessPlanningRules {
         calendar.timeZone = TimeZone(identifier: "Asia/Riyadh")!
         return calendar
     }
+    static func wireDay(_ date: Date) -> String {
+        let formatter = DateFormatter(); formatter.calendar = calendar; formatter.timeZone = calendar.timeZone
+        formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
     static func day(_ date: Date) -> Date { calendar.startOfDay(for: date) }
     static func dateText(_ date: Date) -> String {
         let formatter = DateFormatter(); formatter.locale = Locale(identifier: "ru_RU")
@@ -106,6 +153,7 @@ struct BusinessDeparturePlan: Codable, Identifiable, Equatable {
     var maximum = 50
     var targetPrice = ""
     var flightResource = ""
+    var selectedFlight: BusinessFlightSelection? = nil
     var hotelResource = ""
     var transferResource = ""
     var visaResource = ""
@@ -168,6 +216,7 @@ struct BusinessDeparturePlan: Codable, Identifiable, Equatable {
     mutating func moveStart(to proposed: Date) {
         let linkedEnd = BusinessPlanningRules.day(endDate) == plannedEnd
         let linkedDeadline = BusinessPlanningRules.day(salesDeadline) == BusinessPlanningRules.plusDays(-7, to: startDate)
+        if BusinessPlanningRules.day(startDate) != BusinessPlanningRules.day(proposed) { selectedFlight = nil; flightResource = "" }
         startDate = BusinessPlanningRules.day(proposed)
         if linkedEnd { endDate = plannedEnd }
         if linkedDeadline { salesDeadline = BusinessPlanningRules.plusDays(-7, to: startDate) }
@@ -181,7 +230,7 @@ struct BusinessDeparturePlan: Codable, Identifiable, Equatable {
         endDate = plannedEnd
         targetPrice = ""
         capacityPlan = nil
-        flightResource = ""
+        flightResource = ""; selectedFlight = nil
         hotelResource = ""
         transferResource = ""
         visaResource = ""
