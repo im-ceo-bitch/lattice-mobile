@@ -38,6 +38,7 @@ struct RootView: View {
             guard !Task.isCancelled else { return }
             minimumRevealComplete = true
         }
+    }
 }
 
 // Retained for the separate internal staff product; never mounted by RootView.
