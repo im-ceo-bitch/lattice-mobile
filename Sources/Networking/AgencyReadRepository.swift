@@ -2,7 +2,7 @@ import Foundation
 
 /// Only whitelisted, read-only workspace projections are eligible. All payment,
 /// sale status, passport/PDF, OTP and invitation-secret requests bypass storage.
-enum AgencyReadPolicy: Sendable { case cached, reload }
+enum AgencyReadPolicy: Sendable { case cached, reload, accessProof }
 
 /// One instance per authenticated company lease; copied API facades share it.
 /// Bounded RAM, monotonic freshness, no disk, no automatic write retries.
@@ -52,11 +52,22 @@ actor AgencyReadRepository {
         if path.count == 2 { return [directory] }
         switch path[2] {
         case "branding": return [directory, prefix + ["branding"]]
-        case "team", "invites": return [directory, prefix + ["team"]]
+        case "team", "invites", "finance": return [directory, prefix + ["team"]]
         case "draft": return [prefix + ["draft"]]
         case "planning": return [prefix + ["planning"]]
         default: return []
         }
+    }
+
+    func checkpoint(for path: Path) throws -> UUID? {
+        guard !closed, Self.lifetime(path) != nil, writes[path, default: 0] == 0 else {
+            throw CancellationError()
+        }
+        return revisions[path]
+    }
+
+    func validate(_ checkpoint: UUID?, for path: Path) throws {
+        guard try self.checkpoint(for: path) == checkpoint else { throw CancellationError() }
     }
 
     func read(_ path: Path, policy: AgencyReadPolicy,
@@ -64,6 +75,16 @@ actor AgencyReadRepository {
         try Task.checkCancellation()
         guard !closed, writes[path, default: 0] == 0, let ttl = Self.lifetime(path) else {
             throw CancellationError()
+        }
+        // A pre-background flight or a cached directory is not evidence of
+        // current permission. Keep this probe separate from presentation reads.
+        if case .accessProof = policy {
+            guard path == ["organizations"] else { throw CancellationError() }
+            let version = revisions[path]
+            let fresh = try await load()
+            try Task.checkCancellation()
+            try validate(version, for: path)
+            return fresh
         }
         let flight: Flight
         if let existing = flights[path] {
@@ -115,6 +136,7 @@ actor AgencyReadRepository {
     }
 
     func beginMutation(_ paths: Set<Path>) {
+        guard !closed else { return }
         for path in paths {
             writes[path, default: 0] += 1
             invalidate(path)
@@ -122,6 +144,7 @@ actor AgencyReadRepository {
     }
 
     func endMutation(_ paths: Set<Path>) {
+        guard !closed else { return }
         for path in paths {
             invalidate(path)
             let remaining = max(0, writes[path, default: 0] - 1)
@@ -130,6 +153,7 @@ actor AgencyReadRepository {
     }
 
     func invalidateOrganization(_ id: String) {
+        guard !closed else { return }
         // A changed role/tenant must never reuse projections from prior authority.
         for kind in ["branding", "team", "draft", "planning"] {
             invalidate(["organizations", id, kind])

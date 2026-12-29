@@ -39,6 +39,19 @@ if motion.is_file():
         if before != change["before_sha256"]:
             raise SystemExit(f"Business motion design delta preimage mismatch: {name}")
         changes[name] = change
+# The December branding release shipped after the motion checks. Require
+# its original manifest and the exact chain on both protected files. Never
+# infer approval from the contents of the current Swift working tree.
+branding = root / "Docs/BUSINESS_ARCHITECTURE_BRANDING_MANIFEST_20261223.json"
+raw = branding.read_bytes()
+if hashlib.sha256(raw).hexdigest() != "85134cc8e49b99528c0df1e549ee6f74d819a1f93b5673cd13cb0808d2eda4b9":
+    raise SystemExit("Historical branding manifest changed")
+released = json.loads(raw)["files"]
+for name in ("Sources/Core/BusinessRootMasthead.swift", "Sources/Core/Design.swift"):
+    before = changes.get(name, {}).get("after_sha256", data["files"][name])
+    if before != released[name]["before"]:
+        raise SystemExit(f"Branding release preimage mismatch: {name}")
+    changes[name] = {"after_sha256": released[name]["sha256"]}
 bad = []
 for name, expected in data["files"].items():
     p = root / name

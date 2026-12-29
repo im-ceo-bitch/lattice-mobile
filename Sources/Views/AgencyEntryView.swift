@@ -75,6 +75,11 @@ struct AgencyEntryView: View {
                         }
                 }
                 .id(session.client.sessionID)
+                .background {
+                    // Also covers open sheets, document viewers and nested navigation.
+                    BusinessScenePrivacyShield(identity: identity)
+                        .frame(width: 0, height: 0)
+                }
             } else if let account = identity.personalSession {
                 if awaitingCompany { BusinessWorkspaceLoadingView() }
                 else { companyEntry(account) }
@@ -98,13 +103,29 @@ struct AgencyEntryView: View {
         .background(BusinessDesign.background)
     }
 
+    // Workspace has its own foreground membership check. Only watch an
+    // authenticated personal profile when there is no company to check.
+    private var personalWatchID: UUID? {
+        guard rootPresentation, phase == .active, !identity.busy, identity.session == nil else { return nil }
+        return identity.personalSession?.id
+    }
+
     private var lifecycleContent: some View {
         routeContent
         .interactiveDismissDisabled(identity.busy || identity.personalSession != nil)
         .privacySensitive()
         .task { if rootPresentation { identity.restore() } }
+        .task(id: personalWatchID) {
+            guard let id = personalWatchID else { return }
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(90)) } catch { return }
+                guard !Task.isCancelled, personalWatchID == id else { return }
+                identity.validateForegroundSession()
+            }
+        }
         .sheet(isPresented: $sessionsPresented) {
             NavigationStack { BusinessSessionsView(personal: identity) }
+                .id(identity.personalSession?.id)
         }
         .onDisappear {
             if !rootPresentation { identity.close() }
@@ -113,6 +134,7 @@ struct AgencyEntryView: View {
         .onChange(of: phase) { _, next in
             if next == .background {
                 returnedFromBackground = true
+                identity.suspendWorkspaceChecks()
                 // Preserve the server challenge while the user retrieves the email code.
                 // The authenticated lease still expires at the server-issued deadline.
                 clearSecrets()
@@ -120,6 +142,7 @@ struct AgencyEntryView: View {
                 else { identity.suspendInteractiveAuthentication() }
             } else if next == .active {
                 identity.validateForegroundSession(recheckRemote: returnedFromBackground)
+                identity.resumeWorkspaceChecks()
                 returnedFromBackground = false
                 if identity.companyNeedsRenewal { attemptedCompany = false }
                 openCompanyIfNeeded()
@@ -158,11 +181,29 @@ struct AgencyEntryView: View {
     private func organizationContent(_ session: AgencyIdentityStore.Session) -> some View {
         PersonalOrganizationsView(client: session.client, initialExpiry: session.expiry,
                                   standalone: true, accountLabel: session.displayName.isEmpty ? session.email : session.displayName,
-                                  onSignOut: { identity.close() },
-                                  onSessionRejected: { identity.closeCompany(notice: "Доступ к компании не подтверждён. Откройте её снова."); identity.recheckPersonalSession() },
+                                  onSignOut: {
+                                      guard identity.session?.client.sessionID == session.client.sessionID else { return }
+                                      identity.close()
+                                  },
+                                  onSessionRejected: {
+                                      guard identity.session?.client.sessionID == session.client.sessionID else { return }
+                                      identity.closeCompany(notice: "Доступ к компании не подтверждён. Откройте её снова.")
+                                      identity.recheckPersonalSession()
+                                  },
                                   initialAction: companyChoice,
-                                  onPersonalAccount: { companyChoice = nil; attemptedCompany = true; explicitAccountPage = true; identity.closeCompany() },
-                                  onOpenSessions: { sessionsPresented = true },
+                                  onPersonalAccount: {
+                                      guard identity.session?.client.sessionID == session.client.sessionID else { return }
+                                      companyChoice = nil; attemptedCompany = true; explicitAccountPage = true; identity.closeCompany()
+                                  },
+                                  onOpenSessions: {
+                                      guard identity.session?.client.sessionID == session.client.sessionID else { return }
+                                      sessionsPresented = true
+                                  },
+                                  onMembershipSelection: { organization in
+                                      let id = session.client.sessionID
+                                      guard identity.session?.client.sessionID == id else { return }
+                                      identity.watchWorkspace(organization, sessionID: id)
+                                  },
                                   onInitialRouteResolved: {
                                       if identity.session?.client.sessionID == session.client.sessionID {
                                           resolvedOrganizationSessionID = session.client.sessionID

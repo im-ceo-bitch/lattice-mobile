@@ -33,6 +33,7 @@ struct PersonalOrganizationsView: View {
     var initialAction: AgencyCompanyEntryAction? = nil
     var onPersonalAccount: (() -> Void)? = nil
     var onOpenSessions: (() -> Void)? = nil
+    var onMembershipSelection: ((API.Organization?) -> Void)? = nil
     var onInitialRouteResolved: (() -> Void)? = nil
     @Environment(\.personalBusinessClient) private var current
     @Environment(\.scenePhase) private var phase
@@ -66,6 +67,7 @@ struct PersonalOrganizationsView: View {
     @State private var needsForegroundRefresh = false
     @State private var lastWorkspaceAttempt: TimeInterval?
     @State private var planningDirty = false
+    @StateObject private var membershipCadence = AgencyPollingCadence(interval: 60, maximum: 300)
     private var routing: Bool {
         standalone && (!initialRouteResolved || openingOrganization)
     }
@@ -82,6 +84,8 @@ struct PersonalOrganizationsView: View {
     @State private var brandEditVersion: Int?
     @State private var morePage: MorePage?
     private enum MorePage: String, Identifiable, Hashable {
+        case people = "Мои клиенты"
+        case partners = "Партнёры", departures = "Календарь и задачи"
         case company = "Организация", brand = "Фирменный стиль", verification = "Верификация", team = "Команда", catalog = "Каталоги", finance = "Финансы", notifications = "Уведомления", security = "Аккаунт и безопасность"
         var id: String { rawValue }
     }
@@ -120,12 +124,12 @@ struct PersonalOrganizationsView: View {
         var createProduct = false
         var category: String? = nil
         var salesSection = 0
-        var id: String { org.id }
+        let id = UUID()
     }
     private struct ProfileEdit: Identifiable {
         let org: API.Organization
         let draft: API.Draft?
-        var id: String { org.id }
+        let id = UUID()
     }
     private enum Change {
         case transfer(API.Organization, OperatorSetup, Int)
@@ -135,12 +139,12 @@ struct PersonalOrganizationsView: View {
             case let .transfer(org, draft, version):
                 return "Передать сохранённую анкету «\(draft.trimmedName)» без логотипа в «\(org.name)»? Версия на сервере · \(version). Локальная копия сохранится."
             case let .member(org, member, role):
-                return "\(org.name) · \(member.recipient.hasPrefix("code:") ? "Участник по коду" : member.recipient) · \(role?.title ?? "Отозвать доступ")?"
+                return "\(org.name) · \(member.label) · \(role?.title ?? "Отозвать доступ")?"
             }
         }
     }
     private var sessionValid: Bool {
-        current?.sessionID == client.sessionID &&
+        current?.sessionID == client.sessionID && current?.uid == client.uid &&
         (standalone || (!lock.isLocked && auth.user?.login == client.workspaceLogin))
     }
     private var valid: Bool { sessionValid && phase == .active }
@@ -148,9 +152,13 @@ struct PersonalOrganizationsView: View {
 
     // Authorization scope is not the same thing as a transient scene interruption.
     private func destinationScope(_ item: PlanningAccess) -> Bool {
-        readScopeCurrent && standalone && selected?.id == item.org.id &&
+        // Re-entering the same company must not revive a dismissed route.
+        readScopeCurrent && standalone &&
+            (planning?.id == item.id || activeSales?.id == item.id || sales?.id == item.id) &&
+            selected?.id == item.org.id &&
             selected?.role == item.org.role && selected?.legal == item.org.legal &&
             selected?.isPendingOwner == item.org.isPendingOwner &&
+            AgencyWorkspaceMembership.decision(current: item.org, incoming: selected) == .unchanged &&
             expiry == item.expiresAt && item.expiresAt > Date()
     }
     private var validName: Bool {
@@ -234,12 +242,14 @@ struct PersonalOrganizationsView: View {
             if next == .background {
                 wasBackgrounded = true
                 if issued != nil { needsForegroundRefresh = true }
-                password = ""; token = ""; invitationPreview = nil; issued = nil; sidebarOpen = false
+                password = ""; recipient = ""; token = ""; invitationPreview = nil; issued = nil; sidebarOpen = false
                 if !standalone { reset() }
                 else if job != nil {
                     // Reconcile an interrupted write once when foreground returns.
                     // A cancelled background read never wipes a confirmed snapshot.
-                    if !refreshing { needsForegroundRefresh = true }
+                    // Also revalidate an interrupted pull-to-refresh, even
+                    // if the last attempt was less than 30 seconds ago.
+                    needsForegroundRefresh = true
                     generation = UUID()
                     job?.cancel()
                     job = nil
@@ -255,6 +265,13 @@ struct PersonalOrganizationsView: View {
         }
         .onDisappear { if !standalone { reset() } }
         .task { bootstrapWorkspace() }
+        .task(id: phase) {
+            guard standalone, phase == .active else { return }
+            while !Task.isCancelled {
+                await verifyMembership()
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            }
+        }
     }
 
     private func bootstrapWorkspace() {
@@ -274,10 +291,70 @@ struct PersonalOrganizationsView: View {
               issued == nil, !showCreate, !showJoin else { return }
         let age = ProcessInfo.processInfo.systemUptime - (lastWorkspaceAttempt ?? -Double.infinity)
         if needsForegroundRefresh || age >= 30 {
+            let interrupted = needsForegroundRefresh
             needsForegroundRefresh = false
-            reload(force: false)
+            if let org = selected, onMembershipSelection != nil {
+                // The presentation host independently proves membership, even
+                // when this view is covered by a sheet. Refresh projections only.
+                run(refreshAfter: false, isRefresh: true) {
+                    try await open(org, policy: interrupted ? .reload : .cached)
+                }
+            } else {
+                reload(force: interrupted)
+            }
         } else if planningDirty {
             refreshPlanningIfDirty()
+        }
+    }
+
+    // Check only the directory, independently of tab selection. Most checks
+    // should perform one read, publish nothing and leave every route intact.
+    private func verifyMembership(force: Bool = false) async {
+        if let org = selected, onMembershipSelection != nil {
+            if force { AgencyMembershipAlert.post(sessionID: client.sessionID, organizationID: org.id) }
+            return
+        }
+        guard valid, initialRouteResolved, job == nil,
+              let expiry, expiry > Date(), !Task.isCancelled else { return }
+        let watched = selected
+        let age = ProcessInfo.processInfo.systemUptime - (lastWorkspaceAttempt ?? -Double.infinity)
+        guard (force || age >= 30), membershipCadence.begin(force: force) else { return }
+        let key = generation
+        do {
+            let directory = try await client.organizations(policy: .reload)
+            guard !Task.isCancelled, generation == key, valid, selected?.id == watched?.id,
+                  self.expiry == expiry, expiry > Date() else { return }
+            membershipCadence.succeed()
+            if organizations != directory { organizations = directory }
+            guard let org = watched else { return }
+            let latest = directory.first { $0.id == org.id }
+            switch AgencyWorkspaceMembership.decision(current: org, incoming: latest) {
+            case .unchanged: return
+            case .removed:
+                clearSelection()
+                notice = "Доступ к компании больше не подтверждён."
+                await client.invalidateOrganizationReads(org.id)
+            case .changed:
+                guard let latest else { return }
+                clearSelection()
+                openingOrganization = true
+                run(refreshAfter: false, isRefresh: true) { try await open(latest) }
+            }
+        } catch {
+            guard !Task.isCancelled, generation == key, valid, selected?.id == watched?.id,
+                  !(error is CancellationError) else { return }
+            switch error as? API.Fault {
+            case .login:
+                reset()
+                (onSessionRejected ?? onSignOut)?()
+            case .denied:
+                clearSelection(); organizations = []; loaded = false
+                notice = "Доступ к компании больше не подтверждён."
+                if let watched { await client.invalidateOrganizationReads(watched.id) }
+            default:
+                // An unreachable server is not proof of removal.
+                membershipCadence.fail(accessLost: false)
+            }
         }
     }
 
@@ -285,8 +362,8 @@ struct PersonalOrganizationsView: View {
         sessionLifecycle
         .sheet(item: $editProfile) { item in
             AgencyCompanyDraftEditor(client: client, org: item.org, remote: item.draft,
-                                     valid: { readScopeCurrent && selected?.id == item.org.id && selected?.role == item.org.role && (expiry ?? .distantPast) > Date() },
-                                     onSaved: { reload(force: false) }).agencyBrand(activeBrand)
+                                     valid: { readScopeCurrent && editProfile?.id == item.id && selected?.id == item.org.id && selected?.role == item.org.role && (expiry ?? .distantPast) > Date() },
+                                     onSaved: { if editProfile?.id == item.id { reload(force: false) } }).agencyBrand(activeBrand)
         }
     }
 
@@ -336,7 +413,11 @@ struct PersonalOrganizationsView: View {
 
     private func activeSalesDestination(_ item: PlanningAccess) -> some View {
         BusinessActiveSalesView(client: client, org: item.org,
-            valid: { destinationScope(item) })
+            valid: { destinationScope(item) },
+            onAccessDenied: {
+                guard destinationScope(item) else { return }
+                await verifyMembership(force: true)
+            })
             .id(client.sessionID.uuidString + ":" + item.org.id)
             .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
     }
@@ -344,7 +425,36 @@ struct PersonalOrganizationsView: View {
     private var morePageLayer: some View {
         activeSalesLayer
         .navigationDestination(item: morePagePresented) { page in
-            if let org = selected, sessionValid { moreDestination(page, org: org) }
+            if let org = selected, sessionValid {
+                workspaceDestination(page, org: org)
+                    .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
+            }
+        }
+    }
+
+    private func pageCurrent(_ page: MorePage, _ org: API.Organization) -> Bool {
+        standalone && readScopeCurrent && morePage == page && (expiry ?? .distantPast) > Date() &&
+        AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged
+    }
+
+    @ViewBuilder private func workspaceDestination(_ page: MorePage, org: API.Organization) -> some View {
+        switch page {
+        case .people where AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal):
+            ActiveSaleClientsView(client: client, org: org, valid: { pageCurrent(page, org) },
+                onAccessDenied: {
+                    guard pageCurrent(page, org) else { return }
+                    await verifyMembership(force: true)
+                })
+                .id(client.sessionID.uuidString + ":" + org.id)
+        case .partners where org.managesDepartureWork:
+            AgencyPartnersView(client: client, org: org, valid: { pageCurrent(page, org) })
+        case .departures where org.seesDepartureWork:
+            AgencyDepartureCalendar(client: client, org: org, valid: { pageCurrent(page, org) })
+        case .finance where org.showsFinance && !org.isPendingOwner:
+            AgencyFinanceView(client: client, org: org, valid: { pageCurrent(page, org) },
+                onMutation: { if pageCurrent(page, org) && org.managesTeam { reload(force: false) } })
+        default:
+            moreDestination(page, org: org)
         }
     }
 
@@ -705,9 +815,13 @@ struct PersonalOrganizationsView: View {
         TextField("Код приглашения", text: $token).textInputAutocapitalization(.never).autocorrectionDisabled()
             .businessInputSurface().onChange(of: token) { _, _ in invitationPreview = nil }
         if let preview = invitationPreview {
-            BusinessOperatorRow(title: preview.name, subtitle: preview.role.title, symbol: "building.2", chevron: false)
+            BusinessOperatorRow(title: preview.name, subtitle: preview.currentRole.title, symbol: "building.2", chevron: false)
                 .padding(BusinessDesign.Size.controlInset).businessCard()
-            action("Присоединиться") {
+            if preview.currentRole == .owner {
+                Text("Вы получите управление компанией и доступом команды. Сотрудник, создавший компанию, останется менеджером.")
+                    .font(.footnote).foregroundStyle(BusinessDesign.muted)
+            }
+            action(preview.currentRole == .owner ? "Принять права владельца" : "Присоединиться") {
                 let value = token
                 run(refreshAfter: false) {
                     let joinedID = try await client.accept(value)
@@ -779,9 +893,8 @@ struct PersonalOrganizationsView: View {
         if standalone, org.managesTeam, ownerDataReady {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 if org.isPendingOwner {
-                    quickCard("Пригласить владельца", symbol: "person.crop.circle.badge.plus", detail: "Одноразовый код") {
-                        if members.contains(where: { $0.role == .owner && $0.member == nil && $0.expiry > Int(Date().timeIntervalSince1970) }) { openMore(.team, org: org) }
-                        else { issueInvitation(org, role: .owner) }
+                    quickCard("Пригласить владельца", symbol: "person.crop.circle.badge.plus", detail: "Код для владельца") {
+                        openMore(.team, org: org)
                     }
                 } else {
                     quickCard(members.contains(where: { $0.role == .operatorRole && ($0.member != nil || $0.expiry > Int(Date().timeIntervalSince1970)) }) ? "Пригласить ещё менеджера" : "Пригласить менеджера",
@@ -790,12 +903,15 @@ struct PersonalOrganizationsView: View {
                 quickCard("Команда", symbol: "person.2", detail: "Роли и доступ") { openMore(.team, org: org) }
             }
         }
+        if standalone && org.isCashier && org.showsFinance && !org.isPendingOwner {
+            workspaceLink("Касса", subtitle: "Приём оплаты и журнал операций", symbol: "banknote") { openMore(.finance, org: org) }
+        }
         if let planCounts {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                 workspaceMetric("Пакеты", planCounts.products, symbol: "square.stack")
                 workspaceMetric("Выезды", planCounts.departures, symbol: "airplane.departure")
             }
-        } else {
+        } else if !org.isGuide && !org.isCashier {
             BusinessOperatorRow(title: "Планирование", subtitle: "Показатели пока недоступны", symbol: "chart.bar", chevron: false)
                 .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
         }
@@ -811,8 +927,8 @@ struct PersonalOrganizationsView: View {
             action("Создать пакет") { planning = PlanningAccess(org: org, expiresAt: expiry, planSection: .products, createProduct: true) }
             workspaceLink("Активные продажи", subtitle: "Новая продажа и документы на ваших устройствах", symbol: "ticket") { activeSales = PlanningAccess(org: org, expiresAt: expiry) }
         }
-        Text("Ближайшие выезды").font(BusinessDesign.TypeStyle.section)
         if let counts = planCounts {
+            Text("Ближайшие выезды").font(BusinessDesign.TypeStyle.section)
             if counts.upcoming.isEmpty {
                 Text("Запланированных выездов пока нет.").font(.subheadline).foregroundStyle(BusinessDesign.muted)
             } else {
@@ -828,15 +944,16 @@ struct PersonalOrganizationsView: View {
                     workspaceSection = 1
                 }
             }
-        } else { Text("Даты выездов пока не получены.").font(.footnote).foregroundStyle(BusinessDesign.muted) }
-        Text("Календарь и задачи").font(BusinessDesign.TypeStyle.section)
-        if standalone, API.agencyManagementEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), let expiry {
+        }
+        if standalone && org.seesDepartureWork {
+            workspaceLink("Календарь и задачи", subtitle: org.managesDepartureWork ? "Группы, бюджет и ответственные" : "Мои назначения по выездам", symbol: "calendar") {
+                openMore(.departures, org: org)
+            }
+        }
+        if standalone, API.agencyManagementEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), !org.isGuide, !(org.isCashier && org.role == .viewer), let expiry {
             workspaceLink("Календарь, задачи и история", subtitle: "Управление поездками", symbol: "calendar") {
                 sales = PlanningAccess(org: org, expiresAt: expiry, startsManagement: true)
             }
-        } else {
-            BusinessOperatorRow(title: "Операционный календарь", subtitle: "Подключение ещё не завершено", symbol: "calendar", chevron: false)
-                .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
         }
     }
     @ViewBuilder private func packages(_ org: API.Organization) -> some View {
@@ -858,11 +975,15 @@ struct PersonalOrganizationsView: View {
     }
     @ViewBuilder private func commercial(_ org: API.Organization, clients: Bool) -> some View {
         Text(clients ? "Клиенты" : "Бронирования").font(BusinessDesign.TypeStyle.hero)
-        let canActiveSale = !clients && standalone && AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) && expiry != nil
-        if canActiveSale, let expiry {
+        let canActiveSale = standalone && AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) && expiry != nil
+        if clients && canActiveSale {
+            workspaceLink("Мои клиенты", subtitle: "Анкеты и документы по вашим продажам", symbol: "person.text.rectangle") {
+                openMore(.people, org: org)
+            }
+        } else if canActiveSale, let expiry {
             workspaceLink("Активные продажи", subtitle: "Ваши черновики, бронирования и статус оплаты", symbol: "ticket") { activeSales = PlanningAccess(org: org, expiresAt: expiry) }
         }
-        if standalone, API.agencySalesEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), let expiry {
+        if standalone, API.agencySalesEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), !org.isGuide, !(org.isCashier && org.role == .viewer), let expiry {
             workspaceLink(clients ? "CRM агентства" : "Реестр броней", subtitle: "Записи вашей организации", symbol: clients ? "person.2" : "ticket") {
                 sales = PlanningAccess(org: org, expiresAt: expiry, salesSection: clients ? 3 : 2)
             }
@@ -885,12 +1006,21 @@ struct PersonalOrganizationsView: View {
         workspaceLink("Верификация", subtitle: org.verification?.title ?? "Статус неизвестен", symbol: "checkmark.shield") { openMore(.verification, org: org) }
         if org.managesTeam { workspaceLink("Команда", subtitle: "Роли и приглашения по коду", symbol: "person.2") { openMore(.team, org: org) } }
         workspaceLink("Каталоги", subtitle: "Продукты и ресурсы", symbol: "list.bullet.rectangle") { openMore(.catalog, org: org) }
-        workspaceLink("Финансы", subtitle: "Состояние подключения", symbol: "creditcard") { openMore(.finance, org: org) }
+        if standalone && org.managesDepartureWork {
+            workspaceLink("Партнёры", subtitle: "Поставщики, договоры и тарифы", symbol: "building.2.crop.circle") { openMore(.partners, org: org) }
+        }
+        if standalone && org.seesDepartureWork {
+            workspaceLink("Календарь и задачи", subtitle: "План работ по выездам", symbol: "calendar") { openMore(.departures, org: org) }
+        }
+        if standalone && org.showsFinance && !org.isPendingOwner {
+            workspaceLink("Касса", subtitle: "Оплаты и журнал операций", symbol: "banknote") { openMore(.finance, org: org) }
+        }
         workspaceLink("Уведомления", subtitle: "Состояние подключения", symbol: "bell") { openMore(.notifications, org: org) }
         workspaceLink("Аккаунт и безопасность", subtitle: "Сеанс и выход", symbol: "lock.shield") { openMore(.security, org: org) }
         if organizations.count > 1 { Button("Выбрать существующую организацию") { leaveWorkspace() }.buttonStyle(BusinessActionStyle(primary: false)) }
     }
     private func openMore(_ page: MorePage, org: API.Organization) {
+        if page == .team { recipient = ""; role = .operatorRole }
         if page == .brand {
             brandEditVersion = branding?.version
             brandEdit = branding?.payload ?? API.Workspace()
@@ -949,8 +1079,8 @@ struct PersonalOrganizationsView: View {
         case .catalog:
             Text("Каталог планов и ресурсов компании доступен в разделе пакетов. Внешние коммерческие каталоги подключаются отдельно.").foregroundStyle(BusinessDesign.muted)
             action("Открыть пакеты") { workspaceSection = 1; morePage = nil }
-        case .finance:
-            ContentUnavailableView("Финансовый модуль пока недоступен", systemImage: "creditcard", description: Text("Платежи не активированы для этого рабочего пространства."))
+        case .finance, .partners, .departures, .people:
+            ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield")
         case .notifications:
             ContentUnavailableView("Уведомления пока недоступны", systemImage: "bell", description: Text("Персональные уведомления организации ещё не подключены."))
         case .security:
@@ -993,35 +1123,75 @@ struct PersonalOrganizationsView: View {
         }.padding(BusinessDesign.Size.controlInset).frame(maxWidth: .infinity, alignment: .leading).businessCard()
     }
 
+    private var invitationEmail: String {
+        recipient.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     @ViewBuilder private func team(_ org: API.Organization) -> some View {
-        if members.isEmpty { Text("Приглашений нет. Владелец не входит в список приглашений.").font(.footnote).foregroundStyle(BusinessDesign.muted) }
-        ForEach(members) { member in
-            VStack(alignment: .leading, spacing: 8) {
-                Text(member.recipient.hasPrefix("owner:") ? "Приглашение владельца" : member.recipient.hasPrefix("manager:") ? "Менеджер настройки" : member.recipient.hasPrefix("code:") ? (member.member == nil ? "Приглашение по коду" : "Сотрудник " + String(member.id.suffix(6))) : member.recipient).font(.headline)
-                let deadline = Date(timeIntervalSince1970: Double(member.expiry))
-                Text(member.role.title + " · " + (member.member != nil ? "Принято" : deadline <= Date() ? "Истекло" : "До " + deadline.formatted()))
-                if member.role != .owner || org.isPendingOwner {
-                    Menu("Управлять доступом") {
-                        if member.member != nil && !org.isPendingOwner {
-                            ForEach(API.Role.allCases.filter { $0 != .owner && $0 != member.role }, id: \.self) { option in
-                                Button(option.title) { confirm = .member(org, member, option) }
-                            }
-                        }
-                        Button("Отозвать", role: .destructive) { confirm = .member(org, member, nil) }
-                    }.frame(minHeight: 44)
-                }
-            }
-            BusinessInlineDivider()
-        }
         if org.isPendingOwner {
-            Text("После принятия приглашения вы останетесь менеджером, а новый владелец сможет управлять доступом команды.").font(.footnote).foregroundStyle(BusinessDesign.muted)
-            action("Пригласить владельца") { issueInvitation(org, role: .owner) }
-                .disabled(members.contains { $0.role == .owner && $0.member == nil && $0.expiry > Int(Date().timeIntervalSince1970) })
+            Text("После передачи вы останетесь менеджером. Приглашённый владелец получит управление компанией и командой.")
+                .font(.subheadline).foregroundStyle(BusinessDesign.muted)
         } else {
             Picker("Роль", selection: $role) {
                 ForEach(API.Role.allCases.filter { $0 != .owner }, id: \.self) { option in Text(option.title).tag(option) }
+            }.pickerStyle(.menu)
+            if role == .cashier {
+                Text("Кассир работает с платежами. Приём наличных зависит от настроек кассы.")
+                    .font(.footnote).foregroundStyle(BusinessDesign.muted)
+            } else if role == .guide {
+                Text("Гид видит только порученные ему задачи выездов.")
+                    .font(.footnote).foregroundStyle(BusinessDesign.muted)
             }
-            action("Создать приглашение") { issueInvitation(org, role: role) }
+        }
+        TextField(org.isPendingOwner ? "Почта владельца" : "Почта сотрудника (необязательно)", text: $recipient)
+            .textContentType(.emailAddress).keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never).autocorrectionDisabled().businessInputSurface()
+            .onChange(of: recipient) { _, email in
+                if email.count > 254 { recipient = String(email.prefix(254)) }
+            }
+        Text(invitationEmail.isEmpty && !org.isPendingOwner
+             ? "Код действует 24 часа. Его сможет принять первый сотрудник, которому вы его передадите."
+             : "Передайте код лично. В течение 24 часов его можно принять только с указанной подтверждённой почтой.")
+            .font(.footnote).foregroundStyle(BusinessDesign.muted)
+        if org.isPendingOwner {
+            let offered = members.contains { $0.role == .owner && $0.member == nil && $0.expiry > Int(Date().timeIntervalSince1970) }
+            action("Пригласить владельца") { issueInvitation(org, role: .owner) }
+                .disabled(offered || !AgencyIdentityPolicy.validEmail(invitationEmail))
+            if offered {
+                Text("Код уже выдан. Чтобы заменить его, отзовите действующее приглашение.")
+                    .font(.footnote).foregroundStyle(BusinessDesign.muted)
+            }
+        } else {
+            action("Создать приглашение") {
+                issueInvitation(org, role: role, email: invitationEmail.isEmpty ? nil : invitationEmail)
+            }.disabled(!invitationEmail.isEmpty && !AgencyIdentityPolicy.validEmail(invitationEmail))
+        }
+        if !members.isEmpty {
+            Text("Сотрудники и приглашения").font(BusinessDesign.TypeStyle.section)
+            ForEach(members) { member in
+                teamRow(member, in: org)
+                BusinessInlineDivider()
+            }
+        }
+    }
+    private func teamRow(_ member: API.Member, in org: API.Organization) -> some View {
+        let deadline = Date(timeIntervalSince1970: Double(member.expiry))
+        let state = member.member != nil ? "В команде" : deadline <= Date() ? "Истекло" : "До " + deadline.formatted()
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(member.label).font(.headline)
+            Text(member.roleTitle + " · " + state).font(.subheadline).foregroundStyle(BusinessDesign.muted)
+            if member.role != .owner || org.isPendingOwner {
+                Menu("Управлять доступом") {
+                    if member.member != nil && !org.isPendingOwner {
+                        ForEach(API.Role.allCases.filter { $0 != .owner && $0 != member.currentRole }, id: \.self) { option in
+                            Button(option.title) { confirm = .member(org, member, option) }
+                        }
+                    }
+                    Button(member.member == nil ? "Отозвать приглашение" : "Отозвать доступ", role: .destructive) {
+                        confirm = .member(org, member, nil)
+                    }
+                }.frame(minHeight: 44).disabled(mutationBusy)
+            }
         }
     }
     private func finishInvitation() {
@@ -1029,11 +1199,16 @@ struct PersonalOrganizationsView: View {
         issued = nil
         reload(force: false)
     }
-    private func issueInvitation(_ org: API.Organization, role: API.Role) {
-        guard valid, selected?.id == org.id, org.managesTeam, ownerDataReady else { return }
+    private func issueInvitation(_ org: API.Organization, role: API.Role, email: String? = nil) {
+        let target = role == .owner ? invitationEmail : email
+        guard target.map(AgencyIdentityPolicy.validEmail) ?? true else { return }
+        guard valid, selected?.id == org.id, org.managesTeam, ownerDataReady,
+              AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged else { return }
         run {
-            let code = try await client.invite(org, role: role)
+            let code = try await client.invite(org, role: role, email: target)
             try Task.checkCancellation()
+            guard valid, AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged else { return }
+            recipient = ""
             issued = code
         }
     }
@@ -1077,9 +1252,13 @@ struct PersonalOrganizationsView: View {
     private func apply(_ change: Change) {
         switch change {
         case let .member(org, member, next):
+            guard AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged,
+                  org.managesTeam, ownerDataReady, members.contains(member) else { return }
             run { try await client.update(member, in: org, role: next) }
         case let .transfer(org, draft, version):
-            guard !standalone, auth.user?.role.lowercased() == "superadmin", setup.saved == draft else { return }
+            guard !standalone, auth.user?.role.lowercased() == "superadmin", setup.saved == draft,
+                  AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged,
+                  org.role == .owner, ownerDataReady, (remote?.version ?? 0) == version else { return }
             run { try await client.transfer(draft, to: org, version: version) }
         }
     }
@@ -1237,13 +1416,11 @@ struct PersonalOrganizationsView: View {
         try Task.checkCancellation()
         guard readScopeCurrent, (expiry ?? .distantPast) > Date() else { throw API.Fault.login }
         let key = generation
-        let sameCompany = selected?.id == org.id && selected?.role == org.role &&
-            selected?.legal == org.legal && selected?.isPendingOwner == org.isPendingOwner
+        let sameCompany = AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged
         let changedVersion = selected?.version != org.version
         if !sameCompany {
             // A role/tenant change must immediately remove old privileged surfaces.
             clearSelection()
-            issued = nil
             openingOrganization = true
         }
         defer { if generation == key { openingOrganization = false } }
@@ -1280,7 +1457,10 @@ struct PersonalOrganizationsView: View {
                 let nextNotice: String? = (brand.failed || people.failed || plans.failed)
                     ? "Не все данные получены. Потяните вниз, чтобы повторить обновление." : nil
                 if workspaceNotice != nextNotice { workspaceNotice = nextNotice }
-                if selected != org { selected = org }
+                if selected != org {
+                    selected = org
+                    onMembershipSelection?(org)
+                }
             }
         } catch API.Fault.denied {
             if generation == key {
@@ -1298,7 +1478,11 @@ struct PersonalOrganizationsView: View {
     }
 
     private func clearSelection() {
+        if selected != nil { onMembershipSelection?(nil) }
         selected = nil
+        issued = nil
+        notice = nil
+        membershipCadence.reset()
         planningDirty = false
         sidebarOpen = false; sidebarPage = nil; invitationPreview = nil; categoryCounts = [:]
         workspaceSection = 0; morePage = nil; branding = nil; brandEditVersion = nil; brandEdit = API.Workspace(); planCounts = nil; ownerDataReady = false; workspaceNotice = nil
@@ -1395,6 +1579,10 @@ struct PersonalOrganizationsView: View {
                     else { notice = "Войдите снова в личный аккаунт." }
                 case .denied:
                     if readingDirectory { clearSelection(); organizations = []; loaded = false }
+                    else if selected != nil {
+                        // A denied write can be the first sign of a revoked role.
+                        clearSelection(); organizations = []; loaded = false
+                    }
                     notice = "Операция недоступна для вашей роли или приглашение недействительно. Обновите данные."
                 case .limited: notice = "Лимит попыток. Дождитесь окончания ограничения."
                 case .conflict: notice = "Изменились данные, права или адрес уже занят. Проверьте список перед повтором."

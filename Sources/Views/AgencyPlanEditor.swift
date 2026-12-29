@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 struct AgencyPlanEditor: View {
     @ObservedObject var store: AgencyPlanningStore
+    let onOpenWork: @MainActor (String) -> Void
     let onStartDeparture: @MainActor (BusinessTourPlan) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -19,12 +20,15 @@ struct AgencyPlanEditor: View {
     @State private var ticket = UUID()
     @State private var confirmClose = false
     @State private var confirmArchive = false
+    @State private var confirmNewRevision = false
     @State private var confirmReplace = false
     @State private var proposedProduct: BusinessTourPlan?
     @State private var confirmAdopt = false
 
     init(store: AgencyPlanningStore, initial: AgencyPlanningRecord,
+         onOpenWork: @escaping @MainActor (String) -> Void,
          onStartDeparture: @escaping @MainActor (BusinessTourPlan) -> Void) {
+        self.onOpenWork = onOpenWork
         self.store = store; self.onStartDeparture = onStartDeparture
         _original = State(initialValue: initial); _draft = State(initialValue: initial)
         _step = State(initialValue: initial.revision > 0 ? 3 : 0)
@@ -89,7 +93,13 @@ struct AgencyPlanEditor: View {
                     submit(original.withArchive(!original.archived))
                 }
             } message: {
-                Text("Сохранится новая версия записи. Группы, места и платежи не изменяются.")
+                Text(isProduct ? "Сохранится новая версия записи. Группы, места и платежи не изменяются." : "В архиве задачи скрыты от команды. После восстановления выезда нужно заново подтвердить план работ.")
+            }
+            .confirmationDialog("Сохранить новую версию выезда?", isPresented: $confirmNewRevision, titleVisibility: .visible) {
+                Button("Сохранить версию") { submit(draft, confirmed: true) }
+                Button("Отмена", role: .cancel) {}
+            } message: {
+                Text("Даже повторная проверка создаёт новую версию. Если для выезда есть задачи, они снова появятся у команды после подтверждения плана владельцем или администратором.")
             }
             .confirmationDialog("Открыть актуальную версию?", isPresented: $confirmReplace, titleVisibility: .visible) {
                 Button("Заменить мой черновик", role: .destructive) {
@@ -167,6 +177,12 @@ struct AgencyPlanEditor: View {
                         .disabled(!canSave)
                 }
                 if step == 3, draft == original, original.revision > 0 {
+                    if case .departure(let saved) = draft, !saved.archived, store.organization.managesDepartureWork {
+                        Button("Команда и план работ") {
+                            onOpenWork(saved.id.uuidString)
+                            finish()
+                        }.buttonStyle(BusinessActionStyle()).disabled(!store.canWrite || working)
+                    }
                     if case .product(let product) = draft, AgencyPlanningContract.canStartDeparture(product) {
                         Button("Спланировать выезд") {
                             guard store.canWrite, store.hasRoom, store.eligibleProducts.contains(product) else { return }
@@ -202,9 +218,13 @@ struct AgencyPlanEditor: View {
         }.padding(BusinessDesign.Size.controlInset).businessCard()
     }
 
-    private func submit(_ candidate: AgencyPlanningRecord, startDeparture: Bool = false) {
+    private func submit(_ candidate: AgencyPlanningRecord, startDeparture: Bool = false, confirmed: Bool = false) {
         guard active, store.canWrite, !working, pendingAttempt == nil,
               AgencyPlanningContract.validForWrite(candidate) else { return }
+        if !confirmed, case .departure = candidate, original.revision > 0, candidate.archived == original.archived {
+            confirmNewRevision = true
+            return
+        }
         let before = original
         loadingAction = candidate.archived != before.archived ? .archive : (candidate != before || candidate.revision == 0 ? .save : .validate)
         if candidate.archived == before.archived { draft = candidate }

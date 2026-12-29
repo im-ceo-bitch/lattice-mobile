@@ -11,12 +11,15 @@ struct KeplerOrganizations: Sendable {
     let sessionID: UUID
     let workspaceLogin: String
     let identity: @Sendable () async throws -> Identity
+    private let onAccessRejected: @MainActor @Sendable (UUID, Int) -> Void
     private let transport: LeaseTransport
 
     init(origin: URL, uid: String, sessionID: UUID, workspaceLogin: String,
+         onAccessRejected: @escaping @MainActor @Sendable (UUID, Int) -> Void = { _, _ in },
          identity: @escaping @Sendable () async throws -> Identity) {
         self.origin = origin; self.uid = uid; self.sessionID = sessionID
         self.workspaceLogin = workspaceLogin; self.identity = identity
+        self.onAccessRejected = onAccessRejected
         self.transport = LeaseTransport()
     }
 
@@ -31,12 +34,14 @@ struct KeplerOrganizations: Sendable {
 
     enum Fault: Error { case invalid, login, denied, conflict, limited, unavailable }
     enum Role: String, Codable, CaseIterable {
-        case owner, admin, operatorRole = "operator", viewer
+        case owner, admin, operatorRole = "operator", cashier, guide, viewer
         var title: String {
             switch self {
             case .owner: return "Владелец"
             case .admin: return "Администратор"
             case .operatorRole: return "Менеджер"
+            case .cashier: return "Кассир"
+            case .guide: return "Гид"
             case .viewer: return "Наблюдатель"
             }
         }
@@ -64,9 +69,27 @@ struct KeplerOrganizations: Sendable {
         let domainRoot: DomainRoot?
         let workspaceReady: Int?
         var ownerPending: Int? = nil
+        var cashierAssigned: Int? = nil
+        var guideAssigned: Int? = nil
+        var membershipWitness: String? = nil
+        // Specialist invitations use the restricted viewer membership at the
+        // storage boundary. A separate cashier grant may coexist with a job.
+        var isCashier: Bool { cashierAssigned == 1 || role == .cashier }
+        var isGuide: Bool { role == .guide || (role == .viewer && guideAssigned == 1) }
+        var assignedRole: Role {
+            if isGuide { return .guide }
+            if isCashier && role == .viewer { return .cashier }
+            return role
+        }
+        var showsFinance: Bool {
+            legal != "suspended" && (isCashier || [.owner, .admin, .operatorRole].contains(role))
+        }
         var isPendingOwner: Bool { ownerPending == 1 && role == .admin }
         var managesTeam: Bool { role == .owner || isPendingOwner }
-        var roleTitle: String { isPendingOwner ? "Менеджер настройки" : role.title }
+        var roleTitle: String {
+            if isPendingOwner { return "Менеджер настройки" }
+            return assignedRole.title + (isCashier && assignedRole != .cashier ? " · Кассир" : "")
+        }
         var domainAddresses: [String] { DomainRoot.allCases.map { $0.address(label: slug) } }
         var domainAddress: String? { workspaceReady == 1 ? domainAddresses.first : domainRoot?.address(label: slug) }
         var verification: CompanyVerification? { CompanyVerification(rawValue: legal) }
@@ -76,6 +99,24 @@ struct KeplerOrganizations: Sendable {
         let member: String?
         let role: Role
         let expiry, version: Int
+        var assignedRole: Role? = nil
+        var cashierAssigned: Int? = nil
+        var memberEmail: String? = nil
+        var boundEmail: String? = nil
+        var currentRole: Role { assignedRole ?? role }
+        var roleTitle: String {
+            currentRole.title + (cashierAssigned == 1 && currentRole != .cashier ? " · Кассир" : "")
+        }
+        var label: String {
+            if let email = memberEmail, AgencyIdentityPolicy.validEmail(email) { return email }
+            if let email = boundEmail, AgencyIdentityPolicy.validEmail(email) { return email }
+            if recipient.hasPrefix("owner:") { return "Приглашение владельца" }
+            if recipient.hasPrefix("manager:") { return "Менеджер настройки" }
+            if recipient.hasPrefix("code:") {
+                return (member == nil ? "Код " : "Сотрудник ") + String(id.suffix(6))
+            }
+            return recipient
+        }
     }
     struct Draft: Decodable, Equatable {
         struct Contents: Decodable, Equatable {
@@ -220,6 +261,7 @@ struct KeplerOrganizations: Sendable {
         }
 
         if method == "GET", !operations, body == nil, AgencyReadRepository.lifetime(path) != nil {
+            let checkpoint = try await transport.reads.checkpoint(for: path)
             let data = try await transport.reads.read(path, policy: policy) {
                 let bytes = try await self.requestData(method, path, body, operations: operations, account: account)
                 // Cache only a schema- and endpoint-validated response.
@@ -232,6 +274,9 @@ struct KeplerOrganizations: Sendable {
             try Task.checkCancellation()
             let refreshed = try await identity()
             guard refreshed == account else { throw Fault.login }
+            // A permission change or write may have landed while the identity
+            // check was suspended, even for a successful in-memory hit.
+            try await transport.reads.validate(checkpoint, for: path)
             try Task.checkCancellation()
             return try decode(data)
         }
@@ -277,6 +322,14 @@ struct KeplerOrganizations: Sendable {
         guard refreshed == account, response.url == request.url else { throw Fault.login }
         guard data.count <= 2 * 1024 * 1024 else { throw Fault.unavailable }
         let status = response.statusCode
+        // All nested screens share this transport, including PDF and Connect.
+        // Scope rejection to this lease. A role denial never logs out the user.
+        if status == 401 || status == 423 {
+            await onAccessRejected(sessionID, status)
+        } else if status == 403, path.count >= 2, path.first == "organizations" {
+            await transport.reads.invalidateOrganization(path[1])
+            await AgencyMembershipAlert.post(sessionID: sessionID, organizationID: path[1])
+        }
         if operations, [400, 403, 404, 409, 413, 422, 429].contains(status) {
             if let failure = try? JSONDecoder().decode(OpsFailure.self, from: data), !failure.ok,
                failure.error.utf8.count <= 80,
@@ -292,7 +345,7 @@ struct KeplerOrganizations: Sendable {
         }
         switch status {
         case 200: return data
-        case 401: throw Fault.login
+        case 401, 423: throw Fault.login
         case 403: throw Fault.denied
         case 400, 413, 422: throw Fault.invalid
         case 409: throw Fault.conflict
@@ -444,16 +497,24 @@ struct KeplerOrganizations: Sendable {
         guard profile.issues.isEmpty, version >= 0 else { throw Fault.invalid }
         _ = try await write("PUT", owned(org, "draft"), Save(version: version, draft: Transfer(profile)), after: version)
     }
-    func invite(_ org: Organization, role: Role) async throws -> String {
+    func invite(_ org: Organization, role: Role, email: String? = nil) async throws -> String {
         guard (org.isPendingOwner && role == .owner) || (org.role == .owner && role != .owner) else { throw Fault.denied }
+        var payload = ["role": role.rawValue]
+        if let email {
+            let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard AgencyIdentityPolicy.validEmail(address) else { throw Fault.invalid }
+            payload["email"] = address
+        }
         guard let token = try await write("POST", ["organizations", org.id, "invites"],
-              ["role": role.rawValue], role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
+              payload, role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
         return token
     }
     struct InvitationPreview: Decodable {
         let org, name: String
         let role: Role
         let expiry: Int
+        var assignedRole: Role? = nil
+        var currentRole: Role { assignedRole ?? role }
     }
     func previewInvitation(_ token: String) async throws -> InvitationPreview {
         guard AgencyIdentityPolicy.validSecret(token) else { throw Fault.invalid }
@@ -491,6 +552,7 @@ extension KeplerOrganizations {
     private enum SalesRead: String { case overview, groups, clients, offers, bookings }
     private func salesRead<T: Decodable>(_ kind: SalesRead, in org: Organization) async throws -> Sales.Envelope<T> {
         guard Self.agencySalesEnabled, Sales.canRead(role: org.role.rawValue, legal: org.legal),
+              !org.isGuide, !(org.role == .viewer && org.isCashier),
               org.role != .viewer || kind == .overview else { throw Fault.denied }
         do { return try await send("GET", ["organizations", org.id, "ops", kind.rawValue], operations: true) }
         catch let error as Sales.Rejected where error.status == 403 { throw Fault.denied }
@@ -656,15 +718,17 @@ extension KeplerOrganizations {
 }
 
 extension KeplerOrganizations {
-    private struct SaleList: Decodable { let ok: Bool; let items: [ActiveSale]; let more: Bool }
-    private struct SaleStatus: Decodable { let ok: Bool; let sale: ActiveSale }
+    private struct SaleList: Decodable { let ok: Bool; let items: [ActiveSale]; let more: Bool; let revision: Int }
+    struct SaleStatus: Decodable { let ok: Bool; let sale: ActiveSale; let inventory: ActiveSaleInventory? }
+    private struct SaleClock: Decodable { let ok: Bool; let revision: Int }
+    private struct SaleInventory: Decodable { let ok: Bool; let items: [ActiveSaleInventory] }
     private struct SaleDocument: Decodable { let ok: Bool; let jpeg: String }
     private struct SalePDF: Decodable { let ok: Bool; let pdf: String; let version, pages: Int }
     private struct SalePDFVersions: Decodable { let ok: Bool; let items: [ActiveSalePDFVersion] }
     private struct ConnectWrite: Encodable { let inviteID: String }
     private struct SaleCreate: Encodable { let id, groupID: String; let groupRevision, party: Int }
     private struct ContactWrite: Encodable { let expectedRevision: Int; let contact: ActiveSaleContact }
-    private struct TravelerWrite: Encodable { let expectedRevision: Int; let fields: ActiveSalePassport; let jpeg: String?; let pages: [String]?; let consent: Bool }
+    private struct TravelerWrite: Encodable { let expectedRevision: Int; let fields: ActiveSalePassport; let jpeg: String?; let pages: [String]?; let consent, scanConsent: Bool; let retentionDays: Int? }
     private struct RevisionWrite: Encodable { let expectedRevision: Int }
     private struct PayPrepare: Encodable { let depositMinor: Int }
     private struct PayCheckout: Encodable { let installmentID: String }
@@ -672,26 +736,76 @@ extension KeplerOrganizations {
         guard planningAllowed(org) else { throw Fault.denied }
         return ["organizations", org.id, "active-sales"] + tail
     }
-    func activeSales(_ org: Organization) async throws -> ([ActiveSale], Bool) {
+    func activeSales(_ org: Organization) async throws -> ([ActiveSale], Bool, Int) {
         let r: SaleList = try await send("GET", salePath(org), operations: true)
-        guard r.ok else { throw Fault.unavailable }; return (r.items, r.more)
+        guard r.ok, r.revision >= 0, r.items.count <= 200, r.items.allSatisfy(\.validSummary),
+              Set(r.items.map { $0.id.lowercased() }).count == r.items.count else { throw Fault.unavailable }
+        return (r.items, r.more, r.revision)
+    }
+    func saleClock(_ org: Organization) async throws -> Int {
+        let r: SaleClock = try await send("GET", salePath(org, ["clock"]), operations: true)
+        guard r.ok, r.revision >= 0 else { throw Fault.unavailable }
+        return r.revision
+    }
+    func saleClients(_ org: Organization, page: Int, revision: Int?) async throws -> ActiveSaleClientPage {
+        guard (0...100000).contains(page), (page == 0) == (revision == nil) else { throw Fault.invalid }
+        let route = ["clients", String(page)] + (revision.map { [String($0)] } ?? [])
+        let r: ActiveSaleClientPage = try await send("GET", salePath(org, route), operations: true)
+        guard r.valid, r.page == page, revision == nil || revision == r.revision else { throw Fault.conflict }
+        return r
+    }
+    func saleInventory(_ org: Organization) async throws -> [ActiveSaleInventory] {
+        let r: SaleInventory = try await send("GET", salePath(org, ["inventory"]), operations: true)
+        guard r.ok, r.items.allSatisfy(\.valid),
+              Set(r.items.map { $0.groupID.uppercased() }).count == r.items.count else { throw Fault.unavailable }
+        return r.items
+    }
+    private func checkedSale(_ result: ActiveSaleDetail, id: String) throws -> ActiveSaleDetail {
+        guard result.consistent, let expected = UUID(uuidString: id), UUID(uuidString: result.sale.id) == expected else {
+            throw Fault.unavailable
+        }
+        return result
+    }
+    func renewSaleHold(_ org: Organization, id: String, revision: Int) async throws -> ActiveSaleDetail {
+        let result: ActiveSaleDetail = try await send("PUT", salePath(org, [id,"hold"]),
+            JSONEncoder().encode(RevisionWrite(expectedRevision: revision)), operations: true)
+        return try checkedSale(result, id: id)
+    }
+    func eraseSaleScans(_ org: Organization, id: String, revision: Int, slot: Int) async throws -> ActiveSaleDetail {
+        let result: ActiveSaleDetail = try await send("PUT", salePath(org, [id,"travelers",String(slot),"erase-scans"]),
+            JSONEncoder().encode(RevisionWrite(expectedRevision: revision)), operations: true)
+        return try checkedSale(result, id: id)
+    }
+    func saveSalePortal(_ org: Organization, id: String, command: ActiveSalePortal.Command) async throws -> ActiveSaleDetail {
+        let result: ActiveSaleDetail = try await send("PUT", salePath(org, [id,"portal"]),
+            JSONEncoder().encode(command), operations: true)
+        return try checkedSale(result, id: id)
     }
     func createSale(_ org: Organization, id: UUID, group: BusinessDeparturePlan, party: Int) async throws -> ActiveSaleDetail {
         let body = SaleCreate(id: id.uuidString, groupID: group.id.uuidString, groupRevision: group.revision, party: party)
-        return try await send("POST", salePath(org), JSONEncoder().encode(body), operations: true)
+        let result: ActiveSaleDetail = try await send("POST", salePath(org), JSONEncoder().encode(body), operations: true)
+        return try checkedSale(result, id: id.uuidString)
     }
     func activeSale(_ org: Organization, id: String) async throws -> ActiveSaleDetail {
-        try await send("GET", salePath(org, [id]), operations: true)
+        let result: ActiveSaleDetail = try await send("GET", salePath(org, [id]), operations: true)
+        return try checkedSale(result, id: id)
     }
-    func activeSaleStatus(_ org: Organization, id: String) async throws -> ActiveSale {
+    func activeSaleStatus(_ org: Organization, id: String) async throws -> SaleStatus {
         let r: SaleStatus = try await send("GET", salePath(org, [id, "status"]), operations: true)
-        guard r.ok else { throw Fault.unavailable }; return r.sale
+        guard r.ok, r.sale.validSummary, r.inventory?.matches(r.sale) ?? true, let expected = UUID(uuidString: id), UUID(uuidString: r.sale.id) == expected else {
+            throw Fault.unavailable
+        }
+        return r
     }
     func saveSaleContact(_ org: Organization, id: String, revision: Int, contact: ActiveSaleContact) async throws -> ActiveSaleDetail {
-        try await send("PUT", salePath(org, [id, "contact"]), JSONEncoder().encode(ContactWrite(expectedRevision: revision, contact: contact)), operations: true)
+        let result: ActiveSaleDetail = try await send("PUT", salePath(org, [id, "contact"]), JSONEncoder().encode(ContactWrite(expectedRevision: revision, contact: contact)), operations: true)
+        return try checkedSale(result, id: id)
     }
-    func saveSaleTraveler(_ org: Organization, id: String, revision: Int, slot: Int, fields: ActiveSalePassport, pages: [String]?) async throws -> ActiveSaleDetail {
-        try await send("PUT", salePath(org, [id, "travelers", String(slot)]), JSONEncoder().encode(TravelerWrite(expectedRevision: revision, fields: fields, jpeg: nil, pages: pages, consent: true)), operations: true)
+    func saveSaleTraveler(_ org: Organization, id: String, revision: Int, slot: Int, fields: ActiveSalePassport, pages: [String]?, consent: Bool, scanConsent: Bool, retentionDays: Int?) async throws -> ActiveSaleDetail {
+        guard consent, fields.ready, (pages != nil) == scanConsent,
+              scanConsent ? [7,30,90].contains(retentionDays ?? 0) : retentionDays == nil else { throw Fault.invalid }
+        let result: ActiveSaleDetail = try await send("PUT", salePath(org, [id, "travelers", String(slot)]), JSONEncoder().encode(TravelerWrite(expectedRevision: revision, fields: fields, jpeg: nil, pages: pages, consent: consent, scanConsent: scanConsent, retentionDays: retentionDays)), operations: true)
+        return try checkedSale(result, id: id)
     }
     func saleDocument(_ org: Organization, id: String, slot: Int) async throws -> Data {
         let r: SaleDocument = try await send("GET", salePath(org, [id, "travelers", String(slot), "document"]), operations: true)
@@ -699,7 +813,9 @@ extension KeplerOrganizations {
     }
     func salePDFVersions(_ org: Organization, id: String, slot: Int) async throws -> [ActiveSalePDFVersion] {
         let r: SalePDFVersions = try await send("GET", salePath(org, [id, "travelers", String(slot), "pdf-versions"]), operations: true)
-        guard r.ok, r.items.count <= 25 else { throw Fault.unavailable }; return r.items
+        guard r.ok, r.items.count <= 25, Set(r.items.map(\.version)).count == r.items.count,
+              r.items.allSatisfy({ $0.version > 0 && (1...4).contains($0.pages) }) else { throw Fault.unavailable }
+        return r.items
     }
     func salePDF(_ org: Organization, id: String, slot: Int, version: Int? = nil) async throws -> Data {
         let tail = [id, "travelers", String(slot), "pdf"] + (version.map { [String($0)] } ?? [])
@@ -721,8 +837,19 @@ extension KeplerOrganizations {
         let tail = [id,"connect",action] + (channel.map { [$0] } ?? [])
         return try await send("POST", salePath(org, tail), JSONEncoder().encode(ConnectWrite(inviteID: invite)), operations: true)
     }
+    func retrySaleNotice(_ org: Organization, id: String, channel: String,
+                         retry: ActiveSaleConnect.Retry) async throws -> ActiveSaleConnect {
+        guard UUID(uuidString: id) != nil, UUID(uuidString: retry.inviteID) != nil,
+              UUID(uuidString: retry.attempt) != nil,
+              ["sms", "email", "whatsapp", "telegram"].contains(channel) else { throw Fault.invalid }
+        let result: ActiveSaleConnect = try await send("POST", salePath(org, [id, "connect", "retry", channel]),
+                                                        JSONEncoder().encode(retry), operations: true)
+        guard result.ok, result.inviteID == retry.inviteID, result.validChannels else { throw Fault.unavailable }
+        return result
+    }
     func changeSale(_ org: Organization, id: String, revision: Int, reserve: Bool) async throws -> ActiveSaleDetail {
-        try await send("PUT", salePath(org, [id, reserve ? "reserve" : "cancel"]), JSONEncoder().encode(RevisionWrite(expectedRevision: revision)), operations: true)
+        let result: ActiveSaleDetail = try await send("PUT", salePath(org, [id, reserve ? "reserve" : "cancel"]), JSONEncoder().encode(RevisionWrite(expectedRevision: revision)), operations: true)
+        return try checkedSale(result, id: id)
     }
     func salePayment(_ org: Organization, id: String) async throws -> ActiveSalePayment {
         try await send("GET", salePath(org, [id, "payment"]), operations: true)
@@ -735,5 +862,79 @@ extension KeplerOrganizations {
     }
     func checkoutSalePayment(_ org: Organization, id: String, installment: String) async throws -> ActiveSalePayment {
         try await send("POST", salePath(org, [id, "payment", "checkout"]), JSONEncoder().encode(PayCheckout(installmentID: installment)), operations: true)
+    }
+
+    /// Personal session only. Contract documents, rates, assignments and budgets
+    /// are not eligible for the general workspace cache or automatic write retry.
+    func masterRequest<T: Decodable>(_ method: String, org: Organization, path: [String],
+                                     body: Data? = nil) async throws -> T {
+        guard let resource = path.first, ["partners", "departures", "journey", "departure-close", "suppliers", "supply"].contains(resource),
+              !org.id.isEmpty, org.legal != "suspended", ["GET", "POST", "PUT"].contains(method),
+              (method == "GET") == (body == nil), (body?.count ?? 0) <= 2 * 1024 * 1024 else {
+            throw Fault.invalid
+        }
+        return try await send(method, ["organizations", org.id] + path, body, operations: true)
+    }
+
+    /// Payment links travel only over the personal device transport. Never
+    /// cache the response, follow redirects, or automatically retry a write.
+    func collection(_ org: Organization, saleID: String, body: Data?) async throws -> PayCollection {
+        guard org.showsFinance, !org.isPendingOwner, UUID(uuidString: saleID) != nil,
+              (body?.count ?? 0) <= 1024 else { throw Fault.denied }
+        return try await send(body == nil ? "GET" : "POST", ["organizations", org.id, "collections", saleID],
+                              body, operations: true)
+    }
+
+    func fulfillment(_ org: Organization, departure: String, body: Data?) async throws -> GroupFulfillment {
+        guard org.role == .owner, org.managesDepartureWork, org.showsFinance, !org.id.isEmpty,
+              let id = UUID(uuidString: departure), (body?.count ?? 0) <= 1024 else { throw Fault.denied }
+        return try await send(body == nil ? "GET" : "POST",
+                              ["organizations", org.id, "departures", id.uuidString, "fulfillment"],
+                              body, operations: true)
+    }
+
+    func payables(_ org: Organization, body: Data?) async throws -> Payables {
+        guard org.role == .owner, org.showsFinance, !org.isPendingOwner, !org.id.isEmpty,
+              (body?.count ?? 0) <= 16_384 else { throw Fault.denied }
+        return try await send(body == nil ? "GET" : "POST", ["organizations", org.id, "payables"],
+                              body, operations: true)
+    }
+
+    private struct FinanceRevision: Decodable {
+        let ok: Bool
+        let org: String
+        let revision: Int
+    }
+    private struct FinanceReceipt: Decodable {
+        let ok: Bool
+        let org, id: String
+        let seq: Int
+    }
+    func finance(_ org: Organization, saleID: String? = nil, groupID: String? = nil, page: Int = 0) async throws -> AgencyFinance {
+        guard page >= 0, page <= Int(UInt32.max), saleID == nil || groupID == nil else { throw Fault.invalid }
+        let sale = saleID?.lowercased(), group = groupID?.uppercased()
+        var path = ["organizations", org.id, "finance"]
+        if let sale {
+            guard UUID(uuidString: sale) != nil else { throw Fault.invalid }
+            path += ["sale", sale, String(page)]
+        } else if let group {
+            guard UUID(uuidString: group) != nil else { throw Fault.invalid }
+            path += ["group", group, String(page)]
+        } else { path += ["page", String(page)] }
+        let reply: AgencyFinance = try await send("GET", path)
+        guard reply.valid(for: org.id, actor: uid, sale: sale, group: group) else { throw Fault.unavailable }
+        return reply
+    }
+
+    func financeRevision(_ org: Organization) async throws -> Int {
+        let r: FinanceRevision = try await send("GET", ["organizations", org.id, "finance", "revision"])
+        guard r.ok, r.org == org.id, r.revision >= 0 else { throw Fault.unavailable }
+        return r.revision
+    }
+
+    func postFinance(_ org: Organization, _ command: FinanceCommand) async throws {
+        let reply: FinanceReceipt = try await send("POST", ["organizations", org.id, "finance", "entries"],
+                                                   JSONEncoder().encode(command))
+        guard reply.ok, reply.org == org.id, reply.id == command.id, reply.seq > 0 else { throw Fault.unavailable }
     }
 }

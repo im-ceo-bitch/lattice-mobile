@@ -15,6 +15,11 @@ trap 'rm -rf "$tmp"' EXIT
   echo
   sed -n '/^enum BusinessPlanningSource:/,/^private struct BusinessPlanningFile/{ /^private struct BusinessPlanningFile/d; p; }' Sources/Models/BusinessTourPlanning.swift
   sed -n '/^struct BusinessServerDepartureValidation: /,/^}/p' Sources/Networking/APIClient+OperatorValidation.swift
+  sed -n '/^enum BusinessBoundedResponse {/,/^}/p' Sources/Networking/AgencyIdentityTransport.swift
+  cat Sources/Networking/AgencyReadRepository.swift Sources/Models/BusinessActiveSale.swift Sources/Models/ActiveSalePortal.swift Sources/Models/AgencyFinance.swift Sources/Models/JourneyWork.swift
+  echo
+  cat Sources/Models/AgencyLogisticsDraft.swift Sources/Models/AgencyManagementContract.swift
+  echo
   cat Sources/Models/AgencyPlanningContract.swift Sources/Models/AgencySalesContract.swift Sources/Models/AgencyGroupContract.swift Sources/Models/AgencyConnectContract.swift Sources/Models/AgencyLogisticsContract.swift Sources/Networking/KeplerOrganizations.swift
   echo
   sed -n '/^struct DemoClosing {/,/^}/p' Sources/Views/OperatorPresentation.swift
@@ -75,5 +80,6 @@ precondition(OperatorFinanceLine(detail).net == nil)
 print("Operator 04 value checks passed")
 SWIFT
 } > "$tmp/main.swift"
-xcrun swift "$tmp/main.swift"
+xcrun swiftc -swift-version 5 "$tmp/main.swift" -o "$tmp/operator-04"
+"$tmp/operator-04"
 bash Tests/verify_operator_03.sh

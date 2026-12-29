@@ -1,0 +1,2190 @@
+{
+  "base_reference": "lattice-mobile-main 2.zip",
+  "base_commit": "576e3dd635c3c2a7367da23e9dee7dbf35e47c20",
+  "base_archive_sha256": "5a9f9fb0515299e8ae49a64d90c2c9558b81653a340ef99f940f2caa1426a6ba",
+  "format": "iumrah-master-12-v1",
+  "target": "mobile",
+  "release": "Master 01–12",
+  "previous_manifests": [],
+  "files": {
+    "Companion/TripAccess/INTEGRATION_RU.md": {
+      "before": null,
+      "sha256": "b7afe117a972f7aa6c79d23a7c239ed4b0db3eb8b0ef02a51b50c28ae580997a",
+      "accepted_preimages": []
+    },
+    "Companion/TripAccess/Sources/TripAccess/TripAPI.swift": {
+      "before": null,
+      "sha256": "47b3f37f00ef0aa0a1ceafee0a52cffa6b775793cc7bd0a60a700d8ec3b77365",
+      "accepted_preimages": []
+    },
+    "Companion/TripAccess/Sources/TripAccess/TripAccessView.swift": {
+      "before": null,
+      "sha256": "1af5cc7142e5931674580d894de74f866b87102633e1f1dee857336972b4d760",
+      "accepted_preimages": []
+    },
+    "Companion/TripAccess/Sources/TripAccess/TripCopy.swift": {
+      "before": null,
+      "sha256": "1a2059da59dbd1586c03758ca5cb0fefefb2157d5b363b8b0a240f8489b1aadf",
+      "accepted_preimages": []
+    },
+    "Companion/TripAccess/Sources/TripAccess/TripLinks.swift": {
+      "before": null,
+      "sha256": "42b0e289afbeb791bc6592a3d9f8e46a6754c1a329d83b260507da422eea854d",
+      "accepted_preimages": []
+    },
+    "Companion/TripAccess/Tests/TripAccess/TripAccessChecks.swift": {
+      "before": null,
+      "sha256": "a4af14674f8acfcf997f1de1686063db808c17abeecd35bb19757327a73fbce2",
+      "accepted_preimages": []
+    },
+    "Companion/TripAccess/Tests/TripAccess/TripFamilyChecks.swift": {
+      "before": null,
+      "sha256": "4ff2bc5f032deded6fb4b42cdb6de95a031667ce5918f7712a9ae447bc7b30cb",
+      "accepted_preimages": []
+    },
+    "Companion/TripAccess/Tests/TripAccess/TripWorkerChecks.swift": {
+      "before": null,
+      "sha256": "1e4aa4dafa153c78e967ba9c5df1cb372612a5f8e21e7b452546a42a0eabbf88",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_01_RU.md": {
+      "before": null,
+      "sha256": "6cc20867187539f281f430c765111229dc765f64ec73c3a86ef61c65eede21ef",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_02_RU.md": {
+      "before": null,
+      "sha256": "9d1d0a6e5b6a389f0cfff1066908d6e2bc8c1e2aae96b3ffb3136e94570a23e4",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_03_RU.md": {
+      "before": null,
+      "sha256": "f59b1680661a2ee189ae09a3e72365dc1a1b0b2d3e2bbd1c126f30f8d5f46a09",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_04_RU.md": {
+      "before": null,
+      "sha256": "04c6feb5e4f1732cc68a165539ce04250e2ac1cf0583a77c3743c333589940ae",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_05_RU.md": {
+      "before": null,
+      "sha256": "d709a813c12b3d108180c2737b7fe635e233d7b1b0376f66d7d6f1d4385ea11f",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_06_RU.md": {
+      "before": null,
+      "sha256": "986608f97c5f7415149c17dfccaa4ea35aef8a4e2186b44c1a2abb7c204006f8",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_07_RU.md": {
+      "before": null,
+      "sha256": "fd6fb08051508071cde83a667829b416ee53998a8e35d03626c55db793311abd",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_08_RU.md": {
+      "before": null,
+      "sha256": "1e5e6230bc07d4bdbfa65c058b646933030172964995975d35a11cfb74d4e5bd",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_09_RU.md": {
+      "before": null,
+      "sha256": "6140f6c78ebe62ab9c2b34bd9a5bba5eedd9be137be14c009ca473af32eae336",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_10_RU.md": {
+      "before": null,
+      "sha256": "d2f35a52d54ade8d90f9db2dc4459602531c0a4364ce1e81cf3e3ce701d198e0",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_11_RU.md": {
+      "before": null,
+      "sha256": "3af37bf85c102cb2543fc9e673e153cedaf71a5ce5f4560c8cdc6eb92f4c2b97",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/MASTER_12_RU.md": {
+      "before": null,
+      "sha256": "89fb479916c1ad2c42a83cb6afdf3d13a3ea13007752e513244b56e53f165976",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/master-01-manifest.json": {
+      "before": null,
+      "sha256": "712600df68bfd90bec07614fadbe05c87328e8a3a69b9c16b849485c62a54c21",
+      "accepted_preimages": []
+    },
+    "Docs/Stability/master-02-manifest.json": {
+      "before": null,
+      "sha256": "9619b30260ca7e1ea4a9f07775f314f93fbd8af9f6b44bfeebaa537e16e22f57",
+      "accepted_preimages": []
+    },
+    "Sources/App/AgencyIdentityStore.swift": {
+      "before": "f1cecbc662ea83f84d1340e1f5f3dcb9bb26fa376fede15a9f21b25523de394b",
+      "sha256": "97593b2d2d799de2e738ef5d8ef06f654dfad07b09d826dd72c012409ef081f9",
+      "accepted_preimages": [
+        "37d7cb9f7a6f82e89e97f3dd5c45802e24f8f3cb5669c955a03b82f14549e1bf",
+        "933fb470e3037599d10d00a5aec4d126cb62e70867a8b083c519e5377fb2867b"
+      ]
+    },
+    "Sources/App/AgencyPlanningStore.swift": {
+      "before": "58647cbf79f0a2a040cc1397b690395aacdb2578d6c3911d11a75b3f72cd829b",
+      "sha256": "96081705eddf725031c178e1267e6a01383eb7691ec163683e09db6413a2f387",
+      "accepted_preimages": []
+    },
+    "Sources/App/AgencyWorkSession.swift": {
+      "before": null,
+      "sha256": "8554f34d446d85aacf529da6f3d8a8fb9e969c3bfcdf63c7c3feb2a8d448ac2c",
+      "accepted_preimages": []
+    },
+    "Sources/App/BusinessScenePrivacyShield.swift": {
+      "before": "f5a38b8926c912381613270c1b78f74230ca2405c1f3be0ecf42d306629df13c",
+      "sha256": "db55bfe7676d35fd82170e6dc72dd1eb3a94e05108c0cda59b44ae33dea4a143",
+      "accepted_preimages": []
+    },
+    "Sources/Core/AgencyPersonalSessionVault.swift": {
+      "before": "0432651cb9b70b915de3d2c08c7aa3a9fef00ae7e4d54a1ebe7ca4857d197548",
+      "sha256": "7e41275e0cdc10fd7c916febc979ecb0fb7d522014604ae4670792e35b0be742",
+      "accepted_preimages": [
+        "84157d471e7645eac06db67eb473405808429a2c00450825581fa9bb37a3edc6"
+      ]
+    },
+    "Sources/Core/AgencyWorkspaceReads.swift": {
+      "before": null,
+      "sha256": "1d660bc2b4dc97f51d4d58eb92227417564632338d2d7011ee951875bd7875a9",
+      "accepted_preimages": [
+        "0f88331489d9c45b0ea313aad7600dbd7bc68dba7eec4fc956037b1fb9e73615",
+        "11fc993aaf651bcc5bfcfc471acfa47eeb17890b546872befd10e99a998ca94d",
+        "b3b7ce285cc618dddce2b734a2dc44a76c92f544056e751c79471552f5822301"
+      ]
+    },
+    "Sources/Models/ActiveSalePortal.swift": {
+      "before": null,
+      "sha256": "2fb94440f84d0a14a120248c40ff4d494ee2287588c118a1412189f9f11d5d87",
+      "accepted_preimages": []
+    },
+    "Sources/Models/AgencyDepartureWork.swift": {
+      "before": null,
+      "sha256": "2011fbe6d8390dbb724f75b1aa94b13dea43d369fbeb5b8d6cfe3d006dcaeebb",
+      "accepted_preimages": [
+        "3d9a9c67de4b6a18bdb0a7b20e960bb812990991f77c2097b56690c734c52b96",
+        "7f831de2e7226696eb220bc898da5c80f64432d8da2438a872cb92b6b0de2217",
+        "ed1f6dbe06c49394d027a94ef95018223db5cff031a6a79507f9b5d574bf739c"
+      ]
+    },
+    "Sources/Models/AgencyFinance.swift": {
+      "before": null,
+      "sha256": "f6a600753b260b4346ac67fb46f74585d41878c6aaafea335302e5d5c7ac7666",
+      "accepted_preimages": [
+        "30de6c9c75f5b43abc916b48c368a5ebff5977af2902715aa82cd0386f3386ff",
+        "504734af79da940a3aa1275e1ec993a8f30a41e67437cff13299d49678a72ced",
+        "833e96a205d7e836f4f04d7fed0cf06beaf44adf32192dfe67129aeac93249e3",
+        "a3458784c6e1638c2bcae109c4c1242397cdd8d8470d83757eb366425d56b238"
+      ]
+    },
+    "Sources/Models/AgencyPartners.swift": {
+      "before": null,
+      "sha256": "4c0386dfd96e4b3444e9d44c4a684e6e8be9f8667ffc5853c48c73a28f3d38be",
+      "accepted_preimages": [
+        "6a6e7dd6cd6c002611910c5314acd676692547a3be5654a0abeb85ca8afcacb2"
+      ]
+    },
+    "Sources/Models/BusinessActiveSale.swift": {
+      "before": "d40ebd981ad463c481d0a2c58560fa8eba1ea03c9d4528fff881318e7f4df6f4",
+      "sha256": "b0cc279d5bcef293afc22910eea7c8a657a73efe9dc8361670d5fac60195a128",
+      "accepted_preimages": [
+        "27ec47050d36a24a473f81b3a1f678b18fcb7cf896697a386defc5458aaed5fa",
+        "a34549f6aeafeab38afc26da79e069d90ba196b9c1d56e56fa797be35c1cd0e6",
+        "d80526459ab353396e430f219d0cfffbbe6c3fb0c369fd03ffb88fa3c26a5027"
+      ]
+    },
+    "Sources/Models/DepartureClose.swift": {
+      "before": null,
+      "sha256": "38cbaa1c30a33d847b9269bb97bd9143f71132446b74c94a2ef38e6ddb9d0357",
+      "accepted_preimages": [
+        "ab16b4eaa4e3df69ee60c5e0d890031c49418fc41ca68d54c8836a2fed7886a2",
+        "c6cd2f8dc9d015002b25c59a56642e361c3508c47c79b1ba5072394c07397d7f"
+      ]
+    },
+    "Sources/Models/GroupFulfillment.swift": {
+      "before": null,
+      "sha256": "1dedfdd2930edff03539e26ec147acedbfe02f0f613c9574e4c24c6b620af5b7",
+      "accepted_preimages": []
+    },
+    "Sources/Models/JourneyWork.swift": {
+      "before": null,
+      "sha256": "2b1fd7ae4d25d6b5c24861d8f428f8d64d77c87e9c29d470945da5476eb26b42",
+      "accepted_preimages": [
+        "4cbb6be45e30a3f3d90eb852525232fc10d5db768186058cf36c5d337537a422",
+        "9acd80cbe106507d1d7f94b8193be58ceaeef55ec806e12ef3e14d7a79712c2a"
+      ]
+    },
+    "Sources/Models/PayCollection.swift": {
+      "before": null,
+      "sha256": "4e7184eadf049c830bdcbfc1d725c52ee928f2642d40468a09620ef296a118a0",
+      "accepted_preimages": []
+    },
+    "Sources/Models/Payables.swift": {
+      "before": null,
+      "sha256": "988c4cc23f049afa4b0d14876f98ed49091fd5b7bbf4126a4c33108a5af30ebe",
+      "accepted_preimages": []
+    },
+    "Sources/Models/SupplierDesk.swift": {
+      "before": null,
+      "sha256": "0de69b5e872079b4ecba33301b9634a2d786b786599cdcb66a90240d04ab6c33",
+      "accepted_preimages": []
+    },
+    "Sources/Models/SupplierProof.swift": {
+      "before": null,
+      "sha256": "d079fd0d73fcfd8fe15fdc544fc64704fe8f2f20a05d67ea2d6d7dba8d453cb8",
+      "accepted_preimages": []
+    },
+    "Sources/Models/SupplyDesk.swift": {
+      "before": null,
+      "sha256": "316879ab692dddee6458656fcfc557564fc2b8b167eda93a6da28c0c8f103484",
+      "accepted_preimages": [
+        "76d4834291af0d7b6d9c826c4f4b09de05b90fb3ce5ef3c51ea8c9fa81c8f78b"
+      ]
+    },
+    "Sources/Models/SupplyVendor.swift": {
+      "before": null,
+      "sha256": "a0915e5f103011e77dc12ec27ca2cef500ea1ef894bb140d015ebdc4fd73b9cf",
+      "accepted_preimages": []
+    },
+    "Sources/Networking/AgencyIdentityTransport.swift": {
+      "before": "27f68ace6b205e854240075fe11cae5c37fe90ad16feb73ac7aa913b0e4d9c3c",
+      "sha256": "91ab3b5d419b7a395db4c30f941636a2362fd9f153cd70c10b50d42b40090e82",
+      "accepted_preimages": []
+    },
+    "Sources/Networking/AgencyReadRepository.swift": {
+      "before": "a8243263b410609f9b7d6fedf9ba143e1ccfebd23f63421f5e84abc22f549c05",
+      "sha256": "0751c21c5b86a55998e4568fa23a02187f3e0af89a4978f19899125c29b92465",
+      "accepted_preimages": [
+        "36ec4f160db1755182e9e9f83da421bae68249705c8f02edeb31b7938b540c73",
+        "e11f3937659fe5fc2eab3678cb2bec68ade510a1e560421f7016532036c5d5c5"
+      ]
+    },
+    "Sources/Networking/KeplerOrganizations.swift": {
+      "before": "72f4329e83095b9d5ed7977fdc66143c64137273489798500e4cc97fc10340de",
+      "sha256": "48db94d0216c16789df3b8eb6206630a0eff85103403a65f88e9a3836642fc86",
+      "accepted_preimages": [
+        "0caadcd788cb2ee6e0574bfcd3549a26d2ddc3c6b7552349941e6c202a7a8446",
+        "1cff91cd24df828b8fd24d5117c61b59fb4fc271b1198ecb9eb1bc8071e1104e",
+        "2aaae798fe2d5014464be4cb19107963d51a1d46ef3e2ac6aaa96c6760acbcbe",
+        "515ea837f23a7dcfbb1431ae1b8a4a0f018c1c248870a91941d7b89c0341b5f4",
+        "597c33a18ecb2ffec7bad6921140eaa92855e7f60a5f4ad7086a2d7482284c0e",
+        "5a79afe7c381d4ee786495cf654fc4327eec79931b9c3656f6be392419930c8d",
+        "646150aea0170ba33589450235ad452e098e7bbb92e54a2826f781f87c4504cd",
+        "a3418cc3041defb1fa28c6aea2ac5657d578466dbf6274c7dcdb1da93ea62009",
+        "c85266da13845e7cd405243ddb412642dde5031842e4c4d6fb0896b13750f893",
+        "e1d5ff64caa668d5aa4bd0e9f195610fc263ad2cb4c62037db94e6b85b5fec4b"
+      ]
+    },
+    "Sources/Views/ActiveSaleClientsView.swift": {
+      "before": null,
+      "sha256": "6f82d86754921fd0ad3beaa6e79c1383df991701ea5367846925698c956cd778",
+      "accepted_preimages": []
+    },
+    "Sources/Views/ActiveSaleConnectView.swift": {
+      "before": "6b4541b338805fb2db4eb69c14af9c293cb7ea86e8f20cf74749437de497cc6b",
+      "sha256": "12091c98102344542c3c7f4777d0c937118a4f31639eb034bb674df149b16b6d",
+      "accepted_preimages": [
+        "3401cc56c2a0f7ddf70d34c94516596a6df3aafbc2fa6955a85d7e742ee8bcfd",
+        "518c7932ce21fe4566711d63391856b734a0659e5ac5aa5a24dedd6937415f7e",
+        "9d456c9aee7f1293dc7790240f3e7223dc4dd80e4fcd0059a2bf4d1930862e31",
+        "c71af9a9171201b02c610246f737f126a888ec92f1e5dfba9d28417b30913ffa"
+      ]
+    },
+    "Sources/Views/ActiveSaleCreateView.swift": {
+      "before": null,
+      "sha256": "736a163173d46e2436597a901447e1bbbe40a7e1b3458385332f7b2ad2d482b3",
+      "accepted_preimages": []
+    },
+    "Sources/Views/ActiveSaleDocumentScanner.swift": {
+      "before": "87268f29be4d89cc10bfe2cd3e71a50654af4c45b5f368b8d4d8f55800484a66",
+      "sha256": "3b661ed6080728cfe0e82df834136df6d00d40c4e2f7c77fdc6170f1c27d5098",
+      "accepted_preimages": []
+    },
+    "Sources/Views/ActiveSalePDFViewer.swift": {
+      "before": "b2ec6da0b2308a629df72721d88ee1595c9b54756a095c1fd674968dd5a7919b",
+      "sha256": "f0e294caaa2cc7ffa1c42a0b4720438af548cb98fecb97976e67da7cfb84a2eb",
+      "accepted_preimages": [
+        "6ccc45b0f79aca545e577339e6fa76e5d7757ab4ddb8f342e99e0c3958d17ba1"
+      ]
+    },
+    "Sources/Views/ActiveSalePersonCard.swift": {
+      "before": null,
+      "sha256": "2d2838206f040a35d3b41e6dd19e21ce9c0873c994d6eef46f1ede872680cda6",
+      "accepted_preimages": []
+    },
+    "Sources/Views/ActiveSalePortalView.swift": {
+      "before": null,
+      "sha256": "66a28eb4a080f29bffe07295cc04b9bbc07ab18a54a5c9c7e8673bfeb398210b",
+      "accepted_preimages": []
+    },
+    "Sources/Views/AgencyDepartureCalendar.swift": {
+      "before": null,
+      "sha256": "678d576f34689f10d9996a6ef250ee96e1e8a73387f576238f0671bbdaa323a6",
+      "accepted_preimages": [
+        "079b3ca64d9c6e59f0468cf73d87b6a8d46a2a387f531b655794be3155766f79",
+        "0ff8f3b29d0500db6f792eb32c1ce0c9ea0223237b90fb32c910b3c3b3cc047f",
+        "7ae05eb3a4ff8d0220c1b14929982b10dc4e3c7c4cf2ba19d4c0df0f2dac8362",
+        "82ad2c1589bb872e133e5285362d3ce32f130fff659733d77942a35bb3a18e9d",
+        "a0536b16385f66a6d2cd2d122f3ca96af9012dc0b4ba89109a9f4a54500f6a1e",
+        "a2f42810f6421866082959bf6e142eabdfbacf49c13e275cacede24046c25bef"
+      ]
+    },
+    "Sources/Views/AgencyEntryView.swift": {
+      "before": "9bdce1939e54f4e3f65b5689fa26c1777f8198befedaeebbbf821a2e29db16d4",
+      "sha256": "38662f424ee76e957cb764a1ea8bf0889f83712024cbc4a808cf526b5682b468",
+      "accepted_preimages": [
+        "8a7ad1a4066c0ebb5dbb604a440e6df719326051082dd893b7a119a1a9e90ac9"
+      ]
+    },
+    "Sources/Views/AgencyFinanceOperation.swift": {
+      "before": null,
+      "sha256": "4949011ec0a63a3635e12c1e67da017e0a968fcad4d75633c840da95a3fdae4e",
+      "accepted_preimages": [
+        "6d12e34c333de4193a3b303a1e1bb436f0a82bf67295ff21c59b89282df5a674",
+        "b0020d351483b808d906fcd2939658a4c6a41b4552da7f622c878c2da7b76850"
+      ]
+    },
+    "Sources/Views/AgencyFinanceView.swift": {
+      "before": null,
+      "sha256": "62170dff508590503126e64e6261162ad0f4536d4575b40226e968fb78ee02ca",
+      "accepted_preimages": [
+        "2917c7ca3d1300092916cbd847a4030a73ff22ab8783d6b6caebf189e2bc224d",
+        "59e850aad56f2579916766ce03977dc8196dbd260971b3eaa70d3394e398eb6e",
+        "61643e74f284c074ce3bf251f6040bd26d74f5331b34fae599f3ee81c339ef22",
+        "8ce369e4bf46ed7c48d3f3fff4faf5fc6eded4ce1429ddca48300dfb830b137b"
+      ]
+    },
+    "Sources/Views/AgencyPartnersView.swift": {
+      "before": null,
+      "sha256": "c1acb3e6f475352dd58c308b77c0f5b96fd18a375fe815f0c947df9cfa62f304",
+      "accepted_preimages": [
+        "42e45ba53288cff1707132e2a732b7ba01c8a2dbeef049ec05f3a978ff1d297c",
+        "b0dcf5b08be15a1b6a2dfa2dd4d27e3cb1b7bb8e16e6fa1450a5b462ffd2afcc"
+      ]
+    },
+    "Sources/Views/AgencyPlanEditor.swift": {
+      "before": "e06d02091f0b3a7948dbe90e4cef7f5d4c679b5481fabbb8c9d18e8df2b90887",
+      "sha256": "ba15d0c74b67b79fc82d41c46638a438274b043a6b0c8dc9f08a376ecdaa3ecb",
+      "accepted_preimages": []
+    },
+    "Sources/Views/AgencyPlanningView.swift": {
+      "before": "cc9b08848b58fd86d066a5189ac46779a2bc8d3018f3c5a7b05a26d43f41cb35",
+      "sha256": "f14eb0af5868012a88d7c1e96953b168f1cbeba1454cce75145ecbefce68131a",
+      "accepted_preimages": []
+    },
+    "Sources/Views/AgencyWorkPlanEditor.swift": {
+      "before": null,
+      "sha256": "fdfbc22be3e5860f2ed6a9a9becdc8a46d273209a237ba2580190436eb3aac63",
+      "accepted_preimages": [
+        "afd43201f04b514a731f1d3c0f889ae2daf4780aa6a527f96a194bcab85031bc",
+        "b35e7ccd7b8fbbe6bc7ca8207b0c5c2edc5db7c655dfdd0237dc97fae075b6ec",
+        "fa23eef0441b8cebeb58a0a5fd7c2e2a5803a0f88978069872e663c1240e14cb"
+      ]
+    },
+    "Sources/Views/AgencyWorkTaskEditor.swift": {
+      "before": null,
+      "sha256": "29020abc6308b935b0de08b9c765743ff28e58eddd361fa1c888df26f5cc2bbc",
+      "accepted_preimages": [
+        "8b8423bc9a4b4b19a96535bcfbaf2bc64d27dd54efa2895bd4dbaeab5e56a362"
+      ]
+    },
+    "Sources/Views/BusinessActiveSalesView.swift": {
+      "before": "6aac5960bb93d8156d26ec1010933e8d54f774f5d591cc41f718336ad9738349",
+      "sha256": "912622992de2494482dca01ab58ab9f42a94af9fc69a66ca409f8eb922b5caab",
+      "accepted_preimages": [
+        "21c41089959d28852a3b75e25fafcd613a8910a7599e3be1e01839863de1b4be",
+        "5e9ebddd27616054b8a1c4c13e4f8b170702a83147bcbf84fabdbdaf3e98cf76",
+        "b05d8e2b864cd9abf6dd01a59bcc10700f4b663f979ace857db0489560ff2b9f",
+        "fdc9260556b3304784961cd252b28378d767f9a43396521a89ccfeab6360a5c0"
+      ]
+    },
+    "Sources/Views/BusinessSessionsView.swift": {
+      "before": "dbf4ce8946769e1143ea05a7cae308a08202046de7a07a56d1f7c50f8fb7f899",
+      "sha256": "54c0b1018583dd50cec5a7bf78a06f74885be8b7db83d90c47f2f1d1c64f4e38",
+      "accepted_preimages": []
+    },
+    "Sources/Views/DepartureCloseEditor.swift": {
+      "before": null,
+      "sha256": "2d0c633ca8df817f0defa408c1162e279bb7e16e1c90c07ee410d96ca356c6a4",
+      "accepted_preimages": [
+        "1c23caa978a2bf20415b202bcb8cc7456e8aff263bf1a737f02e1f9003786eb2"
+      ]
+    },
+    "Sources/Views/DepartureCloseReport.swift": {
+      "before": null,
+      "sha256": "dcae9b024772b0b3bf8e5a36bbf7f9b2918d7d3ccfb9fef6bb13e64520814d6c",
+      "accepted_preimages": [
+        "155ece7ac2ae4c0344bff34ce87297ab94c8b7c91aa18060f2616f463670390f"
+      ]
+    },
+    "Sources/Views/DepartureCloseSession.swift": {
+      "before": null,
+      "sha256": "d3a0c5fe72fc3af2a75f201bed186ff0b92e5b72c174351fe581358e5116492a",
+      "accepted_preimages": []
+    },
+    "Sources/Views/DepartureCloseView.swift": {
+      "before": null,
+      "sha256": "68bdc0f257bdce24554161684a936e36d9eb28fd1ef17734a9a6bb9f213b8889",
+      "accepted_preimages": [
+        "1d7d8af6211a9bec9b01177a48c84f656e96b2b5752e5ae7e329b1c6d64254ab",
+        "7746495729da00d7837175a3117c08ab3e5905068e4dde0f537485735b92fdd6",
+        "db654db74150ec602bfde89b0fa40c2de5a5308008063012104e0861cafeac4c",
+        "f4d61832e93f2aa55a84ad50c083d58870e79ba7caa47bd97435f8962e2b72b6"
+      ]
+    },
+    "Sources/Views/FulfillmentReview.swift": {
+      "before": null,
+      "sha256": "7a9286f8219c8da31e33522cd66361fc3cb0f1183c05650eaee6799a1f81332c",
+      "accepted_preimages": []
+    },
+    "Sources/Views/FulfillmentServiceCard.swift": {
+      "before": null,
+      "sha256": "494b30124a7872d643095eb330a4ae9d502478a1cb0c97be0dc1665e69d278b8",
+      "accepted_preimages": []
+    },
+    "Sources/Views/GroupFulfillmentSession.swift": {
+      "before": null,
+      "sha256": "bb904468d976cc99e3ca2f6c0309083932485b89084f05f70ef4a5a8f14def62",
+      "accepted_preimages": []
+    },
+    "Sources/Views/GroupFulfillmentView.swift": {
+      "before": null,
+      "sha256": "a82964f0c531906b36cb01d3da997996bff87437a6f317dd57d5e47e6ee6bfab",
+      "accepted_preimages": []
+    },
+    "Sources/Views/JourneyDocumentView.swift": {
+      "before": null,
+      "sha256": "1367476a7f7855cb2012895936f7f5eff372d9f7512570e5f6abd5ba5589e1f4",
+      "accepted_preimages": [
+        "32c40b6b16d34f86fbddcbb571cf4f43395d7ce38a6c359f4e98f24b00d4ce46",
+        "5b174acc3d7c75da16749baae7f6cea851501cdfba25c4c51ba5e62804edac31"
+      ]
+    },
+    "Sources/Views/JourneyPeople.swift": {
+      "before": null,
+      "sha256": "ea8cd64f38e8fac9aaea4c4bb094f19008f205268af35e49a5209d549d97b4aa",
+      "accepted_preimages": [
+        "2456d5cc16495b74439ad61596e279babe532d94f4f57d93b09fc4b2af9f3977",
+        "edf061f5065292c52f8a4867f562cc9f5c37315782e06896dfae143658ebe29e"
+      ]
+    },
+    "Sources/Views/JourneySession.swift": {
+      "before": null,
+      "sha256": "a933bcced85c3f697b423712b8546647d151257d4da1fe92cbed3c59db20d67a",
+      "accepted_preimages": [
+        "601389cd0c17c1772793e3dc417984843e8a5fc1d867c9add9d0fbc32674c352"
+      ]
+    },
+    "Sources/Views/JourneyWorkView.swift": {
+      "before": null,
+      "sha256": "82e0a94a57d36fe61b52572d558ba8ed8bb03b3becc47b131efb9545dce86a58",
+      "accepted_preimages": [
+        "2879626903a6b5e4956600b8c8b04387d1a54deefe87c56dc3fbeb6ac10eca06",
+        "92092fbe3fe1659e3a10dedaf76db8e8c00b3467f4f3a2481a57b68880105f9e"
+      ]
+    },
+    "Sources/Views/PayCollectionSession.swift": {
+      "before": null,
+      "sha256": "6bbde43a1aef0387c33028f32e0e1104ef1a83b903b99cc6c827509e0f8361a1",
+      "accepted_preimages": []
+    },
+    "Sources/Views/PayCollectionView.swift": {
+      "before": null,
+      "sha256": "e3122634ace5254de83edac2f2de40eb62c3aaabe6aa916ff73a542fd1d8cf1c",
+      "accepted_preimages": []
+    },
+    "Sources/Views/PayablesEditor.swift": {
+      "before": null,
+      "sha256": "df8d94a4b9ea1772e9c9a962c5f3486b366fe94770fc3d9eedf6eaefdefadfcc",
+      "accepted_preimages": []
+    },
+    "Sources/Views/PayablesSession.swift": {
+      "before": null,
+      "sha256": "1ac29815e5c5fc62d2e041123ae0f6e6ebf4914afc877ce9ae0ae0d14622f5e7",
+      "accepted_preimages": []
+    },
+    "Sources/Views/PayablesView.swift": {
+      "before": null,
+      "sha256": "6598dbeb749c2198f99fd8bd57d5aeb4023a232aecd2fe6db1c602ce3e6068fd",
+      "accepted_preimages": []
+    },
+    "Sources/Views/PersonalOrganizationsView.swift": {
+      "before": "45cd30a7e87cb4fdf96e693145f76e41b27550769a6496a3c017b1ac4a378997",
+      "sha256": "4ce75685348140acd8008b6fba38643c655a489a79e976eb8e026d833244ce29",
+      "accepted_preimages": [
+        "1cb58f76098b828b51cd70d5d5297567b5065a4d6a75bd3a5a9354a01003bf55",
+        "b1e8a7a95f03b2220ab8df5fb6126c1522ea57686984d07308597a0075b0bda7",
+        "d10396be62efb09a41ee9fe3991e63c09ae3f499a31c1d20480931297207e94e"
+      ]
+    },
+    "Sources/Views/SupplierEditor.swift": {
+      "before": null,
+      "sha256": "30b34241395b202b8e3d667219e01efc42cee02e55d075ed523b9dae7f6a3705",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplierReview.swift": {
+      "before": null,
+      "sha256": "907e418c1647ad0ddf2f353fde9d090c5e5cbd919aae7560da64f8444f5349ff",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplierSession.swift": {
+      "before": null,
+      "sha256": "e0da35e28d09f6a6569a959f4781517243ca40907fe5661605b82d1560fd4d82",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplierSigningKey.swift": {
+      "before": null,
+      "sha256": "9e9e9ae68127f760d8594f0d5bfa4ded90ef61c30f4c2f0941d13aef6bab4a48",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplierWorkspace.swift": {
+      "before": null,
+      "sha256": "e60595e03137b33488b554b2d2fde4c29dd75ffb908df210a4cc71a89a23723b",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyAssessment.swift": {
+      "before": null,
+      "sha256": "279014d73317ca4253abbcf807fa242b3305a5e5fc83ac9f87cec5d0488b79c7",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyBuyerWorkspace.swift": {
+      "before": null,
+      "sha256": "ca292286a2426b167cf94e6f4b0d30e7cbc6cbbbbcb7acde5943f49455dc827f",
+      "accepted_preimages": [
+        "6414e1adeaa6c8c17cf55e240ec2c570c8a713a4ffb2306ffbeff6447ce8339b",
+        "67897f2f1f57453c7f46595483cf9006f01a95055cbab782863c6dc0840bb3d5"
+      ]
+    },
+    "Sources/Views/SupplyChoice.swift": {
+      "before": null,
+      "sha256": "45642dabe0adea89e4819ff49f409f82e85c3c808aaf17d02ab1ed750d62405b",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyPurchase.swift": {
+      "before": null,
+      "sha256": "5314022350d03a654ace3071dbf92463e6a02969017833684636f2bbef809943",
+      "accepted_preimages": [
+        "39593daafc945bd84f83427598a728fa534e69c2dbddff0e49dc4438ed0a5e41"
+      ]
+    },
+    "Sources/Views/SupplySession.swift": {
+      "before": null,
+      "sha256": "aa2d5053b8b4d65db8a4f7d2848a52ea36474794aee4848a4b627660dd4d8f82",
+      "accepted_preimages": [
+        "cdb29257c03e8086d01bb17e059c605d8dbf8981d4fadad52aeb48e466e4bbea"
+      ]
+    },
+    "Sources/Views/SupplyVendorCalendar.swift": {
+      "before": null,
+      "sha256": "27f79df86e4e34eef8e7b81754d0719bfc831c29c33e1ed1414f60a5a3584765",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyVendorContracts.swift": {
+      "before": null,
+      "sha256": "c91883b4f1c43554c82c62c6f34e4e0d917df548c16246a80db1a4f12ed2cafd",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyVendorEditor.swift": {
+      "before": null,
+      "sha256": "8ef513a51ace25e32035c97743561a4ac9fafc25961b689544e5aa280b434fac",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyVendorFields.swift": {
+      "before": null,
+      "sha256": "d14df1a15ffec19886fbb17c00b02a411546e9bb200f23257a7c9cc10ad07562",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyVendorInventory.swift": {
+      "before": null,
+      "sha256": "f64d66e4f4874165fcb5a8e6df70aabe99990f513355cd44240814e00448831d",
+      "accepted_preimages": []
+    },
+    "Sources/Views/SupplyVendorOrder.swift": {
+      "before": null,
+      "sha256": "0461c7b97068d04cd949ff0e0749215b30ceeab53da5114a1a1eadae794de67d",
+      "accepted_preimages": [
+        "8119c98a90c2f8f0c514a42ecefa85687512a00570a539aff3dc397809a3dcb5",
+        "869732a256dd281182d9bac2bbe74ac4eb17d471258ea7f0f24d157ea4ef9dbc"
+      ]
+    },
+    "Sources/Views/SupplyVendorWorkspace.swift": {
+      "before": null,
+      "sha256": "2c31cf4a9ab9b9562525734f6f634b4dd87de15daa05d56b9cbc169a35ddb5b6",
+      "accepted_preimages": [
+        "7571b1e0748cf75b4b78151734b893ed096c45760fbc35526eeff390387ca164"
+      ]
+    },
+    "Tests/Architecture/test_business_request_architecture_03.py": {
+      "before": "60471b312b421f27447ee294ed13e83b193366f956f22f62242c550c19c104e2",
+      "sha256": "c34a45b0f8c24314a18fe0a04650a2a849ddfa4e5debcb7b01f992732bc154d5",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_master01_access.py": {
+      "before": null,
+      "sha256": "26fce0d1aeac1a99642da61fc95d426e7ec645b60e673edc7b8f32c3742cea2c",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_master01_workspace.py": {
+      "before": null,
+      "sha256": "2b529f9e32442c211a3966fb196653ef40904855a4a0b4e22984d082a8ad573a",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_master02_workspace.py": {
+      "before": null,
+      "sha256": "3aede3c2233c70f6926c5f35cf028fad4d38a241441cd3b4b3c1b9bde61b01d3",
+      "accepted_preimages": [
+        "b18c668e9175bffcd2e1e7738b5172cf95a890318be13a93cc5a5e2d6df99952",
+        "c3ac9f01392c72163a0c75875b7bc5fd9db39407e3d9571580b6f5b80109405e",
+        "e5ece43db739c7ec87f78ae39e5b6a07e514822b42f1b1c551a372fffdf45aa1",
+        "ee16f5f072abbd2309cf3efdad356959b58611e45516f14fd1652c48dd83fd0f"
+      ]
+    },
+    "Tests/Architecture/test_master08_collection.py": {
+      "before": null,
+      "sha256": "f832765333f3d98d0e1db44fbc75277f88a339c090bc054735a3aa052556ade8",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_master09_payables.py": {
+      "before": null,
+      "sha256": "a25f4fbc685d0cd26dcf04fd41308e2ed06f0b11201eb8f2d720b85c938d0248",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_master10_fulfillment.py": {
+      "before": null,
+      "sha256": "1c43cc546a51a59f7365a3fecd29ecc744c243153748e43160a552943c935269",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_master11_workspace.py": {
+      "before": null,
+      "sha256": "66012f3374feb26b92bb4c6274436b74ceeb90a860e394aa83a0caef021ab7bb",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/AgencyFinanceTests.swift": {
+      "before": null,
+      "sha256": "5eb6c138631db8603ca712df4155497eb6c98d7c3691c75a857edf70cbdf8e61",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/AgencyReadRepositoryTests.swift": {
+      "before": "8326a3301689a71a2b67b51ae7e5c3af1ea0f4787263eab0b1ac8cb7797c5f18",
+      "sha256": "dc3f84827cc3debe883d44f4579b85d26de1e53ef32576d06596215ad20794bb",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master01ReadTests.swift": {
+      "before": null,
+      "sha256": "3924efa07f52296cb15c1c244563f862a28affaf7810f09cf90cf17ab5e7cc4e",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master01SessionsTests.swift": {
+      "before": null,
+      "sha256": "ae6d6ba462b472f919f285eb6cea2a573412183f464a77f12a216cf4f15f3d65",
+      "accepted_preimages": [
+        "7c74966b2d79c26c9a3e14d1faa04b7bc998937aec11854898519f97ad9a8666"
+      ]
+    },
+    "Tests/StabilityHosted/Master01WorkspaceTests.swift": {
+      "before": null,
+      "sha256": "16192dbe06f4bcbec42168a9813ad913defad30117998dc4cfb407c44056bf49",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master02DepartureTests.swift": {
+      "before": null,
+      "sha256": "ecee4bd26131c936730003399999da14651ac9bb9fe59365dd81e2814017ff9e",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master02PartnerTests.swift": {
+      "before": null,
+      "sha256": "a83f4eaf0314f29354e829481e1cad9f06b2cf02dd0f7bc9f3d1fc6136e2c831",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master02TeamTests.swift": {
+      "before": null,
+      "sha256": "9836e9918334b84273ac9563233edb36d83ee83333a7c589bbc64e895bc650c1",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master03PortalTests.swift": {
+      "before": null,
+      "sha256": "3fae4ace83b2bec3da5d2b402103ce7705801abad41b4f1fe6de2dd18631b772",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master03SalesTests.swift": {
+      "before": null,
+      "sha256": "712217cac765a898adfd1b31ef0ff3c71234df824d10ac041af948b4036afd4b",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master03ScannerTests.swift": {
+      "before": null,
+      "sha256": "79afb151c9fce346214ffcf4f7208998a585140b399670180e0783f6fb066112",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master04JourneyTests.swift": {
+      "before": null,
+      "sha256": "1e8071a9cbb9d5e1b6dadfb09a06f85f1dfd2e9160e83bbfdbee66aeec49458b",
+      "accepted_preimages": [
+        "ab969d9890ae95969c003de5cb88cd4add9b12d24b501be318a92d6fed9e50ed"
+      ]
+    },
+    "Tests/StabilityHosted/Master05CashTests.swift": {
+      "before": null,
+      "sha256": "a6c72a4b9a60310973ee7ca560b5609a8ccbba585ed10f391bddd4270c0f1002",
+      "accepted_preimages": [
+        "43665e0f6bbb3d65e71705f1fabd389bedb8d15096d8168b4e0d132910782d2b"
+      ]
+    },
+    "Tests/StabilityHosted/Master05DepartureCloseTests.swift": {
+      "before": null,
+      "sha256": "87bf57f0e2d0e14be71bdfbc1fd39287bb48cc916e75aefa6f6935e8c4113fdf",
+      "accepted_preimages": [
+        "4230ac283c7e981a966987b26747129027a0afe6de868cc7b2a2a74b2cdad639",
+        "8d4e90b55d73095f6b8cabc8a39b7e5472c77e466afd17646a765500cdda2c91"
+      ]
+    },
+    "Tests/StabilityHosted/Master06BridgeTests.swift": {
+      "before": null,
+      "sha256": "e00b449724f6837b9aed98bb685c19c3411a33d5b2b9263fa2178b9a33479b0b",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master06ProofTests.swift": {
+      "before": null,
+      "sha256": "83ae791c4ef61f2ed33a8d3e8dd033b36b3d576e033db3995125721a9ea4b786",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master06SupplierTests.swift": {
+      "before": null,
+      "sha256": "58acce790d2d94940555aa62edf5441f1998352108af729ffe440cb808a70155",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master07BuyerTests.swift": {
+      "before": null,
+      "sha256": "4b615c787034ec606ab185c65fd76631cb7308f6d1b9bdafd51db134879285d1",
+      "accepted_preimages": [
+        "9ee461ff638a1d88ad56591c065b6b5343ee7a071b466926c45750662cafff71",
+        "c196ce581c78da6f111a6c0a39588fa80f6936f33b7a2d86a31780f3c51da65a"
+      ]
+    },
+    "Tests/StabilityHosted/Master07VendorTests.swift": {
+      "before": null,
+      "sha256": "669217e1a7f4c490b1a05e8fcd24ce9aec699fb262364a8f1e7cd59cd9f641da",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master08CollectionTests.swift": {
+      "before": null,
+      "sha256": "1304778ecb643289527653d97be16dc134611d9e3326750c32cb8213197c428e",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master09PayablesTests.swift": {
+      "before": null,
+      "sha256": "d216f9065c1ecd326e830f87e378fbc2f46c1506564c71225949b05349b3beaa",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master09WireTests.swift": {
+      "before": null,
+      "sha256": "59921a7622c7233f4c85c0554ee72531518904aeb25474fb48387ae8b7e2969b",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master10FulfillmentTests.swift": {
+      "before": null,
+      "sha256": "5262c5114a582ed64e8eeba0c9ba0176a413f4ac7d871079401c7cc7283862de",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master11DeliveryTests.swift": {
+      "before": null,
+      "sha256": "eacac39156e564ff98cd5804087f2819c0d7e1724706a9c80ead6f96c714765f",
+      "accepted_preimages": []
+    },
+    "Tests/StabilityHosted/Master11WorkspaceTests.swift": {
+      "before": null,
+      "sha256": "a992fe41456c9798d0a838f72691cdd2e05fb54dd023ae217fca276ae7a7be52",
+      "accepted_preimages": [
+        "19aae57e5956934c2ae7cf0240ae2e74fbd2ba004fe8aa727b1ecd9f0b176f5b"
+      ]
+    },
+    "Tests/verify_operator_04.sh": {
+      "before": "75a0ce07e56eccb6b267ae4978970a6ed2d76f64c31c211005a7c3d96a936e64",
+      "sha256": "79ea6573edbbb4c6e7374deed26a8bf4e1231366f9417fef95a39d1655d70450",
+      "accepted_preimages": [
+        "2b9a6399ef8c8117e11463ab05e45878d4f21bcc0152bf1b2e354dbd51cc18a6",
+        "489c45a2a0a95d2b489325c2aa1065f00b9bd5ceda77e19396c61afe6e6be52f"
+      ]
+    },
+    "project.yml": {
+      "before": "772660aa5d9ef33a92e4c4fb189774cddde59622a3b3f2ee9136ae3917b355e8",
+      "sha256": "6acd9e70c76359dc9dd627974f83309d1018c4c81d88f2ba14b4ff722f7fbc98",
+      "accepted_preimages": []
+    },
+    "scripts/verify_business_brand.py": {
+      "before": "227af82ccbb20ecbd5aed57cf45a8ca7993938dd495f93298128967e63ca5f90",
+      "sha256": "07c7f5c59241ddb865f9d8ab34dfbd7befcd141989ae42cf8198b6c65c7c114f",
+      "accepted_preimages": []
+    },
+    "scripts/verify_business_master01.py": {
+      "before": null,
+      "sha256": "cfcdfc826d7979c2364dd78ba0888484a90e789cc1fb4aba7d3eea882045ac65",
+      "accepted_preimages": []
+    },
+    "scripts/verify_business_master02.py": {
+      "before": null,
+      "sha256": "89b7902dc14f847e9f7a45bad040f4f3b3fec2aef83437d23285dd75c63e816f",
+      "accepted_preimages": []
+    },
+    "scripts/verify_master12.py": {
+      "before": null,
+      "sha256": "8c732c03e5759bd6fe1c0d289299b3aad90b38919615b76640688e0b63ffbf67",
+      "accepted_preimages": []
+    }
+  },
+  "anchors": {
+    ".github/workflows/apply-zip.yml": [
+      "eae44020c526cc66c0722bb8a092648752297fa8f9dd2a131ef0ded3ace498f6"
+    ],
+    ".github/workflows/testflight-apple-silicon.yml": [
+      "baa930126c76117cbef26415f16b02b7f52e7bac928febff2b2ca4fd592b71e1"
+    ],
+    ".github/workflows/testflight-intel-fixed.yml": [
+      "cf067a29067a7ee0ea8d387d988825bbb5a92c36475762e1c54655ffda1e91f5"
+    ],
+    "ClientConfigurator/Sources/AppShell/AppChromeStore.swift": [
+      "57cd6a0c90f475122390d53782148791fe8a6db430377c15afb73755e0262b33"
+    ],
+    "ClientConfigurator/Sources/AppShell/AppSettingsStore.swift": [
+      "11fc0ae4166504ed86bbbcf25e347cd4748f2da6c25ed52d44a86801c85e800b"
+    ],
+    "ClientConfigurator/Sources/AppShell/AppTabAdaptiveSupport.swift": [
+      "a335f990ef5fd547c2a9f9b2ff3cb4f223b6e14a34efc7ad3f49c73904f96585"
+    ],
+    "ClientConfigurator/Sources/BusinessConfiguratorBridge.swift": [
+      "44cb605ac7b2f6f83cfe44b3cf3129a78a4be8e03439391b567bbf6d7bc50e26"
+    ],
+    "ClientConfigurator/Sources/Core/AdaptiveLayout.swift": [
+      "ff75a5353646ffa36cd75ac2791c1888a1c9e2f0d7dc8d6bd824f54e4631781f"
+    ],
+    "ClientConfigurator/Sources/Core/AppConfig.swift": [
+      "ef6aba921dd928e940309c62f6c29c1f80114054b10c8f630d87005f670de4bd"
+    ],
+    "ClientConfigurator/Sources/Core/AppIdentity.swift": [
+      "f4a03a96f5f1cf220b71ad22637f661a1eb4cbd2746112d0fe3bdec08841a3dd"
+    ],
+    "ClientConfigurator/Sources/Core/AppLocalization.swift": [
+      "f1f6929a1b6c782c8520954eb84c6a70f7636fc6c5c323b74f33cbe1f5c2f208"
+    ],
+    "ClientConfigurator/Sources/Core/ArabicLocalization.swift": [
+      "4fd4b54d44fc1982603d78bb829ffdb94b397dc2a053042774c5bc1c4cb59dd2"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahFlightSearchEditor.swift": [
+      "dea468a2a08e69945bc9cb10c04a1dcdfbed0097cfb9b569373a4d2a4a26849f"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahFlightUXChrome.swift": [
+      "894a764cde15dd8efb8a0ae56cd47961846db2f459fbc8e2a4dc878445bbe85b"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahHemisphereLandData.swift": [
+      "6a6e4f13ae902f0a3920f093f1cab3e405bca32f6d1efa3f45c91991eeec262c"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahHemisphereMap.swift": [
+      "fafebc962d441b6fe5f7d9eb316ee477c9b98f682f51a642f09124ea19b58631"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahHemisphereProjection.swift": [
+      "cce89cbd81e284a5687ac795c92dacee37d7a3862946d80127648fac864d04ef"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahJourneySummary.swift": [
+      "c231c1cba19924170e0f927a393fa618f013648acea4f28fb6ea780ea8c7e3ae"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahPageHelpCard.swift": [
+      "202946b3fc0344c9ff68f1e1efe5e818dda44eda488285f231d32f67fbd128f7"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahPerformanceHost.swift": [
+      "4d84e6a6f953f683ddceced1a83b809320438da44f521776e513f719fc67d56f"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahPullObserver.swift": [
+      "7d24813269439a03cb49701a31fdcf8a3098b21d3bfa5afbff8563b8c8d763b0"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahRootScrollingPage.swift": [
+      "0992e9a4931445d75fa629a880427d3cd4cef9efad8a500d5228402cedc6f02d"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahSignatureChrome.swift": [
+      "e2f3ae131627c76b25d7bd4c669609778b59734b91c829ab42caea6e20dd3a63"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahSignatureHeaders.swift": [
+      "8132824e300c6b7579985d2bb53276809571f3dfcf7e8a88f79c2418d85fa818"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahViewMemo.swift": [
+      "b9cee6961fd20867c7a2b01c2d9f4c7c236ca2b740902306f06dac281bced85a"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahWorldDotsHeaderBackground.swift": [
+      "28c153d1d97ce099033fb765b2b3c31dc2a093b473538dade0feb236d0ee58d2"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahWorldDotsMap.swift": [
+      "701b073f254da590915c47c77cb65d3cd3b83f2dbe4ee8a252972631f7f9b66d"
+    ],
+    "ClientConfigurator/Sources/Core/Components/IumrahWorldDotsShaders.metal": [
+      "b1ba1ceed6458255b2a8cf263271680d2c4f9fd7dadab61f11befed207b185ea"
+    ],
+    "ClientConfigurator/Sources/Core/DesignSystem.swift": [
+      "bbf8336084a05accd3ad163ee18e70a87e3dc4120856f61b09d62c3abfb66428"
+    ],
+    "ClientConfigurator/Sources/Core/FlowCopy.swift": [
+      "b7c38c5f5c1a7d465b25cd2d2b3cc9cc0ded548b55f5633392a42be04b345049"
+    ],
+    "ClientConfigurator/Sources/Core/IndonesianLocalization.swift": [
+      "41061da2798ae0059d0d22ab71a265941710db1c7334d29194058b1df2078bd5"
+    ],
+    "ClientConfigurator/Sources/Core/IumrahAccessibilityCopy.swift": [
+      "96f7331a8a3d82cfba5fabdea17e47afd9ee13ac1406d64149df88e532171c33"
+    ],
+    "ClientConfigurator/Sources/Core/IumrahFoundation.swift": [
+      "6fc6b1b47a58d9af27027409b40ffd2bc7cdc3d70009a3e171d1f920a99b3340"
+    ],
+    "ClientConfigurator/Sources/Core/IumrahPerformancePolicy.swift": [
+      "78fb3338e02797618c6d2e2274b49a950e470192ac45103c3a42bc5b145182a0"
+    ],
+    "ClientConfigurator/Sources/Core/IumrahPerformanceTrace.swift": [
+      "f9d5e95095f6323141e6d7ed5637a96b12cd3abfddb63c86baccaaf10a4b1d29"
+    ],
+    "ClientConfigurator/Sources/Core/IumrahReferralLink.swift": [
+      "7450cfc68784c74dfcce9cd5d46fc3de332075158e93d7a4616149b25c40b01c"
+    ],
+    "ClientConfigurator/Sources/Core/MalayLocalization.swift": [
+      "61fc05f2e5ecb0f639c4b90ad5e7949a15bdfcfdc69801deb1cd96b07f8bbf72"
+    ],
+    "ClientConfigurator/Sources/Core/TripStayPlanner.swift": [
+      "c255cf4c8e534ece281efef29f5725d41809a36726473fb9f81c2eb60dc19589"
+    ],
+    "ClientConfigurator/Sources/Core/TurkishLocalization.swift": [
+      "dcfbb33db3ccdb980365a7452de50d3ba6c27af531f6789c849358bb91a6302b"
+    ],
+    "ClientConfigurator/Sources/FlightEngine/FlightDatePlanner.swift": [
+      "e96d636a3e4f92bcbe9a4bec276a2021747cc6c1e13f44b3a2f562e990dc8454"
+    ],
+    "ClientConfigurator/Sources/FlightEngine/FlightReferenceCatalog.swift": [
+      "302bb1084ba0b7f6a0d684d7b6a3aeec3bff9697818d7fb198f084dd000b52e6"
+    ],
+    "ClientConfigurator/Sources/FlightEngine/FlightSearchRequest.swift": [
+      "3d6cd1d14de8f546a0259d7be974b52cb96c6e0d912eb18dac4ecfe8a08c4e7e"
+    ],
+    "ClientConfigurator/Sources/HotelPricing/HotelPriceModels.swift": [
+      "6757712d07bb1f3001cee25efd742aae19f85ef425e840ba1b82f1bdd67d13b1"
+    ],
+    "ClientConfigurator/Sources/Legal/IumrahPolicies.swift": [
+      "3c5bca2a06ed0f4e898006ae9219b2c3ffa3c463239596661f90b5980dde17a7"
+    ],
+    "ClientConfigurator/Sources/Models/AirportMapModels.swift": [
+      "7cae586d3a2273366557a93a2d08f088472097976d6ff5b5b1b5918f34f3f1a5"
+    ],
+    "ClientConfigurator/Sources/Models/AirportModels.swift": [
+      "c49c919c7cf26051670f0406648a40cb4e6b5f093e2a7de1c1de878eb70639ea"
+    ],
+    "ClientConfigurator/Sources/Models/BookingModels.swift": [
+      "8c9b96fd112ac0c6d2523bae8b5bb30fa1dd63282eacd33851e6dc249f21110e"
+    ],
+    "ClientConfigurator/Sources/Models/BookingStoreError.swift": [
+      "8dffbe2e4929066f0b7eff57011e75520ed27b8ac60114b9d6602b1f0df6cdc9"
+    ],
+    "ClientConfigurator/Sources/Models/ConfiguratorRepricingPolicy.swift": [
+      "8aa617df6d9c9d86f6fe8d90eb3c648f94750d640e068e04272b92568ec39592"
+    ],
+    "ClientConfigurator/Sources/Models/CuratedFlightRecommendationModels.swift": [
+      "cd006e5e9914723277e99d503d62f330d4f0866d6e8776940fb3b7e4d09ed5b9"
+    ],
+    "ClientConfigurator/Sources/Models/FlightModels.swift": [
+      "af0925cac536e8f608a96c4ffe5a55eb3583d0bb0169f8a27af40770d9efabd3"
+    ],
+    "ClientConfigurator/Sources/Models/HotelModels.swift": [
+      "497479e6c5b7c77edee5a054bd47cba13cd789ba90cab133b7c68311f9f16b83"
+    ],
+    "ClientConfigurator/Sources/Models/HotelStorefrontModels.swift": [
+      "384676fc7e362a7d0762949f3e40438c146ac7ad440f4c76dbff1b2b18feb9ab"
+    ],
+    "ClientConfigurator/Sources/Models/IumrahBookingAvailabilityEstimate.swift": [
+      "6c15674b98b1c01e902c18b5b73e0081e556f9eaac011b537d6c62d894ad98d5"
+    ],
+    "ClientConfigurator/Sources/Models/IumrahHotelPhotoSignature.swift": [
+      "7ef3ae36ec4c901617db870640dd50832e44236d40c08f4f9b8d13c06763efc1"
+    ],
+    "ClientConfigurator/Sources/Models/IumrahHotelRoomTitle.swift": [
+      "0a52284ce67c85d2b5ecdfe6741ebe5084e17bae75518319caee7047d4c2e886"
+    ],
+    "ClientConfigurator/Sources/Models/IumrahManualEstimate.swift": [
+      "94a59fd5f5fd3f9c0f9d0afee903158cdd2c7caf3377f7118bcb87f1943d3c5a"
+    ],
+    "ClientConfigurator/Sources/Models/IumrahPremiumFlightLeg.swift": [
+      "112775c96e93c047b209513481dd2b2f71597edcc99fe46b4fb0aca6b62dbff3"
+    ],
+    "ClientConfigurator/Sources/Models/LocalJourneySelection.swift": [
+      "0d3de927a7b2ab8c2df0de5d9d0e5bffc588643375bb28b2fa68bc13d9470c61"
+    ],
+    "ClientConfigurator/Sources/Models/NuiteeHotelModels.swift": [
+      "0e8a896f87b3430dc06852bf69789c017952f9841da12de209ee0289e23cb3cd"
+    ],
+    "ClientConfigurator/Sources/Models/PackageEngineModels.swift": [
+      "48d63f8bd2329c8a4d8349db2cf82afbdb0864779a5630e251ba8347e110a41c"
+    ],
+    "ClientConfigurator/Sources/Models/TransferModels.swift": [
+      "06f420542a60d3f8779bc71ba86eb4803c8a679be386233f91e66601858c8643"
+    ],
+    "ClientConfigurator/Sources/Models/TripModels.swift": [
+      "7134c71dc6eb8d6ddc5f63f903477c403045d480d0a5391d84df84c7b0ab4e9c"
+    ],
+    "ClientConfigurator/Sources/Networking/APIClient.swift": [
+      "a355e8add521b3816b0abd41da251c2ee00925d8f5df31536a1eaf51179a5f14"
+    ],
+    "ClientConfigurator/Sources/Services/AirportMapBootstrapCatalog.swift": [
+      "7cf20ea25582d70bbd9e9865d5be8ae080dd6606de04242deedbc1774b4ea094"
+    ],
+    "ClientConfigurator/Sources/Services/AirportMapDiscoveryStore.swift": [
+      "f770d1a3479af885c299722f78cd458d820572cb4ecd098e8acf61f01bf759dd"
+    ],
+    "ClientConfigurator/Sources/Services/AirportMapResolver.swift": [
+      "f7c4ad23e61d70d23b4b1db66a43d396bcaf31aa901e5c9af1639162341625dc"
+    ],
+    "ClientConfigurator/Sources/Services/AirportSearchService.swift": [
+      "73208a1a2c31e93fd18294afbe6c214f0a2eb7cc6d5db3f5ec25be0494181070"
+    ],
+    "ClientConfigurator/Sources/Services/AviasalesFlightDiscoveryService.swift": [
+      "e831b8bd5df9ccb2bb62978fbd1fe9b428726d5198a5ad9ba98d3e11bb74eb8c"
+    ],
+    "ClientConfigurator/Sources/Services/AviasalesSearchLinkBuilder.swift": [
+      "46a1bd8366ced1d3ed6610313b25b6a2b19395a6dee0fb75e97eecf0cb360b4b"
+    ],
+    "ClientConfigurator/Sources/Services/ChatService.swift": [
+      "bd1011fe4bac67cffef032f1984764917ba5f0aa7d3d3ad9959a31e9c53a1303"
+    ],
+    "ClientConfigurator/Sources/Services/ClientNotificationCenter.swift": [
+      "689658442b5d0d601b1f8f04d801a1a284e3b969362d915277555815448db3e7"
+    ],
+    "ClientConfigurator/Sources/Services/CuratedFlightRecommendationService.swift": [
+      "ac0a151fa4d74228d87e9e309f33d8aafddae4d08a351898cbc6ce959106928d"
+    ],
+    "ClientConfigurator/Sources/Services/DepartureAirportLocationResolver.swift": [
+      "b495026589bc7480f6e92ea23f173818b5446da646747d0cea9d6ab6ee7b0216"
+    ],
+    "ClientConfigurator/Sources/Services/FlightDiscoveryVerifiedSegment.swift": [
+      "2dfcb3903a1b7765da93028b31587b6bbbb42dff275c7a34f9f663fb5ee6864b"
+    ],
+    "ClientConfigurator/Sources/Services/FlightSearchService.swift": [
+      "082847c29bf44652ce3cd856856a804a5364a81769a8ce97c0b457292ba2c03b"
+    ],
+    "ClientConfigurator/Sources/Services/HotelCatalogService.swift": [
+      "3ba05702c78abc552e7c36b9c1600df27fa0e106bc6606d2efbccfef170d790a"
+    ],
+    "ClientConfigurator/Sources/Services/HotelImageCache.swift": [
+      "81d1f073c4edde74d48dd72738d8825654cbd90b5541b66a2b7fcc27af5d1968"
+    ],
+    "ClientConfigurator/Sources/Services/HotelStorefrontService.swift": [
+      "6afaf807beb8432fe561467c379d8af0f8bbe62b915cdca272c512eb53ad9a8b"
+    ],
+    "ClientConfigurator/Sources/Services/IgnavFlightInventoryProvider.swift": [
+      "22ef6aa42095286c77a807f95e3a10f22375a7abe43cfea56b89bd9095174a26"
+    ],
+    "ClientConfigurator/Sources/Services/IumrahDistinctHotelPhotos.swift": [
+      "4e2131623a012470e799835a8c898b19723fee109b91ae739e416958314624e9"
+    ],
+    "ClientConfigurator/Sources/Services/IumrahFlightDetailService.swift": [
+      "47228afd98fced1e82fb79f476068a2be76bfb5df5ee5535d91d3430934e51ec"
+    ],
+    "ClientConfigurator/Sources/Services/IumrahHotelReviewCache.swift": [
+      "0cad29c4e8aa0c29f7262c486ab56f333b54949638981a110f797f97e4cfa6aa"
+    ],
+    "ClientConfigurator/Sources/Services/LocalPackagePricingEngine.swift": [
+      "d1c62b0df25146cf2aa6426b87d797a892343a89a6bce1445d083ad7fca2f07d"
+    ],
+    "ClientConfigurator/Sources/Services/NuiteeDailyHotelCache.swift": [
+      "bdf5c59db0756b7f7281a75d8f16551bd999a5d304c8b6cd191e391e06389593"
+    ],
+    "ClientConfigurator/Sources/Services/NuiteeHotelService.swift": [
+      "870a85ab8713bd8c9502ede5a736aacb875109f4b3bd81a920295fcf53e1d71e"
+    ],
+    "ClientConfigurator/Sources/Services/PackageQuoteService.swift": [
+      "daf69b8a62cab4366306f76bfd49c2875277e301a242034eef22729d5ea972c9"
+    ],
+    "ClientConfigurator/Sources/Services/RealFlightPackageSearchService.swift": [
+      "5cce8698728ceed107845a9a914d6e5165f9e23952f5f8e14abdb073d44f04b9"
+    ],
+    "ClientConfigurator/Sources/Services/RemotePackageEngineClient.swift": [
+      "81d2d52e8f4ac4794839350508f2c43ca938d2bfca7ae8d9037fe996ee574078"
+    ],
+    "ClientConfigurator/Sources/State/IumrahManualJourneyStore.swift": [
+      "76c63855d2493b3d2f208d81c76fe3686620cb6f1e9ea562c44567f93e467311"
+    ],
+    "ClientConfigurator/Sources/State/JourneyStore.swift": [
+      "cc481ec89006f4c6478ef19ae8b40137505bb308ab5d770ea36fc3d6fbc96194"
+    ],
+    "ClientConfigurator/Sources/Views/Airports/AirportGlobePickerView.swift": [
+      "2f8f64cc27b2538214015f6357e9c25d8223689e469f8baa080b94213b78b437"
+    ],
+    "ClientConfigurator/Sources/Views/Airports/AirportMapKitCanvas.swift": [
+      "d2a9c9b0b3d8afa3f9795dfb42d079cf1c6651af2c78e746b163807ad324580b"
+    ],
+    "ClientConfigurator/Sources/Views/Airports/AirportPickerView.swift": [
+      "ad1d09f810e45e34c737552981fb9db619dfbf607bd37c494676bcdfa298df0f"
+    ],
+    "ClientConfigurator/Sources/Views/Airports/AirportSelectorButton.swift": [
+      "57464ddbeefe2d3f1384ae09b6476ad74393782088945ea8c302d37828cbf64e"
+    ],
+    "ClientConfigurator/Sources/Views/Booking/BookingFlightFirstComponentsView.swift": [
+      "3ac0a92bdb70ff9090859412b136475b1e0156135ca39514400f23f40e3b465a"
+    ],
+    "ClientConfigurator/Sources/Views/Components/AirlineLogoView.swift": [
+      "148b31d917455c389a92092487d19bf03b2ffab6f7454ac052e3070d97e205f5"
+    ],
+    "ClientConfigurator/Sources/Views/Components/CounterRow.swift": [
+      "d9adaa3fcad35ce7382497fb6c91537762472defdd75b92a2c3914901435d965"
+    ],
+    "ClientConfigurator/Sources/Views/Components/HotelCard.swift": [
+      "26a70e4f33380d13f9bedb5900775c6d9b7f2a9d3a8fb9d94d8c75b2fe8f9ab1"
+    ],
+    "ClientConfigurator/Sources/Views/Components/IumrahInternalHeader.swift": [
+      "af55585c712c21e0a4e60d4f9ce1f44fe17273e9ab24d453c380bbdfe889d626"
+    ],
+    "ClientConfigurator/Sources/Views/Components/PaymentMethodsMarquee.swift": [
+      "120d274e74768990e9774f91f0648fd1d92d3ab1ad8fc1bd9676101b5e79a8f0"
+    ],
+    "ClientConfigurator/Sources/Views/Flights/IumrahFlightBrowseCatalog.swift": [
+      "3986ef75377d67438df6515ebcffb9183079d6533ecf4dde6c8c807225a649f9"
+    ],
+    "ClientConfigurator/Sources/Views/Flights/IumrahFlightResultCard.swift": [
+      "1b3509510fee946548657c3d9a7a4ec98caa8f1335e13d7c9f0f0658e5ac982c"
+    ],
+    "ClientConfigurator/Sources/Views/Flights/IumrahGuidedFlightSelectionView.swift": [
+      "4223372bc10d6ec2601107c7d49de3ca9043c524e2fbf9db2834cd521b5e1c3f"
+    ],
+    "ClientConfigurator/Sources/Views/Flights/IumrahPremiumFlightDetail.swift": [
+      "e88ed00c1d1e010c971a5cc0c51d5ca3ff63c957a48cef2ffffd5459fc5411f1"
+    ],
+    "ClientConfigurator/Sources/Views/Guides/IumrahGuideCatalog.swift": [
+      "ab4f73d5c6401bd806eeb76d22c9332d0e4ba7d3c94c6d3c3d75420c39e03288"
+    ],
+    "ClientConfigurator/Sources/Views/Guides/OfficialJourneyGuideStep.swift": [
+      "708332a3847a33cf30cf30c753bb1f51fd45583c835e90f1110bdda6eece44d1"
+    ],
+    "ClientConfigurator/Sources/Views/Home/HomeDashboardView.swift": [
+      "04f6f58385ea54c57a010afd591a352d500aa7c75a606e98163a11ae19f29cb8"
+    ],
+    "ClientConfigurator/Sources/Views/Home/IumrahBrandExperience.swift": [
+      "9754a67b480855920297d4ef1e820331bf32178a42f34abb11f3a2bf5a3d861e"
+    ],
+    "ClientConfigurator/Sources/Views/Home/IumrahDashboardCopy.swift": [
+      "b1d7a70ff9deadf9d0b51d87f52e134eb7e276e39da5eaae851d6bcc76b00133"
+    ],
+    "ClientConfigurator/Sources/Views/Home/IumrahPublishedFlightCarousel.swift": [
+      "022c8d3508948ad3ca6ad4705138a8f542ec0ac57fb4f5346a68d5683d51f0d3"
+    ],
+    "ClientConfigurator/Sources/Views/Hotels/ConfiguratorHotelSharedCards.swift": [
+      "253dbfe9c66a1ea5e79977c80311148635bae00c077e522f18fd810903dc601b"
+    ],
+    "ClientConfigurator/Sources/Views/Hotels/HotelDetailView.swift": [
+      "137b0d951949f0e12c3ddc716233ef2b1f83243aaef4e020c1973aaa6fb004d8"
+    ],
+    "ClientConfigurator/Sources/Views/Hotels/HotelSelectionView.swift": [
+      "36256c82edbbff9ee55e214954f5b563d4b27ee58afb7f9f13269b0c80cc5190"
+    ],
+    "ClientConfigurator/Sources/Views/Hotels/NuiteeHotelsCatalogView.swift": [
+      "6be9b8415a22fbb2d3b800ad648f6435a070a1698d61b27000fe934476d4d768"
+    ],
+    "ClientConfigurator/Sources/Views/Hotels/NuiteeJourneyHotelsView.swift": [
+      "4b1b4a3ea5a82955821fbef7fe78551cdc786b2ea3904dd1c0f9b352cb43ca99"
+    ],
+    "ClientConfigurator/Sources/Views/Package/FamilyQuoteOrbit.swift": [
+      "378d9d7a8e0c8c7c04f19adcfd8ed2f8a2ed6110c0ef674fed9623347c696753"
+    ],
+    "ClientConfigurator/Sources/Views/Package/FinalPackageView.swift": [
+      "18c4a2a624cb43da17a536474073f4fc439bea9c4d6cbaf26e9720b3c06befd1"
+    ],
+    "ClientConfigurator/Sources/Views/Package/IumrahManualPackageView.swift": [
+      "1efb2d381cabf1fbc3f610e973f5d2a63af07da3702fe7a1ac81757ee9413907"
+    ],
+    "ClientConfigurator/Sources/Views/Package/LocalJourneyReviewView.swift": [
+      "2133e9ece392988413dc9885c21eef57a68c794ec18fcb0bc015b9351e118519"
+    ],
+    "ClientConfigurator/Sources/Views/Package/TransferSelectionView.swift": [
+      "4c61da2791ff2f43a814a58b331b082c0154e03688c2f1d7421944c22163891a"
+    ],
+    "ClientConfigurator/Sources/Views/Package/TripSummarySupport.swift": [
+      "9c491f85119f1ecf9c291e2e47621ddbc357c614b8fba7569d33ad87c347bb36"
+    ],
+    "ClientConfigurator/Sources/Views/Tabs/HotelsHomeView.swift": [
+      "1ffe00d5074379e30dd10a6653460706970240773f7f88251318fa963bea72d7"
+    ],
+    "ClientConfigurator/Sources/Views/Trip/FlightDateCalendarView.swift": [
+      "130754f98a6902f6f257fddb8b6b3fbe2315e1ab5e49bdd4758b41434796f80e"
+    ],
+    "ClientConfigurator/parity-manifest.json": [
+      "d20afa9e2c5552fcebbd6cb460daf4d9acfcbd75e27a18ca9d09332e908ccc55"
+    ],
+    "ClientConfigurator/scripts/test_all_configurator_pricing.sh": [
+      "3b3501a0d4f7df371aeb1a07b2ed47ada34b10d51297101f3141879a9658befd"
+    ],
+    "ClientConfigurator/scripts/test_official_configurator_repricing.sh": [
+      "a891cb3639e05bd72a3f855cde0cbc931777278f1edae25eb7528aa6f828ecd8"
+    ],
+    "ClientConfigurator/scripts/verify_parity_manifest.py": [
+      "cf3774e8bbdf6d49ed54e0d820d2b1f12d1615c06c21fcf29c6ba062f6576576"
+    ],
+    "Docs/BUSINESS_ARCHITECTURE_BRANDING_MANIFEST_20261223.json": [
+      "85134cc8e49b99528c0df1e549ee6f74d819a1f93b5673cd13cb0808d2eda4b9"
+    ],
+    "Resources/AppIcon60x60@2x.png": [
+      "a70d2cecba63c0f9f5dba3ec9a63ea8658fffcd0251476c780ac2e74b6786da8"
+    ],
+    "Resources/AppIcon60x60@3x.png": [
+      "6c2ad4b1c905471304898ec99c36c0f9dfe5f4606be1d8f61972f7370bad90e1"
+    ],
+    "Resources/Assets.xcassets/AboutIumrahKaabaCorner.imageset/AboutIumrahKaabaCorner.jpeg": [
+      "c5075575f0d8ea5f7e11537099357ee21e43c2d24fede19a2ed8a76b18fc43ef"
+    ],
+    "Resources/Assets.xcassets/AboutIumrahKaabaCorner.imageset/Contents.json": [
+      "b92dd8bbac05af1435b2cfa63ff0813acc1abafb70f44d8df8f738bffed6483e"
+    ],
+    "Resources/Assets.xcassets/AboutIumrahKaabaTouch.imageset/AboutIumrahKaabaTouch.jpeg": [
+      "6358080e45738155f7db19d0559fc98f906e22e1b8a05914cc03f13bc032ccdf"
+    ],
+    "Resources/Assets.xcassets/AboutIumrahKaabaTouch.imageset/Contents.json": [
+      "d4612093a6708163c67f524824d72b57763bcac719ba11294020af7f663964f3"
+    ],
+    "Resources/Assets.xcassets/AboutIumrahPilgrims.imageset/AboutIumrahPilgrims.jpeg": [
+      "5fd9fd378ab32328f3e821c91b775000c9414ab08cc7adc51bf73455373cf9f2"
+    ],
+    "Resources/Assets.xcassets/AboutIumrahPilgrims.imageset/Contents.json": [
+      "b5b860171fbb4a3dd06c3eae1fc12e4a188a397e7954f817f6ad9f572d7f046c"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png": [
+      "60e85b05ab7553accfc9163f4b9591dd9b1ef4d6f8773cb5fe5f5a1d774f2144"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-20@2x.png": [
+      "adaf3b078998fcd6934680331385d85ea2fb2e176e0bb04d5bcea4af21085994"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-20@3x.png": [
+      "0fe50b2d9349cea775024e99f0afc364fc7b58b0b205c10bbfd0990497543f18"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-29@2x.png": [
+      "9e9ce2fe649d0bd9385e989243193da5d73f617ddfa1842d989e847346f8467b"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-29@3x.png": [
+      "447c4f2b2d769b00b10ad616836cb65d4419b0fdfcc48f40f9412cb5fc5091b5"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-40@2x.png": [
+      "737ad4bf079e7257cc9a6ba9aa322b66d8118ec2b8a53a9ad01a68182cc4154d"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-40@3x.png": [
+      "a70d2cecba63c0f9f5dba3ec9a63ea8658fffcd0251476c780ac2e74b6786da8"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-60@2x.png": [
+      "a70d2cecba63c0f9f5dba3ec9a63ea8658fffcd0251476c780ac2e74b6786da8"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-60@3x.png": [
+      "6c2ad4b1c905471304898ec99c36c0f9dfe5f4606be1d8f61972f7370bad90e1"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-128.png": [
+      "83f340a8a57587a6b1dcb7118cebdce1e852a0f1e31f75ea135b01de9f77e4fd"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-128@2x.png": [
+      "dd65b70f45f4a061ee784eeb3dbb238454c410bb5dd9116d75ab1fbc7034b011"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-16.png": [
+      "fa2030dae23e97648ff69a2015459a66679585d5a6e3bd95e8a2079ccf179739"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-16@2x.png": [
+      "fbdb7d122a49c70e3eb2bbe22dba5c8ab71347bd1ecaa44e251e5bb1fe85dabc"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-256.png": [
+      "dd65b70f45f4a061ee784eeb3dbb238454c410bb5dd9116d75ab1fbc7034b011"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-256@2x.png": [
+      "8e5536432ee0ae291c9abd982084885dd502f43a1f8eb7dbfb868f2a6f6eddf6"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-32.png": [
+      "fbdb7d122a49c70e3eb2bbe22dba5c8ab71347bd1ecaa44e251e5bb1fe85dabc"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-32@2x.png": [
+      "dfdc59a84220cce297d69749f0b7dc7242cc3ba186f636b7a69300d68eea2163"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-512.png": [
+      "8e5536432ee0ae291c9abd982084885dd502f43a1f8eb7dbfb868f2a6f6eddf6"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-Mac-512@2x.png": [
+      "ae1eb6347f68d10ff56eb85101bbeb01c6dcde5c3abfe2aae30621e50195f5a3"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-20.png": [
+      "8e4724ad8f343dffa9a2e505bd4bc21c45fcc9f7d45d700bc17178c02c99edc3"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-20@2x.png": [
+      "adaf3b078998fcd6934680331385d85ea2fb2e176e0bb04d5bcea4af21085994"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-29.png": [
+      "05797bdb97be9017a6170d90a687b5de3ef1110ac64f2ffa5a0a546337917f69"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-29@2x.png": [
+      "9e9ce2fe649d0bd9385e989243193da5d73f617ddfa1842d989e847346f8467b"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-40.png": [
+      "adaf3b078998fcd6934680331385d85ea2fb2e176e0bb04d5bcea4af21085994"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-40@2x.png": [
+      "737ad4bf079e7257cc9a6ba9aa322b66d8118ec2b8a53a9ad01a68182cc4154d"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-76.png": [
+      "dc7f20c0dbe0b44433e7b69e05497f2897ca455644e03f811764d3417539621b"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-76@2x.png": [
+      "0af3693295f9993c54e59785aceffbd7db717682919bb4715a42e4bd3285b9df"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-iPad-83.5@2x.png": [
+      "f86584f895baeae6a1fdd88a1e2cabb3ec00ade54a48e40d8df70612d65c6a0e"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/Contents.json": [
+      "907377db933370e3dc7f8c8a19c4061624da85312074a3bb025a0f39ffd46175"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/KelvinIconDark.png": [
+      "60e85b05ab7553accfc9163f4b9591dd9b1ef4d6f8773cb5fe5f5a1d774f2144"
+    ],
+    "Resources/Assets.xcassets/AppIcon.appiconset/KelvinIconLight.png": [
+      "60e85b05ab7553accfc9163f4b9591dd9b1ef4d6f8773cb5fe5f5a1d774f2144"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer0.imageset/Contents.json": [
+      "9dcecc9dd61fd8b09ab2e96ad9cf024146b63e2b8cd60f1e0de956c0159c3cbe"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer0.imageset/layer.png": [
+      "c07cf7a2e91e222d0ab21b4f0ebe5f176da02bc941fec85c4a03b8af95b216ae"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer1.imageset/Contents.json": [
+      "9dcecc9dd61fd8b09ab2e96ad9cf024146b63e2b8cd60f1e0de956c0159c3cbe"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer1.imageset/layer.png": [
+      "1369eed425003eb4d30ef02fffe2b19b84ad4d22c1ca96e74c508617961b60de"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer2.imageset/Contents.json": [
+      "9dcecc9dd61fd8b09ab2e96ad9cf024146b63e2b8cd60f1e0de956c0159c3cbe"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer2.imageset/layer.png": [
+      "eaeb0ba904a96aba82eebff1edca5870f547281ca85702697e9c4cc53f5d3c40"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer3.imageset/Contents.json": [
+      "9dcecc9dd61fd8b09ab2e96ad9cf024146b63e2b8cd60f1e0de956c0159c3cbe"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer3.imageset/layer.png": [
+      "83814d265ca75d3bb634b84d4acd25e704d82fc7be6ca57cbee68a5caef5bf53"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer4.imageset/Contents.json": [
+      "9dcecc9dd61fd8b09ab2e96ad9cf024146b63e2b8cd60f1e0de956c0159c3cbe"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer4.imageset/layer.png": [
+      "9f2decf2bcb1f58c1baad5635f624fcdabf18efafcca6bc4908cce2a787a145c"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer5.imageset/Contents.json": [
+      "9dcecc9dd61fd8b09ab2e96ad9cf024146b63e2b8cd60f1e0de956c0159c3cbe"
+    ],
+    "Resources/Assets.xcassets/BusinessLaunchLayer5.imageset/layer.png": [
+      "070372f7dce8cb43da0d513c65e4827d7c4a2e940208e0f5ff7923b501b09c8b"
+    ],
+    "Resources/Assets.xcassets/BusinessOrbitWordmark.imageset/Contents.json": [
+      "26ef15d9a02aa790ef3bd2da528d90da06220255e2b862848997035180d76a96"
+    ],
+    "Resources/Assets.xcassets/BusinessOrbitWordmark.imageset/wordmark.png": [
+      "054381fb6da7adb154d54db663e87d7c68a398568621338cd223c5c0820d91ff"
+    ],
+    "Resources/Assets.xcassets/CareChatAvatar.imageset/Contents.json": [
+      "6979b925d98cd4c78581495525c94a29259798e7462533c8023d4ffae94d816c"
+    ],
+    "Resources/Assets.xcassets/CareChatAvatar.imageset/care-chat-avatar.png": [
+      "ce52a192ff9512f49967ebfecc54c1135e85e6b73a1a763c789235792a1f88e9"
+    ],
+    "Resources/Assets.xcassets/CareChatAvatar.imageset/care-chat-avatar@2x.png": [
+      "ce52a192ff9512f49967ebfecc54c1135e85e6b73a1a763c789235792a1f88e9"
+    ],
+    "Resources/Assets.xcassets/CareChatAvatar.imageset/care-chat-avatar@3x.png": [
+      "ce52a192ff9512f49967ebfecc54c1135e85e6b73a1a763c789235792a1f88e9"
+    ],
+    "Resources/Assets.xcassets/CentrumAirLogo.imageset/Contents.json": [
+      "2a5b51188a6997e812b709f921d9f6911a52c497562a2160c746540fae29ba52"
+    ],
+    "Resources/Assets.xcassets/CentrumAirLogo.imageset/centrum-air.png": [
+      "6f3924163967303c5ecc88ab35cffe0045d5a9341a2198b09fb05095ce3e0f9c"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorCentrumAirLogo.imageset/Contents.json": [
+      "df42d22839018c77e4534fd69cc01b8be239f06368e337a85d34e3c6de23d253"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorCentrumAirLogo.imageset/centrum-air-logo.png": [
+      "0790657ba227b1b2bf8ef3cf656a97aba9ddc88fffac863f82f3ee9715ed83d7"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorTransferCarnival.imageset/Contents.json": [
+      "6fe0f1751c6fabac7aba33c319e657677054e69faf3d8de7d6a796fe0d78f61b"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorTransferCarnival.imageset/TransferCarnival.png": [
+      "2f2188f809f000bbfd26ce027dc38dfc5d2808ee10e37323c194d01fc7c31170"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorTransferMalibu.imageset/Contents.json": [
+      "40eb79826896522a681f4dc178b2244ac7efc0e5701073db4d1609a8e063f760"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorTransferMalibu.imageset/TransferMalibu.png": [
+      "acaef88b4c9ac470e1cb3319c03a771a11e6578fc212e6ae5856c0b84f9ea39e"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorTransferYukon.imageset/Contents.json": [
+      "83c456ebd109aa40932aece27d93de4b22fbc1c7ec9d6f2133d6818e26a95427"
+    ],
+    "Resources/Assets.xcassets/ConfiguratorTransferYukon.imageset/TransferYukon.png": [
+      "bd209126f40f6ba4fbe59f59530c5807b08565092130e2e91ebbfbacd76fb064"
+    ],
+    "Resources/Assets.xcassets/Contents.json": [
+      "f5fb0e1f3a8142892ed092efb5955c1c2cc537003a89ad7bbdb9dade7fe8985f"
+    ],
+    "Resources/Assets.xcassets/HaramainGalleryInterior.imageset/Contents.json": [
+      "b5b670930603d1a1440ac16a126108088449ca17111446df08234ec9704f6e58"
+    ],
+    "Resources/Assets.xcassets/HaramainGalleryInterior.imageset/HaramainGalleryInterior.jpg": [
+      "4159dc4a21816493a251e81ca0a3de5fac183091e670dbe3e9b6d9ab5e612662"
+    ],
+    "Resources/Assets.xcassets/HaramainGalleryStation.imageset/Contents.json": [
+      "8f6f04b86b06059e0764d3e1b29db2ca5ba38952ab92be85d8c4030cb22e2783"
+    ],
+    "Resources/Assets.xcassets/HaramainGalleryStation.imageset/HaramainGalleryStation.jpg": [
+      "e23d84ce6f20e61abdfa59a8af3f349f8c8bb924fdf94673c98a0d47c80e1ba8"
+    ],
+    "Resources/Assets.xcassets/HaramainGalleryTrain.imageset/Contents.json": [
+      "e28457ba4d83f2c51ccf2c95d7e946a1271ce51e122df9e33954c9e8f1868bd9"
+    ],
+    "Resources/Assets.xcassets/HaramainGalleryTrain.imageset/HaramainGalleryTrain.png": [
+      "db0008ba71e43d993627eea17f242dafcaa51bad5eb07a7e81476434bc1895cb"
+    ],
+    "Resources/Assets.xcassets/HaramainHero.imageset/Contents.json": [
+      "362e741f039ff4b71ca771f35f621b502d5d5431db9c9f5f9439f31b8e868f9d"
+    ],
+    "Resources/Assets.xcassets/HaramainHero.imageset/HaramainHero.jpg": [
+      "7ed939709c4aa91f9f711b5d670bbbcc4329d7ca3afe1a5f83e85217bf3351cc"
+    ],
+    "Resources/Assets.xcassets/HaramainLogo.imageset/Contents.json": [
+      "4d2da84374ec8b208819a16c738520ca057f0529cbe90fe6ef8c915096b5bea3"
+    ],
+    "Resources/Assets.xcassets/HaramainLogo.imageset/HaramainLogo.png": [
+      "cd7f9b297bba6f6e42cbf76d66a9e8349b0e0abc45b25b720fbd50c5c5760d9b"
+    ],
+    "Resources/Assets.xcassets/HaramainMark.imageset/Contents.json": [
+      "f1c7f98e822b3063e648d2241e9b8449e723eb3e81cbcee3c32f55b7ca53037a"
+    ],
+    "Resources/Assets.xcassets/HaramainMark.imageset/HaramainMark.png": [
+      "ec735859cbfb7967ae162074b2626f3cf4faf3f128abd588af83ddf65f2f8390"
+    ],
+    "Resources/Assets.xcassets/HeaderWordmarkLight.imageset/Contents.json": [
+      "9720a8816595e066c7c07da73f06ca59614a2d371c4a22b52e5510a3d6f8ed82"
+    ],
+    "Resources/Assets.xcassets/HeaderWordmarkLight.imageset/header-wordmark-light.png": [
+      "1e63a7ac107ff64f1ab025615a2c1013202e593e014c7bf6dac29ca17864457a"
+    ],
+    "Resources/Assets.xcassets/IumrahCareTeamHero.imageset/Contents.json": [
+      "69fa4d15ccc5171a94fa51eb3bc4885dfb6638c6ed429c5a750f55e89ac92ed8"
+    ],
+    "Resources/Assets.xcassets/IumrahCareTeamHero.imageset/care-team-hero.jpeg": [
+      "b42eb31ee1a9d3568dbf3d7136105447398ca59c28ef6bad45a74a44b34e130a"
+    ],
+    "Resources/Assets.xcassets/IumrahWorldDots.imageset/Contents.json": [
+      "6e4a5ccfb2b83b97802ebdfe517a3a8b02b50273f33c6a83390d5a13ff640536"
+    ],
+    "Resources/Assets.xcassets/IumrahWorldDots.imageset/iumrah-world-dots.png": [
+      "535373e2a4f29ffee42278171216e1fc516609d5154bf3fbbf22f0fc7e421051"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter0.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter0.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter0.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter1.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter1.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter1.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter2.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter2.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter2.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter3.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter3.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter3.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter4.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter4.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter4.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter5.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter5.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter5.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter6.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter6.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinLetter6.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinWordmark.imageset/Contents.json": [
+      "cea0f1564170f37ab30b9f8e9ba41936bce62882b2d1d6ab6591237dfbdfded2"
+    ],
+    "Resources/Assets.xcassets/KelvinWordmark.imageset/dark.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/KelvinWordmark.imageset/light.png": [
+      "c2153f77e11087fcb078ae38527fa83bef29791e3700e30cc87fec4405a66d0f"
+    ],
+    "Resources/Assets.xcassets/Logo.imageset/Contents.json": [
+      "9dd209e78c23b54181e83160a8f96a9be7b8259be1a7e51068fe0da708f070b7"
+    ],
+    "Resources/Assets.xcassets/Logo.imageset/logo.png": [
+      "e82ec8df882b857d95f40bfcfdaf53e603a0158d67091bbd9fa54f249e97fbd4"
+    ],
+    "Resources/Assets.xcassets/PaymentClick.imageset/Contents.json": [
+      "3da5a812136d8389492197efa7885868ec9500d4527656b08cc66c25e7bf21db"
+    ],
+    "Resources/Assets.xcassets/PaymentClick.imageset/PaymentClick.png": [
+      "2ca23b11f9796ea565d7ea5abab4422faf5773dcc4715582a047a695356b88b0"
+    ],
+    "Resources/Assets.xcassets/PaymentHumo.imageset/Contents.json": [
+      "7d96d570a2d6a640be2a6972e07ab06af644491340b9997e36759672466956f3"
+    ],
+    "Resources/Assets.xcassets/PaymentHumo.imageset/PaymentHumo.png": [
+      "a9f13f9ba2c0e1288b0bb35c36092f085fc2900f6d7f43eede9190c7d87237d8"
+    ],
+    "Resources/Assets.xcassets/PaymentPayme.imageset/Contents.json": [
+      "3ce82f849c6ef04182e46a2ee2238d4f92eaaf2c7f0192c96103b499c89c4a10"
+    ],
+    "Resources/Assets.xcassets/PaymentPayme.imageset/PaymentPayme.png": [
+      "0f8670e95a00fef72f1a0e93643c54b4d97cbfdc5fd36c5881cb6e3006875707"
+    ],
+    "Resources/Assets.xcassets/PaymentUzcard.imageset/Contents.json": [
+      "cfe08ae491519c1f2ab055b4d511b797bd43c8460f79a23a2c224c29f3e48ac0"
+    ],
+    "Resources/Assets.xcassets/PaymentUzcard.imageset/PaymentUzcard.png": [
+      "0f243ce1a477e3cf11d3fe1561be669e0acc8352cf7fc8d14c71841e7f05c0b9"
+    ],
+    "Resources/Assets.xcassets/PaymentVisa.imageset/Contents.json": [
+      "ad98286179bf2bd3ea6a1ab3789d00beac518e5fe4dcbd0f1f87a3a9ad317134"
+    ],
+    "Resources/Assets.xcassets/PaymentVisa.imageset/PaymentVisa.png": [
+      "476f4d98947ee4df58c71d35c0d9f355f39456b9175d114c5e3b3b765b7397a3"
+    ],
+    "Resources/Assets.xcassets/SaudiEVisaLogo.imageset/Contents.json": [
+      "268fe1a3350987836c58695a727d573ffb9c6ddfacf20c03ad6497362daf6a19"
+    ],
+    "Resources/Assets.xcassets/SaudiEVisaLogo.imageset/saudi-evisa-logo.png": [
+      "d4aeaca0e82cfda73e14a5207888ad3c44cbaddc6095f286694876f911d0d2b5"
+    ],
+    "Resources/Assets.xcassets/SaudiVisaRiyadhHero.imageset/Contents.json": [
+      "a0c5d3da2f2c9db4e44e07ee538d15e47b3935505b57b00f0b1baba9432bdb3f"
+    ],
+    "Resources/Assets.xcassets/SaudiVisaRiyadhHero.imageset/saudi-visa-riyadh-hero.jpeg": [
+      "c2ecf2ac56d4ef2ccee87617b9639f8c1dc3a04d741ef97d6a37bd8f7b2016e4"
+    ],
+    "Resources/Assets.xcassets/TransferCarnival.imageset/Contents.json": [
+      "9093affac060f45178825193cc46a03b2b7f9a4148ae14c424650b8f4ead6d99"
+    ],
+    "Resources/Assets.xcassets/TransferCarnival.imageset/car.png": [
+      "152c06b04b6083b978fb25d7a39b1b8bee2fd692e2529f8280cf174815e1021b"
+    ],
+    "Resources/Assets.xcassets/TransferMalibu.imageset/Contents.json": [
+      "9093affac060f45178825193cc46a03b2b7f9a4148ae14c424650b8f4ead6d99"
+    ],
+    "Resources/Assets.xcassets/TransferMalibu.imageset/car.png": [
+      "f7969b0976ead095f473e8128666876b6305a51a8cc5066b30487d96b536542b"
+    ],
+    "Resources/Assets.xcassets/TransferYukon.imageset/Contents.json": [
+      "9093affac060f45178825193cc46a03b2b7f9a4148ae14c424650b8f4ead6d99"
+    ],
+    "Resources/Assets.xcassets/TransferYukon.imageset/car.png": [
+      "cd65ba24ef6174124d5fa9ea1cb4227ce713041f12c621edea98ee7aec2fdafb"
+    ],
+    "Resources/Assets.xcassets/ZiyaratQuba1.imageset/Contents.json": [
+      "049b9832d369fe37249a2467ff2ba9ab5d0f7cd2e6c358cd1ec7ceaf4db1ed1f"
+    ],
+    "Resources/Assets.xcassets/ZiyaratQuba1.imageset/quba-1.jpg": [
+      "f3a1e6cacb2ee20c3a7dcac31fb2ffad68679507c7759b18f6330aa8759fd5ff"
+    ],
+    "Resources/EndpointConfig.json": [
+      "6908ec8481afd2d44d4d9ade0762d75724617c12d42323baa50e593865f58742"
+    ],
+    "Resources/iumrah-notification.wav": [
+      "8cee475a36a92382a04e4c1fb9bfef6fce444cab130aa71e55e474324c48a21d"
+    ],
+    "Resources/iumrahBusiness.entitlements": [
+      "19b3fc3585d7c206ec69224338242a617e5fcf36e0d4466b85ff7914036acac9"
+    ],
+    "Resources/iumrahBusinessMac.entitlements": [
+      "7bd580394fa55a02a1f4907d4307ffade6e3d04d2d8e7127753e5b2fc22deb38"
+    ],
+    "Shared/KeplerEndpointPolicy.swift": [
+      "eedea152ae54c26951046a92b281a4765e63aba74f358faabd87b3e4203537d4"
+    ],
+    "Sources/App/AgencyGroupStore.swift": [
+      "91051e6011c23d149f243a5780d5d8ad154702aaae2dbbf67de2837f37bfdd17"
+    ],
+    "Sources/App/AgencySalesStore.swift": [
+      "1de2a18aa567796898f048d7f74c5e1dbd807a426f0b51dd711ef2ae97231c1b"
+    ],
+    "Sources/App/AuthStore.swift": [
+      "0b9d81f6c21811838542459c8cab100ec236bd878164672dfa9230d08a602a07"
+    ],
+    "Sources/App/BusinessPlatformWindowConfiguration.swift": [
+      "1214b2dbff3c2f3f3a82738929de9596c69a41c81550cf5f75a2ab22d065cb5e"
+    ],
+    "Sources/App/IumrahBusinessApp.swift": [
+      "c34f227d083532b62942b12d198aacfec91d5d447a9d5596cdb05377be24ab8e"
+    ],
+    "Sources/Core/AgencyBrandPalette.swift": [
+      "b419edf0f6192d4ef54b71b0760cf370d539d0a83b767851fa5746fa8b3bf43d"
+    ],
+    "Sources/Core/AgencyCreationJournal.swift": [
+      "d84a10bbe4d91ce02d4653163920246d262ea2d3821b4a41ef268c7dc875b9b2"
+    ],
+    "Sources/Core/AgencyIdentityPolicy.swift": [
+      "7903e78866b1062f1fb3816cbec55ab04da7abaa27cb2699476c1c0026b0e057"
+    ],
+    "Sources/Core/AgencyInstallationVault.swift": [
+      "0d6ca1998723fbcf0c3dd213c002b1e175787a3159124fd19f4b385d914e4f60"
+    ],
+    "Sources/Core/AppConfig.swift": [
+      "b1144fa22730fc9b354436fe14683f3d5856275c1570bcf769ac303c0d47ba7b"
+    ],
+    "Sources/Core/BusinessAdaptiveLayout.swift": [
+      "b8793d97bdf004c4016e69c9ef332e4d97db5aa6d90b588278c052880b9240ec"
+    ],
+    "Sources/Core/BusinessAnimationPalette.swift": [
+      "a398b29ee5f472838c856ada1fb8a520e72909eea0949eedc1669e14025de7b4"
+    ],
+    "Sources/Core/BusinessAppLock.swift": [
+      "acccfb6e9cfd02a1656610309655496e8fd4d6fc3be756f0464181d2cdca9215"
+    ],
+    "Sources/Core/BusinessBookingProgress.swift": [
+      "deaa75815d0174add081abb84c2389968005ead7b31612183972431a08244809"
+    ],
+    "Sources/Core/BusinessConfiguratorPricePreview.swift": [
+      "9cd1550ba4cdcbb24b42eda2d5567f5dbf56235a56ca36f8214da7c5f2a1f6cb"
+    ],
+    "Sources/Core/BusinessFlightSource.swift": [
+      "f961405ac94cbaa8bbdba22a53666d85ceced56837c8eeffae70866062336b5d"
+    ],
+    "Sources/Core/BusinessMotion/BusinessOrbitPalette.swift": [
+      "136ac662032bf594b9578eb9c3ed714e7bf8269a4444326b430913d1d8045faf"
+    ],
+    "Sources/Core/BusinessMotion/BusinessOrganic.swift": [
+      "3b5b2b5e67006a7383a753a7ee41f4a6e4cc660145f9d107dc5127ae93c50f7c"
+    ],
+    "Sources/Core/BusinessMotion/BusinessOrganicGeometry.swift": [
+      "a0d0b101144c7049eac4afb9ec4b5f3f157a5ae355c19418fe06a762be645375"
+    ],
+    "Sources/Core/BusinessNotifications.swift": [
+      "ea7a85fb554c387a8bf089a5345754816ce2a84d2d2782006ece1f76fab33f9f"
+    ],
+    "Sources/Core/BusinessOrbit.swift": [
+      "7357649b8a6e2880e2a614dfe82cd814581c20e38a10c8fbf4419e55d9f0dc7e"
+    ],
+    "Sources/Core/BusinessRootMasthead.swift": [
+      "d8f7b429a92d76bdc2a692ab86248174725e6a89b2c9fdf0f79457470cbe9c6a"
+    ],
+    "Sources/Core/BusinessSessionSecurity.swift": [
+      "062305db00feff6888abf4dd5538bea7e6ea4a4b60f11c3196a53a298d88e051"
+    ],
+    "Sources/Core/BusinessStabilityValidation.swift": [
+      "cce02e2b67bd19f4733d5679186bb35a935182c5219628eb0483e7272ddda34b"
+    ],
+    "Sources/Core/BusinessStaffAuthPersistence.swift": [
+      "bc5153fa4bb8cb2ca5777a4ae9f65f52dbf6d7654810a0d3f1b7e0cdb1c4f6b6"
+    ],
+    "Sources/Core/BusinessWorldMapHeader.swift": [
+      "2f1adbb22735282dccd4ec68af37ef27019db1fe15c121d9625eb0642c445086"
+    ],
+    "Sources/Core/Design.swift": [
+      "d7865c401604821f413f30d33889b7ff32a5a3e47b352c9cea58d6125fb586a3"
+    ],
+    "Sources/Core/IumrahNotificationSound.swift": [
+      "5138d278abb1305a75094bba0ef0dc2bfcf0b7e3adcd470f2d69a6412fd8e368"
+    ],
+    "Sources/Core/IumrahOrbitV5.swift": [
+      "c76db948b94497f0770755a035b78409e704ea3fb34d005e82b99d5b8ddae05a"
+    ],
+    "Sources/Core/IumrahOrbitV5Geometry.swift": [
+      "3e87acb429ea43d18f93e8e067e8a4f4c249ac111a7b1b8c5f2801bdb756e474"
+    ],
+    "Sources/Core/NavigationOverlayKit/Motion.swift": [
+      "6baa6327b861d1dc8f44e0a83385efeac23f533a01e8781d066893970ddea553"
+    ],
+    "Sources/Core/NavigationOverlayKit/NavigationOverlay.swift": [
+      "b85b28366e9e815219604e25f5414a7f534c5434d4e50314f0b87e61f04c8a04"
+    ],
+    "Sources/Hotels/HotelBatchImportView.swift": [
+      "70534dd95865b2549b60b05f6167a21a81283c11f2234f11677d5a91ed22bea2"
+    ],
+    "Sources/Hotels/HotelImportCoordinator.swift": [
+      "cd0374013b93668650a4210e333ecfe8939879f86872149b35a50ddf668236cf"
+    ],
+    "Sources/Hotels/HotelImportSessionView.swift": [
+      "0d151a833e62faddf0aa71a9c4ba7593c330cf5a4f09e9be4eac9a24a3726724"
+    ],
+    "Sources/Hotels/HotelNormalizer.swift": [
+      "6c7e64d5d78a02fcf8d8646ca53e865d660190a6a284a2c4a65eec013ba2e16e"
+    ],
+    "Sources/Hotels/HotelReviewView.swift": [
+      "ab0e1e58989f075605501bee78a37a765e9a6ced0618719efa88bfcbe5ab519a"
+    ],
+    "Sources/Hotels/ImageOptimizer.swift": [
+      "d7ec615709ea475ec385b728c7e293d75c66fd2c7d1bcb659f729f7da4a40749"
+    ],
+    "Sources/Hotels/ImportWebView.swift": [
+      "11b9c8dca6b8dd21787523a56e1dd7e4644e18bd7432038e4b62f130fa90da6a"
+    ],
+    "Sources/Models/AdminModels.swift": [
+      "2f74d95a71ee0c38f46c6f5811537224ea4258eae39f3181d733224e49c1b611"
+    ],
+    "Sources/Models/AgencyConnectContract.swift": [
+      "b8f9bac13d14391b0913a02f0cdd5b943b225f8bb17aa0e096dcbe7acd1a94e4"
+    ],
+    "Sources/Models/AgencyDocumentImport.swift": [
+      "cb40d4a83fc7d0e5ece7956747124d595830e6cc4994390c76bc36cd4167a009"
+    ],
+    "Sources/Models/AgencyGroupContract.swift": [
+      "b7f8c40f730277baea96cd2d613aaeb5b338cfc8effafeaa662d2bfaf62636b1"
+    ],
+    "Sources/Models/AgencyLogisticsContract.swift": [
+      "0aef43e94a7f2b7fb3b708c5ed76e0d9b639186d0e9d03b46d4c3f2cdde058ed"
+    ],
+    "Sources/Models/AgencyLogisticsDraft.swift": [
+      "b0312676f2d1060555a2539da097633c00875918f8f0efbf5ec471663ded8797"
+    ],
+    "Sources/Models/AgencyManagementContract.swift": [
+      "37dccef7a7fb9e899c401df3d89d88ffe7a55c34d02e6887c804069f0dbb3ede"
+    ],
+    "Sources/Models/AgencyPlanningContract.swift": [
+      "f3e5d82bdad7bc3ca67f68b7e2d72f8ef732e89c35fdd2d6483387f915f53d61"
+    ],
+    "Sources/Models/AgencySalesContract.swift": [
+      "e1f03078a3c3607ae6613374efa0abe70ae23ab691149eb00dc7c943089d4317"
+    ],
+    "Sources/Models/BusinessCapacityPlan.swift": [
+      "a09eace109107f3048dbef67041e6b237ba50e7c96f5a23848a49b2acb68acd7"
+    ],
+    "Sources/Models/BusinessManualBookingReceipt.swift": [
+      "62c57824650481ae475695a94ca3af5e255c94d49b37e31593fcff097435c9ef"
+    ],
+    "Sources/Models/BusinessSessionModels.swift": [
+      "dab6da4f06c78dc5de7e13ad7ec09b3546a18c028d5ae7524784fa4bc4b71e6d"
+    ],
+    "Sources/Models/BusinessTourPlanning.swift": [
+      "8e8e3f729edeec94ab940395dedb40754f963bd1201b2484b5d00928852d58b7"
+    ],
+    "Sources/Models/BusinessTripDetails.swift": [
+      "b999ef9b5f10402f6ab6d1cdd919d605c25ffc1d75cfd6a26532779e27f8d334"
+    ],
+    "Sources/Models/DepartureParty.swift": [
+      "ff36c14b2b3ea170d680bd976db071f350353d8723c3891e678558b8fe4e15a1"
+    ],
+    "Sources/Models/ESIMAccessModels.swift": [
+      "f74c4127784acae2f25b55aba1ee8b36dbc2f18b02e78e8ac799106b63aa1448"
+    ],
+    "Sources/Models/FlightCurationModels.swift": [
+      "5bfc446ccf02c8ef7c7b06217a054cee3df88ca6ca4f53b92c8d36563fb5cf6b"
+    ],
+    "Sources/Models/FlightSyncModels.swift": [
+      "d38c3d3dcf2dfade50ac8ad1801f703f5f195e8174ee97e9fa2b8f548409a353"
+    ],
+    "Sources/Models/GroupDocumentBatch.swift": [
+      "a964b36e0af4874e4825e8bdc8df8b2add72a127c806de08e2016457fc0768eb"
+    ],
+    "Sources/Models/GroupOperationsDraft.swift": [
+      "014118a0f2dc0f58ab229d17496d29d921f266783d579baea6ea306f1ec61def"
+    ],
+    "Sources/Models/HotelModels.swift": [
+      "bacb2279b36e44ed451618dca1ddd1f98ac7cb18423502f2d07fa0604bcff75d"
+    ],
+    "Sources/Models/HotelSyncModels.swift": [
+      "3a10080d81b0f4c154a964955df912427299c2188c30ebbf08d02de008d2661f"
+    ],
+    "Sources/Models/NotificationModels.swift": [
+      "e70a8c0d1d1121669e4daae602a152e8316a1cc2d7ddf8fe57e54185c9dbc08c"
+    ],
+    "Sources/Models/OperationsModels.swift": [
+      "5fb02820e5c19f095366537aa5e0dae8e082d46679959795e5c58a220bb9ac21"
+    ],
+    "Sources/Models/OperatorSetup.swift": [
+      "7a15f59e6ff09615e00e3b757b4f18f0ff7066a361b47ca1335e7a2f4415597f"
+    ],
+    "Sources/Models/PassportNameReader.swift": [
+      "cd94a596cca5ca65feb69af18bd733445d7f368b00b81562662f486ea90e191d"
+    ],
+    "Sources/Models/PublishedFlightBackup.swift": [
+      "3f317ef78b2153838a1d72b95e2b820c1b63d9949d436469adb82710fa63ab82"
+    ],
+    "Sources/Models/TripSummaryFinancialReport.swift": [
+      "5ed19dbaa3d054cc43a22d7bf9d757ff2b6287977ed2a403d5220acb92e21e25"
+    ],
+    "Sources/Models/UmrahPackageDraft.swift": [
+      "ac38553b8963611c1db5b5808f7cd7a57d0fe065f6e8b594c9d6649cfda9cc22"
+    ],
+    "Sources/Models/ZiyaratModels.swift": [
+      "fdb09ad840f6f4710238d992b204e8beb1caf598b43a64f9f7712acfe1f7ddfe"
+    ],
+    "Sources/Networking/APIClient+BookingPriceLock.swift": [
+      "28d414a8a57cae6eb4be38a9a3a23dd33458d7f0f9ff0964c0c090f6080b275b"
+    ],
+    "Sources/Networking/APIClient+ESIMAccess.swift": [
+      "863598ecec4c062d7dc92e55fa57a2552b37e8537e0fa6043d24fc3d9ab7e9a1"
+    ],
+    "Sources/Networking/APIClient+FlightCuration.swift": [
+      "5732f2a957924c1570e9edeee43b7e367f55805e1f9d31d6b349d23c197c29e8"
+    ],
+    "Sources/Networking/APIClient+FlightSync.swift": [
+      "9a7fc893d8109bcfeb38c96b085470067314287c603dff780fdb64ab0c5bff51"
+    ],
+    "Sources/Networking/APIClient+HotelSync.swift": [
+      "d66c713810edc9423c289fde7a610aff81afa67c7061c4b12e9e37502076acd0"
+    ],
+    "Sources/Networking/APIClient+IgnavUsage.swift": [
+      "9a99c03d4bc14630b30f6d15529b5deef5daa4ca153509f73c91010d192f95e9"
+    ],
+    "Sources/Networking/APIClient+Intelligence.swift": [
+      "f85dde5b26b02573d024f7b7f1a00da4f192c8b0f9211a8a977268a6fdd245e4"
+    ],
+    "Sources/Networking/APIClient+Kelvin.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Networking/APIClient+ManualBooking.swift": [
+      "f039a0f4d5d1bc5d1ea260045515403ed62ad35cfdf4ee9e9e08d7ab878bc5f8"
+    ],
+    "Sources/Networking/APIClient+Offers.swift": [
+      "3e6f58acf44699ffc4b4f5144b0191c2c35cd1a83864b6c050696b2032e5c12f"
+    ],
+    "Sources/Networking/APIClient+OperatorValidation.swift": [
+      "e24de5698707fe9eade6f959ba61a1ff22d370590b60a1bfa33f2961201bb125"
+    ],
+    "Sources/Networking/APIClient+SecurityKYC.swift": [
+      "acb8a8fad9ad6b3f8da95519d06bd1b0e6d00f22cbef27a0be9bc291e65236ab"
+    ],
+    "Sources/Networking/APIClient+StaffRecovery.swift": [
+      "87412975314aa1409e958e39d078be039a5868959096abd7272a914175b4f8fe"
+    ],
+    "Sources/Networking/APIClient.swift": [
+      "2d320beeafb5bfdc90fe8f322bb60f367ffc4ac57a9bced548157be01bc5ab95"
+    ],
+    "Sources/Networking/AgencyPlanningCatalog.swift": [
+      "aaa20dc85ce1d3fdb9f107867eb58a8de0fc825b9c2b50eaafa857a81724f222"
+    ],
+    "Sources/Networking/AgencyPollingCadence.swift": [
+      "3484677a20eccfadcce6c91dd74012e9816cb58de40a62d33ee16a0b26a64062"
+    ],
+    "Sources/Networking/BusinessPublicTransport.swift": [
+      "43b51e3e9fdf445e328c957a4dbe970984382ab7a062514723ece7538ab40282"
+    ],
+    "Sources/Networking/BusinessSessionMemoryCache.swift": [
+      "034889206776518027ca69e4595a5fb336e8df4fd40c7d91839eaf7971b312b7"
+    ],
+    "Sources/Views/AgencyBrandFields.swift": [
+      "7c7ff4b4b8b9e2682e08788d83a7eac277b3bb4bc0e462d0df596ce822751e74"
+    ],
+    "Sources/Views/AgencyCompanyDraftEditor.swift": [
+      "f2f3ffcf4af1a35047a722bff92790df2825440eaeb1c49e8ec5926eafb95250"
+    ],
+    "Sources/Views/AgencyConnectView.swift": [
+      "aa5f1d98ff1cb42c0bb1a788a8d346b92ab385563007eb8083897dfc726792c4"
+    ],
+    "Sources/Views/AgencyGroupWorkspaceView.swift": [
+      "ac51efbad09e51163af44d0553e84cfafdb4bbf5a86ed844fcb20571074dc8c2"
+    ],
+    "Sources/Views/AgencyLogisticsView.swift": [
+      "c078d5ea148e585af3ca74f05aec0889a400f545570b973d755f0f728ceb23f6"
+    ],
+    "Sources/Views/AgencyManagementView.swift": [
+      "63140edd812aa29475e599d2acf2dbd6d15981a47756e1094c65288edc093f96"
+    ],
+    "Sources/Views/AgencyPlanningCatalogPicker.swift": [
+      "c05f73d58731671bb1749139694aacb956a0adad7b558fadc1052fe1f251ea6e"
+    ],
+    "Sources/Views/AgencyPlanningForms.swift": [
+      "47c47df3758da4186a3c40d788095fd3cc625ac1509fd4713dd4a016fe529121"
+    ],
+    "Sources/Views/AgencySalesForms.swift": [
+      "d185b0921d297a5311ec88198e27b8f74ce6aaf7f2eb7cc78a67dd98236a71dd"
+    ],
+    "Sources/Views/AgencySalesPresentation.swift": [
+      "466f9b1f83f4a55aed9dc7c4fe9a45e3886394f93b3182df1434b8c6895ffa92"
+    ],
+    "Sources/Views/AgencySalesView.swift": [
+      "3716f2aa73f7606abfb957dccd687250506c1f9a3ed11630d8e7c80ea1e1cba6"
+    ],
+    "Sources/Views/BookingCheckoutAdminCard.swift": [
+      "85f40d84e0532e4ae55f3210d390602f05838bf6f7609babbe21bf8296b60e4a"
+    ],
+    "Sources/Views/BookingDetailView.swift": [
+      "c380d96a166d98d690c74429a2e32e9a8d82de87cd8e0b5119253ec8a791e7a3"
+    ],
+    "Sources/Views/BookingESIMAdminCard.swift": [
+      "d6f5c87949a20e37628c0d28e1843f6b9726ebb5a1736f8c8c41ec974060c8b8"
+    ],
+    "Sources/Views/BookingItineraryEditor.swift": [
+      "826acb8da76a22d228a5d3f7b6f689e8eccc5bc9fb16c0ebe2af35a6af929ac4"
+    ],
+    "Sources/Views/BookingPricingEditorSheet.swift": [
+      "65899a29e02a9938697b927806776323480bc98909447c788d6487c21afd72a5"
+    ],
+    "Sources/Views/BookingRefundPreviewCard.swift": [
+      "c2e2d155c497477abf9620e3d68c79848fb4325dd8fb3519c9bf421072b09896"
+    ],
+    "Sources/Views/BookingSecurityAdminCard.swift": [
+      "f830b504c8b470b92d8438550f3c7a9e622719f2457788dfe7b46370c931ec8b"
+    ],
+    "Sources/Views/BookingsView.swift": [
+      "df2b0f34ba08051feded51bcbdac54d3acd7998894ed6daddc85e60e9a23ea80"
+    ],
+    "Sources/Views/BusinessAccountHome.swift": [
+      "b4386dab8d1f6e2ad39fecdbce13ccfde89ed20612e037d91c34bac90819bb83"
+    ],
+    "Sources/Views/BusinessAirlineLogoView.swift": [
+      "84f062635faa1f439f76c4af156b047c17e38351f4a432ee317c5a90eb8704a7"
+    ],
+    "Sources/Views/BusinessAppUnlockView.swift": [
+      "3ca42d4efeef133e28f4d64760d9ea288febd42e795684076b1b847b24254103"
+    ],
+    "Sources/Views/BusinessCapacityEditor.swift": [
+      "747e873eda90b8c8c5263edb797671536c8d91016f53385b4d46fcfc7fa547d1"
+    ],
+    "Sources/Views/BusinessCatalogsView.swift": [
+      "f5301909230971f81e477a357e5f9188fa49cbfdd8e9f89256b0d69fb86b468b"
+    ],
+    "Sources/Views/BusinessChatConversationStyle.swift": [
+      "ef9e3c9bd78407a7a811f54ac2ea8f9ff03535fdaf42cdf6ae68e207589efdc8"
+    ],
+    "Sources/Views/BusinessCustomerPicker.swift": [
+      "ed34ac83d067dfec8409827623452d0cb9b14b6c33f9275f03bb0a19177bdd2c"
+    ],
+    "Sources/Views/BusinessKelvinAccountView.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/BusinessKelvinPresence.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/BusinessLaunchMark.swift": [
+      "bbfc88315fa84c3a2b42a8f461fa76d9a4498f937b13f25fa97b7ee6cab685fb"
+    ],
+    "Sources/Views/BusinessNativeConfiguratorView.swift": [
+      "54df6b6dece5f4dbd7ac83b19629f3417394a97ed48e882ff0d020b64aaf6726"
+    ],
+    "Sources/Views/BusinessNotificationSoundView.swift": [
+      "3a432238992efba920a0ee21bf9ad64b0a2c75353b6f91b9a9049eea4d6c7ca4"
+    ],
+    "Sources/Views/BusinessNuiteeHotelsView.swift": [
+      "316eb8cc2e528c408ac2fe20eb2b835d3d43661a26b970624b4ab17a1b0e0ba2"
+    ],
+    "Sources/Views/BusinessOffersView.swift": [
+      "afe26e9da1779a1ffba30bd4a251d1b7528627ce0c7ad61740729b78c94e3919"
+    ],
+    "Sources/Views/BusinessOperationsReview.swift": [
+      "ba48ee21665fa8a6dc186fd53f7c6e34896338b49141d227dfa58d21aa97c1ff"
+    ],
+    "Sources/Views/BusinessOperatorCalendarView.swift": [
+      "ec06d86db0bdd3722f266a8f3d0f218d0824a0545415ba8da06590575a01492d"
+    ],
+    "Sources/Views/BusinessOperatorOperationsView.swift": [
+      "7f6b568c29f341cc655ece0af3363a3a775ff95bf8463e7aecd22fb22067332a"
+    ],
+    "Sources/Views/BusinessPrivateImage.swift": [
+      "01d6e8aed1107fad207f7726cd0a482c69cf6d615ac5dec7ba2e9641f31defce"
+    ],
+    "Sources/Views/BusinessPushDiagnosticsView.swift": [
+      "274bfa274c71ed8b8fb5638d5c17cf4da06e39bc4362d6c958ff674eea89a083"
+    ],
+    "Sources/Views/BusinessQuickAccessMenu.swift": [
+      "42c42be3e4b43bc9975a3c277594a1a3c49308846da98c98e13e5a13927b9f6d"
+    ],
+    "Sources/Views/BusinessSecuritySettingsView.swift": [
+      "12f9f6243dd48cf69647d7789cd3baa63bf59b617e4b36fd75c1fa7e738ec6b4"
+    ],
+    "Sources/Views/BusinessSidebar.swift": [
+      "c03e397dde1d3112a4103f9510d62444f65d25520d66bce0234d8fa7a98c3d2d"
+    ],
+    "Sources/Views/BusinessTabView.swift": [
+      "04d41f4a030888343983131f558a14d39b46589f7eb78fdf2f808003b68a115c"
+    ],
+    "Sources/Views/BusinessTourPlanningView.swift": [
+      "3f5d973adac102ade76c90d68af47cce98add51fafc2fe95e39654c6d56d9485"
+    ],
+    "Sources/Views/BusinessTripDetailsView.swift": [
+      "571aa63791da482621e2a56c37f229d382c43b112644abe3fbe8122e7498ea9e"
+    ],
+    "Sources/Views/ChatsView.swift": [
+      "89c03ef0ed10a0f5111a62655da2bf18a433cc041387c7f67b4c93da5cef71ab"
+    ],
+    "Sources/Views/ClientArchiveView.swift": [
+      "3a66cabf85f88c804c50b93948e3fe9a00ec7334188c15500bfb71fb19659a29"
+    ],
+    "Sources/Views/DepartureChooser.swift": [
+      "6482de5aaad70bdd274a7abd83f9a6b9073b457244e9b70cb089614efc8185ca"
+    ],
+    "Sources/Views/DeparturePartyView.swift": [
+      "9ef88e9e134ed26df94c03808ea741bb6e0fbdd0a754efdbf2bbc465463b2f6f"
+    ],
+    "Sources/Views/ESIMCenterView.swift": [
+      "9cc39cf6efa9ed135fbf659a2afa9d81fd982af2e4fcf0cbe3e3fefbd9a96443"
+    ],
+    "Sources/Views/EmployeesView.swift": [
+      "115719977960c01076a0d1ae6c4135debe0bed8c83aa15c632808d809142dd43"
+    ],
+    "Sources/Views/FlightCurationView.swift": [
+      "021f6122ea3d7ca4d573cb106d1de64c2af41f7232af35e51792b33bd9be1562"
+    ],
+    "Sources/Views/FlightHubMonitorView.swift": [
+      "c1524ac872cea8dc1c9bfee251452c101f67101162cafb5cc359b2b13ca9247f"
+    ],
+    "Sources/Views/FlightHubPriceHistoryView.swift": [
+      "5c5e52cc7e4fa3a0e940aacea892527ab17e389d174d967400b14a679ffce12e"
+    ],
+    "Sources/Views/GroupArchive.swift": [
+      "a0ddf462dd146c65d8af87a54774bdf57dca6524997a63122172f1744b62b3f9"
+    ],
+    "Sources/Views/GroupDocumentReader.swift": [
+      "6a505eed5ad4d22af0cee3048ad92d342bd4dd60ef0aa75f118a2f94c3ed70be"
+    ],
+    "Sources/Views/GroupDocumentReview.swift": [
+      "7f0f14e10c44c32a496c40567913a089374790edb4740662d3de941f0dba8766"
+    ],
+    "Sources/Views/GroupOperationsExample.swift": [
+      "244e32a462b443111d251d33b81ab3840747af2054caf2cee34ba29cf3022a82"
+    ],
+    "Sources/Views/GroupOperationsWorkspace.swift": [
+      "59f2456084e03f75a723ba6c5bb2fa6011a79c04f297cbf9988a5508a8e6d2f6"
+    ],
+    "Sources/Views/HotelAdminDetailView.swift": [
+      "a38a99ca7a5393d822fb53fd5232c3d4aa9c1fe578d9dbcf587d1d31961164c5"
+    ],
+    "Sources/Views/HotelPriceMonitoringView.swift": [
+      "7b4e6c891dea1fd04cacaf5ffc7d7d2125a4afed877ce123d0081cc9909178f7"
+    ],
+    "Sources/Views/HotelsView.swift": [
+      "7d01652fea1b465cb4afeabf5fd282ed1ad9ad86c5e02d7d65b62c34de4151c7"
+    ],
+    "Sources/Views/IntelligenceView.swift": [
+      "23a6f3f845e0d17e8dc6abdd9ce6cd5011dc24a94f6f0f6eab76c511b9a0f87a"
+    ],
+    "Sources/Views/KelvinBrand.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/KelvinDrawerPhysics.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/KelvinDrawerShell.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/KelvinView.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/KelvinVoiceOrb.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/KelvinVoicePreferences.swift": [
+      "1e04381514d09fed547d45a01946c1d306c8a92d7e83dc292347bd4f1842773e"
+    ],
+    "Sources/Views/LoginView.swift": [
+      "3c1fb7f388dc8b43ffcd7b857cd5f4e6873068743d92b854d2dd4773428d2b6e"
+    ],
+    "Sources/Views/NotificationsComposerView.swift": [
+      "fa6ef857be548ea23140b913549b86f268df6e457db1a733421da83200af82c0"
+    ],
+    "Sources/Views/NuiteeCatalogCoverageView.swift": [
+      "4d4546954a0f5ed59d468dc4f61416030f6bc6bcd8046d3589d7728d63800cb7"
+    ],
+    "Sources/Views/OperatorCompany.swift": [
+      "fa33cdec5e9961ce17bb2d58b75d63137c8562770c4bcbbc128191a508a54629"
+    ],
+    "Sources/Views/OperatorDiagnostics.swift": [
+      "868fa273de45ce1725fa978cfeda7effbd732f74a44721082fcc98a7c475eb74"
+    ],
+    "Sources/Views/OperatorFinanceView.swift": [
+      "f98568887a2ac6998f45f0bba82e1b9541994d951c9012fe9ea26e2df567a022"
+    ],
+    "Sources/Views/OperatorPresentation.swift": [
+      "3382eb7f2783b8719aee98b4f25ca51d17cb9d5b2abb02cac53db3db6b487210"
+    ],
+    "Sources/Views/OperatorSetupView.swift": [
+      "7e68a091e15ac96f7597eb94ebcdea7ddeeed1c008fe8ddeb71179d5dfa66f32"
+    ],
+    "Sources/Views/OverviewView.swift": [
+      "39a2c1a1ef5d0bb5e4e8c99fdafb2f4b5204a506e7a6c8ed3f032d0a331ab030"
+    ],
+    "Sources/Views/PackageSupportBusinessView.swift": [
+      "49664f6ba97bc721f17a4365ab0a06140b782f1a5bd18c12d5fab005b36ddd5a"
+    ],
+    "Sources/Views/PassportNameImport.swift": [
+      "c7c96a6471d38821518341950e3c4d8ee10d5dffe3095cd90d5462ba550d7472"
+    ],
+    "Sources/Views/PaymentsView.swift": [
+      "32db82cb2d8646d1ae030f0a26c87cee14b3ca03eb1813665dafcc0416bb282c"
+    ],
+    "Sources/Views/PrimaryHotelsView.swift": [
+      "4945f1442600835a1667ebbdba0336654f104ebe6e92ece265a66043c6b7eecd"
+    ],
+    "Sources/Views/ProfileView.swift": [
+      "02fbc076c55d70f0b3b75f620001d424dc906de22e1a21f41d8fbb7531dbba94"
+    ],
+    "Sources/Views/RootView.swift": [
+      "b96a787ecbfd604fe77debb86ed22f9c54eb37e8091c83e15ba6278130e188d8"
+    ],
+    "Sources/Views/StaffInvitationSheet.swift": [
+      "41a4afedf660cd27be771005cfded4dee59b2ca95ac8a8c76acc851cdd4c314e"
+    ],
+    "Sources/Views/TelegramCareInbox.swift": [
+      "a818aad86ceedf9a8d763087455a377be61f5b82d57c5b1d93b95d047acd1b6b"
+    ],
+    "Sources/Views/TripSummaryFinancialReportView.swift": [
+      "fe5405ede85a5bae0d5be34be713c2a45b889df1bc148afb0289764f8a6568a1"
+    ],
+    "Sources/Views/UmrahBuilderView.swift": [
+      "8b6cff018c91ce0bf43d889ba4f3326285b1247e3208533e1d0dbfb2793fa454"
+    ],
+    "Sources/Views/ZiyaratsView.swift": [
+      "d21650a34e5415c5f63bdf86b6da1cdb81c69578fa14e0448c072a8ed18980a2"
+    ],
+    "scripts/review_legacy_signing.py": [
+      "17bf72994e21887e46aae08fbfd0846bd8a06c377cadfc4a92c399d6bd6a9449"
+    ],
+    "scripts/verify_business_apple_release.sh": [
+      "83797ad5afc0d9db882f08b0f0d4549ec6f0f39cb137a20c8a3fbfbfc2bba906"
+    ],
+    "scripts/verify_business_connect_compile.sh": [
+      "04e43051a2261297e9656c8aad53f6204c30a3b57b9155134f735a1ddca10c04"
+    ],
+    "scripts/verify_business_foundation.sh": [
+      "e0972395cd22f67aee77288df884086ccc4b224ce3e8befff3f063bf3b5bbe7d"
+    ],
+    "scripts/verify_business_stability_apple.sh": [
+      "c0e6a781d1a5d9fd9f1498f12dc85c30d09d5d4335b23800824b6b0f95786cb3"
+    ],
+    "scripts/verify_root_identity.py": [
+      "5ecd35fa431cd322806fba837d0c0380f908003b2b3bb593065d3c36de97424f"
+    ],
+    "scripts/verify_stability_patch.py": [
+      "b4ca37136c47dc668262e5951029cb0042abfedc16b11975821c3ce19f9f59b9"
+    ]
+  }
+}

@@ -135,7 +135,7 @@ struct AgencyIdentityTransport: AgencyIdentityServing {
             throw Failure.conflict
         case 423: throw Failure.locked
         case 429: throw Failure.limited
-        case 404, 405, 503: throw Failure.unavailable
+        case 404, 405, 500...599: throw Failure.unavailable
         default: throw Failure.unconfirmed
         }
     }

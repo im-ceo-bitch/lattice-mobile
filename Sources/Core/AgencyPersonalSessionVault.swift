@@ -3,9 +3,12 @@ import Security
 
 /// Only the personal bearer is persisted. Device proof stays in the separate
 /// installation vault; company leases and passwords never reach this store.
-struct AgencyStoredSession: Codable, Sendable {
+struct AgencyStoredSession: Codable, Sendable, Equatable {
     let bearer, installationID, iumrahID, email: String
     let expiry: Date
+    // Local generation only, never sent to the server. Records written before
+    // this field was introduced decode with a nil generation.
+    var recordID: UUID? = UUID()
 }
 
 @MainActor protocol AgencySessionPersisting {
@@ -30,11 +33,21 @@ struct AgencyStoredSession: Codable, Sendable {
         try directory.setResourceValues(values)
         return directory.appendingPathComponent("installation-v1")
     }
+    // fileExists can also return false for a protected, inaccessible file.
+    // Only a missing marker (or an invalid version) proves a new installation.
+    static func hasCurrentInstallation(at file: URL) throws -> Bool {
+        do {
+            return try Data(contentsOf: file) == Data([1])
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            if !FileManager.default.fileExists(atPath: file.path) { return false }
+            throw error
+        }
+    }
     private func prepare() throws {
         let file = try marker()
         // Keychain can survive deletion of an iOS app. The excluded sandbox
         // marker does not; never restore a bearer from a previous installation.
-        if !FileManager.default.fileExists(atPath: file.path) {
+        if try !Self.hasCurrentInstallation(at: file) {
             try deleteItem()
             try Data([1]).write(to: file, options: [.atomic, .completeFileProtection])
         }
@@ -77,8 +90,9 @@ struct AgencyStoredSession: Codable, Sendable {
     func clear() throws {
         // Remove the marker first. Even if deleting the item fails, a later
         // launch cannot restore it without first successfully deleting it.
-        let file = try marker()
-        if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+        // A temporarily inaccessible directory must not prevent a Keychain
+        // delete attempt. If it fails too, the store blocks restoration.
+        if let file = try? marker() { try? FileManager.default.removeItem(at: file) }
         try deleteItem()
     }
 }

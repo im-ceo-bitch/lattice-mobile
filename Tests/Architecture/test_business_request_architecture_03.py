@@ -91,7 +91,13 @@ class BusinessRequestArchitecture03(unittest.TestCase):
 
     def test_live_sale_only_polls_visible_path_and_backs_off(self):
         view = src('Views/BusinessActiveSalesView.swift')
-        self.assertIn('AgencyPollingCadence(interval: 15)', view)
+        # Master 03 checks only a scoped watermark during idle periods.
+        self.assertIn('AgencyPollingCadence(interval: 6)', view)
+        self.assertIn('AgencyPollingCadence(interval: 15, maximum: 120)', view)
+        self.assertLess(view.index('client.saleClock(org)'),view.index('client.activeSales(org)'))
+        self.assertIn('if current == listRevision', view)
+        unchanged = view.split('if current == listRevision',1)[1].split('client.activeSales(org)',1)[0]
+        self.assertIn('return', unchanged)
         self.assertIn('AgencyPollingCadence(interval: 3)', view)
         self.assertIn('if selected == nil && !creating', view)
         self.assertIn('viewDocument == nil && !connectOpen', view)

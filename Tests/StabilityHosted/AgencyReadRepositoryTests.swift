@@ -117,7 +117,7 @@ final class AgencyReadRepositoryTests: XCTestCase {
         } catch { XCTAssertTrue(error is CancellationError) }
     }
 
-    @MainActor func testPollingCadenceBacksOffAndManualRetryResumes() {
+    @MainActor func testPollingCadenceBacksOffAndManualRetryResumes() async {
         let poll = AgencyPollingCadence(interval: 3)
         XCTAssertTrue(poll.begin(force: false, now: 100))
         XCTAssertFalse(poll.begin(force: false, now: 101))

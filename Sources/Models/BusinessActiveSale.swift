@@ -5,6 +5,23 @@ struct ActiveSale: Codable, Identifiable, Equatable {
     let party, unitMinor, totalMinor, revision, startDay, changed: Int
     let state: String
     let hasContact: Bool
+    var deliveryAttention: Bool? = nil
+    var cashPaidMinor: Int?
+    var cashDueMinor: Int?
+    var cashRequestedMinor: Int?
+    var reductionMinor: Int?
+    var netTotalMinor: Int { totalMinor - (reductionMinor ?? 0) }
+    var validSummary: Bool {
+        let total = unitMinor.multipliedReportingOverflow(by: party)
+        return (1...20).contains(party) && revision >= 0 && unitMinor > 0 &&
+            !total.overflow && total.partialValue == totalMinor &&
+            (0...totalMinor).contains(reductionMinor ?? 0) &&
+            (cashPaidMinor == nil) == (cashDueMinor == nil) &&
+            (cashPaidMinor.map { (0...netTotalMinor).contains($0) && cashDueMinor == netTotalMinor - $0 } ?? true) &&
+            (cashRequestedMinor.map { $0 > 0 && $0 <= (cashDueMinor ?? 0) } ?? true) &&
+            ["draft", "reserved", "cancelled"].contains(state) &&
+            UUID(uuidString: id) != nil && UUID(uuidString: groupID) != nil
+    }
     var stateTitle: String {
         switch state { case "draft": return "Черновик"; case "reserved": return "Места зарезервированы"; case "cancelled": return "Отменена"; default: return "Неизвестно" }
     }
@@ -45,7 +62,7 @@ struct ActiveSaleContact: Codable, Equatable {
     var ready: Bool {
         let v = cleaned
         let emailOK = v.email.isEmpty || (v.email.contains("@") && v.email.contains(".") && !v.email.contains(where: { $0.isWhitespace }) && v.email.utf8.count <= 254)
-        return !v.name.isEmpty && !v.phone.isEmpty && (backupPhone.isEmpty || !v.backupPhone.isEmpty) && emailOK &&
+        return (1...120).contains(v.name.count) && !v.phone.isEmpty && !v.backupPhone.isEmpty && v.phone != v.backupPhone && channels.count == v.channels.count && emailOK &&
             (v.channels.isEmpty ? !notificationConsent : notificationConsent) && (!v.channels.contains("email") || !v.email.isEmpty)
     }
 }
@@ -55,13 +72,63 @@ struct ActiveSalePassport: Codable, Equatable, Sendable {
     var issuingCountry: String? = nil
     var issueDate: String? = nil
     var placeOfBirth: String? = nil
-    var ready: Bool { verified && !firstName.isEmpty && !lastName.isEmpty && passport.count >= 4 && nationality.count == 3 && birth.count == 10 && expiry.count == 10 }
+    var cleaned: Self {
+        func clean(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+        var f = self
+        f.firstName = clean(firstName)
+        f.lastName = clean(lastName)
+        f.passport = clean(passport).uppercased()
+        f.nationality = clean(nationality).uppercased()
+        f.birth = clean(birth)
+        f.expiry = clean(expiry)
+        f.issuingCountry = issuingCountry.map { clean($0).uppercased() }
+        f.issueDate = issueDate.map(clean)
+        f.placeOfBirth = placeOfBirth.map(clean)
+        return f
+    }
+    var ready: Bool { ready(on: 0) }
+    func ready(on startDay: Int, now: Date = Date()) -> Bool {
+        let f = cleaned
+        func country(_ value: String) -> Bool {
+            value.utf8.count == 3 && value.utf8.allSatisfy { (65...90).contains($0) }
+        }
+        guard f.verified, (1...100).contains(f.firstName.count), (1...100).contains(f.lastName.count),
+              (4...24).contains(f.passport.count), f.passport.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }),
+              country(f.nationality), ["M","F","X"].contains(f.sex),
+              (f.issuingCountry ?? "").isEmpty || country(f.issuingCountry ?? ""),
+              (f.placeOfBirth ?? "").count <= 120 else { return false }
+        let today = Int(floor(now.timeIntervalSince1970 / 86400))
+        guard let birth = Self.day(f.birth), let expiry = Self.day(f.expiry),
+              birth <= today, expiry >= max(today, startDay), expiry > birth else { return false }
+        if let raw = f.issueDate, !raw.isEmpty {
+            guard let issued = Self.day(raw), (birth...today).contains(issued), issued < expiry else { return false }
+        }
+        return true
+    }
+    static func day(_ text: String) -> Int? {
+        let parts = text.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.map({ $0.count }) == [4,2,2],
+              text.utf8.allSatisfy({ $0 == 45 || (48...57).contains($0) }),
+              let y = Int(parts[0]), (1800...9999).contains(y),
+              let m = Int(parts[1]), let d = Int(parts[2]) else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let wanted = DateComponents(year: y, month: m, day: d)
+        guard let date = calendar.date(from: wanted),
+              calendar.dateComponents([.year,.month,.day], from: date) == wanted else { return nil }
+        return Int(floor(date.timeIntervalSince1970 / 86400))
+    }
+
 }
 struct ActiveSaleTraveler: Codable, Identifiable, Equatable {
     let slot: Int
     let fields: ActiveSalePassport
     let hasDocument: Bool
     let pdfVersion: Int?
+    var verifiedAt: Int?
+    var scansExpireAt: Int?
+    var scansQuarantined: Bool?
+    var needsErasure: Bool { hasDocument || scansQuarantined == true }
     var id: Int { slot }
 }
 struct ActiveSaleDetail: Decodable, Equatable {
@@ -69,8 +136,77 @@ struct ActiveSaleDetail: Decodable, Equatable {
     let sale: ActiveSale
     let contact: ActiveSaleContact?
     let travelers: [ActiveSaleTraveler]
+    var inventory: ActiveSaleInventory? = nil
+    var portal: ActiveSalePortal? = nil
+    var consistent: Bool {
+        guard ok, sale.validSummary, sale.hasContact == (contact != nil),
+              Set(travelers.map(\.slot)).count == travelers.count,
+              travelers.allSatisfy({ (1...sale.party).contains($0.slot) }) else { return false }
+        return inventory?.matches(sale) ?? true
+    }
+    var formsReady: Bool {
+        consistent && contact?.ready == true && travelers.count == sale.party &&
+        Set(travelers.map { $0.fields.cleaned.passport }).count == sale.party &&
+        travelers.allSatisfy { ($0.verifiedAt ?? 0) > 0 && $0.fields.ready(on: sale.startDay) }
+    }
+}
+
+struct ActiveSaleInventory: Decodable, Equatable, Identifiable, Sendable {
+    let groupID: String
+    let groupRevision, capacity, reserved, held, available, now: Int
+    let expiresAt: Int?
+    let open, current: Bool
+    var id: String { groupID }
+    var valid: Bool {
+        UUID(uuidString: groupID) != nil && groupRevision > 0 && (1...1000).contains(capacity) &&
+        (0...capacity).contains(reserved) && (0...(capacity - reserved)).contains(held) &&
+        available == capacity - reserved - held && now > 0 &&
+        (expiresAt.map { $0 > now && $0 - now <= 900 } ?? true)
+    }
+    func matches(_ sale: ActiveSale) -> Bool {
+        valid && UUID(uuidString: groupID) == UUID(uuidString: sale.groupID) &&
+        (expiresAt == nil || (current && sale.state == "draft" && held >= sale.party))
+    }
+    func secondsLeft(elapsed: Int) -> Int {
+        guard valid, let expiresAt else { return 0 }
+        return max(0, expiresAt - now - max(0, elapsed))
+    }
+    func unchanged(since other: Self) -> Bool {
+        // Server timestamps change even when nothing visible has changed.
+        return groupID == other.groupID && groupRevision == other.groupRevision &&
+            capacity == other.capacity && reserved == other.reserved && held == other.held &&
+            expiresAt == other.expiresAt && open == other.open && current == other.current
+    }
+}
+
+struct ActiveSaleClientPage: Decodable, Equatable {
+    struct Row: Decodable, Identifiable, Equatable, Hashable {
+        let saleID, name, title, state: String
+        let slot, revision, startDay: Int
+        var id: String { saleID.lowercased() + "/" + String(slot) }
+    }
+    let ok, more: Bool
+    let page, revision: Int
+    let items: [Row]
+    var valid: Bool {
+        ok && revision >= 0 && page >= 0 && items.count <= 40 && (!more || items.count == 40) &&
+        Set(items.map(\.id)).count == items.count && items.allSatisfy {
+            UUID(uuidString: $0.saleID) != nil && (1...20).contains($0.slot) &&
+            $0.revision >= 0 && !$0.name.isEmpty && ["draft","reserved"].contains($0.state)
+        }
+    }
 }
 struct ActiveSalePayment: Decodable, Equatable {
+    /// QA opt-in for the pre-collections travel schedule. No legacy traffic
+    /// on a production sale or the invitation screen.
+    static var legacyDiagnostics: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["IUMRAH_LEGACY_PAY_DIAGNOSTICS"] == "1"
+        #else
+        false
+        #endif
+    }
+
     struct Installment: Decodable, Identifiable, Equatable {
         let id: String
         let amountMinor, dueMinor: Int
@@ -127,7 +263,7 @@ enum ActiveSaleMRZ {
                 guard raw.count == 6, let year = Int(raw.prefix(2)) else { return nil }
                 let y = Calendar(identifier: .gregorian).component(.year, from: now)
                 var full = y / 100 * 100 + year
-                if birth && full > y { full -= 100 }
+                if birth && (full > y || (full == y && raw.suffix(4) > fmt.string(from: now).suffix(5).filter({ $0 != "-" })[...])) { full -= 100 }
                 if !birth && full < y - 20 { full += 100 }
                 let text = String(format: "%04d-%@-%@", full, String(raw.dropFirst(2).prefix(2)), String(raw.suffix(2)))
                 guard let date = fmt.date(from: text), fmt.string(from: date) == text else { return nil }
@@ -145,12 +281,41 @@ struct ActiveSalePDFVersion: Decodable, Identifiable, Equatable {
     var id: Int { version }
 }
 struct ActiveSaleConnect: Decodable, Equatable {
+    var cashPaidMinor: Int?
+    var cashDueMinor: Int?
+    var cashRequestedMinor: Int?
+    var reductionMinor: Int?
+
+    func validBalance(original: Int) -> Bool {
+        guard original > 0, (0...original).contains(reductionMinor ?? 0),
+              let paid = cashPaidMinor, let due = cashDueMinor else { return false }
+        let net = original - (reductionMinor ?? 0)
+        return (0...net).contains(paid) && due == net - paid &&
+            (cashRequestedMinor.map { $0 > 0 && $0 <= due } ?? true)
+    }
+
+    enum Topic: String, Encodable { case invite, document }
+    struct Retry: Encodable, Equatable {
+        let inviteID: String
+        let topic: Topic
+        let attempt: String
+    }
     struct Channel: Decodable, Identifiable, Equatable {
+        var attempt: String? = nil
+        var retries: Int? = nil
+        var retryable: Bool? = nil
+        var isValid: Bool {
+            ["sms", "email", "whatsapp", "telegram"].contains(channel) &&
+            ["pending", "blocked", "sending", "accepted", "delivered", "failed", "unknown", "withdrawn"].contains(state) &&
+            changed > 0 && (0...3).contains(retries ?? 0) &&
+            (attempt == nil || UUID(uuidString: attempt ?? "") != nil) &&
+            (retryable != true || (attempt != nil && state == "failed" && (retries ?? 0) < 3))
+        }
         let channel, state: String
         let changed: Int
         var id: String { channel }
         var title: String {
-            switch channel { case "sms": return "SMS"; case "email": return "Email"; case "whatsapp": return "WhatsApp"; default: return channel }
+            switch channel { case "sms": return "SMS"; case "email": return "Email"; case "whatsapp": return "WhatsApp"; case "telegram": return "Telegram"; default: return channel }
         }
         var stateTitle: String {
             switch state {
@@ -160,6 +325,7 @@ struct ActiveSaleConnect: Decodable, Equatable {
             case "accepted": return "Принято провайдером"
             case "delivered": return "Доставлено"
             case "failed": return "Не доставлено"
+            case "withdrawn": return "Отозвано"
             case "unknown": return "Результат неизвестен"
             default: return "Неизвестно"
             }
@@ -170,12 +336,89 @@ struct ActiveSaleConnect: Decodable, Equatable {
     let inviteID, url: String?
     let expires: Int?
     let channels: [Channel]
+    let documentChannels: [Channel]?
+    // Messenger approval is independent of the ability to verify a traveler.
+    // Older servers do not provide per-sale OTP capability.
+    var otpChannels: [String]? = nil
+    var verificationHint: String? {
+        guard let methods = otpChannels, !methods.isEmpty else { return nil }
+        switch Set(methods) {
+        case ["sms"]: return "Код придёт по SMS на основной номер."
+        case ["email"]: return "Код придёт на почту контактного лица."
+        case ["sms", "email"]: return "Код можно получить по SMS или на почту контактного лица."
+        default: return nil
+        }
+    }
+    var validChannels: Bool {
+        [channels, documentChannels ?? []].allSatisfy { group in
+            group.count <= 4 && Set(group.map(\.channel)).count == group.count && group.allSatisfy(\.isValid)
+        }
+    }
+
+    // Match the exact server attempt again after the confirmation dialog.
+    // A second phone may already have retried, disconnected or revoked the invitation.
+    func retry(topic: Topic, channel: Channel) -> Retry? {
+        let items = topic == .invite ? channels : (documentChannels ?? [])
+        guard ok, ready, state == "issued", invitationURL != nil, validChannels, items.contains(channel),
+              let inviteID, UUID(uuidString: inviteID) != nil, channel.retryable == true,
+              channel.state == "failed", let attempt = channel.attempt else { return nil }
+        return Retry(inviteID: inviteID, topic: topic, attempt: attempt)
+    }
+
     var invitationURL: URL? {
         guard state == "issued", let url, let parts = URLComponents(string: url),
-              parts.scheme == "https", parts.host == "iumrah.app", parts.path == "/connect",
+              parts.scheme == "https", parts.host == "iumrah.app", parts.percentEncodedHost == "iumrah.app", parts.percentEncodedPath == "/connect",
               parts.port == nil, parts.user == nil, parts.password == nil, parts.query == nil,
-              let fragment = parts.fragment, fragment.range(of: "^invite=[A-Za-z0-9_-]{43}$", options: .regularExpression) != nil,
+              let fragment = parts.percentEncodedFragment, fragment.range(of: #"\Ainvite=[A-Za-z0-9_-]{43}\z"#, options: .regularExpression) != nil,
               let expires, Date(timeIntervalSince1970: Double(expires)) > Date() else { return nil }
         return parts.url
+    }
+}
+
+/// Show field labels only. Keep the old revision locked when another device
+/// edited the same form, even if both employees appear to have entered the same value.
+struct ActiveSaleEditConflict: Error, Equatable {
+    let changes: [String]
+    let retryRevision: Int?
+
+    init(base: ActiveSaleDetail, latest: ActiveSaleDetail, editing slot: Int) {
+        var labels: [String] = []
+        let a = base.contact, b = latest.contact
+        if a?.name != b?.name { labels.append("Имя контактного лица") }
+        if a?.phone != b?.phone { labels.append("Основной номер") }
+        if a?.backupPhone != b?.backupPhone { labels.append("Резервный номер") }
+        if a?.email != b?.email { labels.append("Почта") }
+        if a?.channels != b?.channels || a?.notificationConsent != b?.notificationConsent {
+            labels.append("Уведомления и согласие")
+        }
+        var changedHere = slot == 0 && a != b
+        let keys: [(KeyPath<ActiveSalePassport,String>,String)] = [
+            (\.firstName,"имя"), (\.lastName,"фамилия"), (\.passport,"номер паспорта"),
+            (\.nationality,"гражданство"), (\.birth,"дата рождения"), (\.expiry,"срок действия"), (\.sex,"пол")
+        ]
+        for i in 1...max(1, min(20, latest.sale.party)) {
+            let old = base.travelers.first { $0.slot == i }
+            let new = latest.travelers.first { $0.slot == i }
+            guard old != new else { continue }
+            if i == slot { changedHere = true }
+            var names: [String] = []
+            if let lhs = old?.fields, let rhs = new?.fields {
+                for (path,name) in keys where lhs[keyPath: path] != rhs[keyPath: path] { names.append(name) }
+                if lhs.issueDate != rhs.issueDate { names.append("дата выдачи") }
+                if lhs.issuingCountry != rhs.issuingCountry { names.append("страна выдачи") }
+                if lhs.placeOfBirth != rhs.placeOfBirth { names.append("место рождения") }
+                if old?.pdfVersion != new?.pdfVersion || old?.hasDocument != new?.hasDocument ||
+                    old?.scansExpireAt != new?.scansExpireAt { names.append("сканы") }
+            } else { names.append(new == nil ? "анкета удалена" : "анкета добавлена") }
+            labels.append("Паломник \(i) · " + (names.isEmpty ? "проверка анкеты" : names.joined(separator: ", ")))
+        }
+        if latest.sale.state != base.sale.state { labels.append("Статус продажи") }
+        if latest.inventory?.expiresAt != base.inventory?.expiresAt { labels.append("Удержание мест") }
+        if latest.portal != base.portal { labels.append("Сверка документов и оплаты") }
+        changes = labels.isEmpty ? ["Версия продажи"] : labels
+        retryRevision = !changedHere && latest.sale.state == "draft" &&
+            latest.sale.id == base.sale.id && latest.sale.revision > base.sale.revision &&
+            latest.sale.groupID == base.sale.groupID && latest.sale.party == base.sale.party &&
+            latest.sale.totalMinor == base.sale.totalMinor ? latest.sale.revision : nil
     }
 }

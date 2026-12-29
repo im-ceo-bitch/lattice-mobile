@@ -19,7 +19,11 @@ struct BusinessSessionsView: View {
 
     @EnvironmentObject private var lock: BusinessAppLockStore
     @State private var epoch = UUID()
-    @State private var response: BusinessSessionsResponse?
+    @State private var loadedSessions: (scope: String, value: BusinessSessionsResponse)?
+    private var response: BusinessSessionsResponse? {
+        guard sessionAccessAllowed, let loadedSessions, loadedSessions.scope == scope else { return nil }
+        return loadedSessions.value
+    }
     @State private var loading = true
     @State private var workingSessionID: String?
     @State private var errorMessage: String?
@@ -296,7 +300,7 @@ struct BusinessSessionsView: View {
 
     private func clear() {
         epoch = UUID()
-        response = nil
+        loadedSessions = nil
         workingSessionID = nil
         errorMessage = nil
         confirmation = nil
@@ -304,7 +308,7 @@ struct BusinessSessionsView: View {
     }
 
     @MainActor private func load() async {
-        guard workingSessionID == nil, sessionAccessAllowed, let login = scope else { return }
+        guard !loading, workingSessionID == nil, sessionAccessAllowed, let login = scope else { return }
         let token = UUID()
         epoch = token
         loading = true
@@ -319,11 +323,11 @@ struct BusinessSessionsView: View {
                   Set(next.sessions.map(\.id)).count == next.sessions.count,
                   !next.sessions.contains(where: { $0.id.isEmpty }) else { throw URLError(.badServerResponse) }
             guard token == epoch, login == scope, sessionAccessAllowed, !Task.isCancelled else { return }
-            response = next
+            loadedSessions = (login, next)
             errorMessage = nil
         } catch {
             guard token == epoch, login == scope, sessionAccessAllowed, !Task.isCancelled else { return }
-            response = nil
+            loadedSessions = nil
             errorMessage = "Не удалось проверить сеансы. Обновите список."
         }
     }
@@ -337,7 +341,7 @@ struct BusinessSessionsView: View {
         do { try await action() } catch { uncertain = true }
         guard token == epoch, login == scope, sessionAccessAllowed else { return }
         workingSessionID = nil
-        response = nil
+        loadedSessions = nil
         await load()
         if uncertain && login == scope && sessionAccessAllowed {
             errorMessage = "Ответ не получен. Проверьте список перед повторным действием."

@@ -40,7 +40,7 @@ final class AgencyPlanningStore: ObservableObject {
     let organization: API.Organization
     let sessionID: UUID
     let expiresAt: Date
-    private let client: API
+    let client: API
     private let valid: @MainActor () -> Bool
     private var ticket = UUID()
     private var closed = false

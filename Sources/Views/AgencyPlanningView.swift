@@ -12,6 +12,8 @@ struct AgencyPlanningView: View {
     @State private var editor: AgencyPlanningRecord?
     @State private var chooseProduct = false
     @State private var retrying = false
+    @State private var workID: String?
+    @State private var pendingWork: String?
     @State private var pendingProduct: BusinessTourPlan?
     @State private var initialCreate = false
     @State private var category: String?
@@ -101,10 +103,15 @@ struct AgencyPlanningView: View {
             .allowsHitTesting(phase == .active)
             .accessibilityHidden(phase != .active)
             .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
-            .onDisappear { store.close() }
+            .navigationDestination(item: $workID) { id in
+                AgencyDepartureWorkView(client: store.client, org: store.organization, id: id,
+                    valid: { store.scopeIsCurrent && workID == id })
+                    .toolbar(.hidden, for: .tabBar)
+            }
+            .onDisappear { if workID == nil { store.close() } }
             .sheet(isPresented: $chooseProduct, onDismiss: openPendingProduct) { picker }
             .sheet(item: $editor, onDismiss: openPendingProduct) { record in
-                AgencyPlanEditor(store: store, initial: record) { product in
+                AgencyPlanEditor(store: store, initial: record, onOpenWork: { pendingWork = $0 }) { product in
                     pendingProduct = product
                 }
                 .id(record.id)
@@ -209,7 +216,7 @@ struct AgencyPlanningView: View {
             if !item.archived {
                 Menu {
                     Button("Новый выезд") {
-                        if store.eligibleProducts.contains(item) && store.hasRoom { editor = .departure(BusinessDeparturePlan(product: item)) }
+                        startDeparture(item)
                     }.disabled(!AgencyPlanningContract.canStartDeparture(item) || !store.hasRoom)
                     Button("Дублировать продукт") { editor = .product(item.duplicate()) }
                         .disabled(!store.hasRoom)
@@ -232,6 +239,9 @@ struct AgencyPlanningView: View {
             }.buttonStyle(.plain)
             if !item.archived {
                 Menu {
+                    if store.organization.managesDepartureWork {
+                        Button("Команда и план работ") { workID = item.id.uuidString }
+                    }
                     Button("Повторить выезд") {
                         if let current = store.eligibleProducts.first(where: { $0.id == item.product.id }),
                            let copy = AgencyPlanningContract.duplicateDeparture(item, latest: current), store.hasRoom {
@@ -266,8 +276,16 @@ struct AgencyPlanningView: View {
         .privacySensitive()
     }
     private func openPendingProduct() {
+        if let id = pendingWork {
+            pendingWork = nil
+            if active && store.organization.managesDepartureWork { workID = id }
+            return
+        }
         guard let product = pendingProduct else { return }
         pendingProduct = nil
+        startDeparture(product)
+    }
+    private func startDeparture(_ product: BusinessTourPlan) {
         guard store.scopeIsCurrent, phase != .background, store.canWrite, store.hasRoom, store.eligibleProducts.contains(product) else {
             section = .products; return
         }
