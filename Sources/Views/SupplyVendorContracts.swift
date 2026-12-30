@@ -76,8 +76,9 @@ struct SupplyVendorContracts: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background)
-        .navigationTitle("Договоры").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Договоры").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .searchable(text: $search, prompt: "Агентство или договор")
+        .scrollDismissesKeyboard(.interactively)
         .task { if page == 0 { await load() } }
         .refreshable { await load(refresh: true) }
         .onDisappear { generation = UUID() }

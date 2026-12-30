@@ -6,6 +6,9 @@ struct AgencyFinance: Decodable, Equatable, Sendable {
     let revision, now: Int
     let owner, cashier, canCollect, canRequest: Bool
     let totals: Totals?
+    // Actor-specific projection of reserved practice sales. It is never a source
+    // of funds for a cash, transfer, reconciliation or settlement command.
+    let sandbox: SandboxSummary?
     let members: [Member]
     let accounts: [Account]
     let groups: [GroupRow]
@@ -17,6 +20,21 @@ struct AgencyFinance: Decodable, Equatable, Sendable {
     let pockets: [Pocket]?
     let checks: [Check]?
     let recentDays: [Day]?
+
+    struct SandboxSummary: Decodable, Equatable, Sendable {
+        let revision, bookings, closed: Int
+        let totalMinor, cashMinor, onlineMinor, dueMinor: Int
+        let directMinor, platformMinor, feeMinor: Int
+
+        var valid: Bool {
+            let amounts = [totalMinor, cashMinor, onlineMinor, dueMinor, directMinor, platformMinor, feeMinor]
+            guard revision >= 0, bookings >= 0, closed >= 0, closed <= bookings,
+                  amounts.allSatisfy({ (0...FinanceAmount.maxMinor).contains($0) }),
+                  totalMinor - dueMinor == cashMinor + onlineMinor,
+                  closed < bookings || dueMinor == 0 else { return false }
+            return bookings > 0 || amounts.allSatisfy { $0 == 0 }
+        }
+    }
 
     struct Day: Decodable, Equatable, Sendable {
         let day, receivedMinor, refundedMinor, expenseMinor: Int
@@ -131,6 +149,9 @@ extension AgencyFinance {
               Set(groups.map(\.id)).count == groups.count, Set(sales.map(\.id)).count == sales.count,
               Set(entries.map(\.id)).count == entries.count, Set(pending.map(\.id)).count == pending.count,
               entries.count <= 50, pending.count <= 50, sales.count <= 50 else { return false }
+        if let sandbox {
+            guard sale == nil, group == nil, sandbox.valid else { return false }
+        }
         // Accept only the capabilities of the caller in this same snapshot.
         // A supplementary cashier grant never turns a viewer into a seller.
         let seller = ["admin", "operator"].contains(actorMember.role)
@@ -138,6 +159,7 @@ extension AgencyFinance {
         let takesDirectCash = seller && ["managers", "hybrid"].contains(mode)
         guard owner == (actorMember.role == "owner"), cashier == actorMember.cashier,
               owner || seller || (actorMember.role == "viewer" && cashier),
+              owner || seller || (sandbox?.bookings ?? 0) == 0,
               canRequest == (owner || seller),
               canCollect == (owner || takesDirectCash || receivesRequests) else { return false }
         let bound = 9_007_199_254_740_991

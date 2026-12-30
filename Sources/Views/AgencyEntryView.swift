@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// Dedicated, non-staff personal entry. No staff API or privileged tab root
-/// becomes reachable from this public entry. Identity-only workspace until later
-/// tenant-scoped operating screens are accepted.
+/// becomes reachable from this public entry. The workspace stays scoped to
+/// the selected company and the personal session that opened it.
 @MainActor
 struct AgencyEntryView: View {
     let rootPresentation: Bool
@@ -18,6 +18,7 @@ struct AgencyEntryView: View {
     @Environment(\.scenePhase) private var phase
     @EnvironmentObject private var auth: AuthStore
     @StateObject private var identity: AgencyIdentityStore
+    @AppStorage(AgencyAppearance.key) private var appearance: AgencyAppearance = .system
     @State private var sessionsPresented = false
     @StateObject private var emptyStaffDraft = OperatorSetupStore(owner: "")
     @State private var registration = false
@@ -50,6 +51,7 @@ struct AgencyEntryView: View {
 
     var body: some View {
         lifecycleContent
+            .preferredColorScheme(appearance.scheme)
             .onChange(of: startupReady, initial: true) { _, ready in
                 if rootPresentation && ready { onLaunchResolved?() }
             }
@@ -62,24 +64,14 @@ struct AgencyEntryView: View {
             if rootPresentation && identity.restoreState != .ready {
                 restoreContent
             } else if let session = identity.session {
-                // Only the organizations screen owns the title and bar appearance.
-                // Never reuse a navigation controller from another personal session.
-                NavigationStack {
-                    organizationContent(session)
-                        .toolbar {
-                            if !rootPresentation {
-                                ToolbarItem(placement: .cancellationAction) {
-                                    Button("Закрыть", action: finish)
-                                }
-                            }
-                        }
-                }
-                .id(session.client.sessionID)
-                .background {
-                    // Also covers open sheets, document viewers and nested navigation.
-                    BusinessScenePrivacyShield(identity: identity)
-                        .frame(width: 0, height: 0)
-                }
+                // Each workspace tab owns its own navigation and scroll state.
+                organizationContent(session)
+                    .id(session.client.sessionID)
+                    .background {
+                        // Also covers open sheets, document viewers and nested navigation.
+                        BusinessScenePrivacyShield(identity: identity)
+                            .frame(width: 0, height: 0)
+                    }
             } else if let account = identity.personalSession {
                 if awaitingCompany { BusinessWorkspaceLoadingView() }
                 else { companyEntry(account) }
@@ -89,8 +81,8 @@ struct AgencyEntryView: View {
                 NavigationStack {
                     entryContent
                         .background(BusinessDesign.background)
-                        .navigationTitle("Business")
-                        .navigationBarTitleDisplayMode(.inline)
+                        .navigationTitle(entryTitle)
+                        .navigationBarTitleDisplayMode(.large)
                         .businessNavigationSurface()
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
@@ -195,10 +187,7 @@ struct AgencyEntryView: View {
                                       guard identity.session?.client.sessionID == session.client.sessionID else { return }
                                       companyChoice = nil; attemptedCompany = true; explicitAccountPage = true; identity.closeCompany()
                                   },
-                                  onOpenSessions: {
-                                      guard identity.session?.client.sessionID == session.client.sessionID else { return }
-                                      sessionsPresented = true
-                                  },
+                                  personalIdentity: identity, onCloseWorkspace: rootPresentation ? nil : finish,
                                   onMembershipSelection: { organization in
                                       let id = session.client.sessionID
                                       guard identity.session?.client.sessionID == id else { return }
@@ -230,6 +219,10 @@ struct AgencyEntryView: View {
         }.padding(BusinessDesign.Space.page).frame(maxWidth: 500)
     }
 
+    private var entryTitle: String {
+        recovery ? "Восстановите пароль" : (registration ? "Создайте аккаунт" : "Войдите в Business")
+    }
+
     private var entryContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: BusinessDesign.Space.lg) {
@@ -240,17 +233,16 @@ struct AgencyEntryView: View {
                 if AgencyIdentityPolicy.isPersonalIdentityEnabled {
                     modePicker
                 }
-                Text(recovery ? "Восстановите пароль" : (registration ? "Создайте аккаунт" : "Войдите в Business"))
-                    .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("business.public.entry.title")
+                if rootPresentation {
+                    Text(entryTitle)
+                        .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("business.public.entry.title")
+                }
                 if AgencyIdentityPolicy.isPersonalIdentityEnabled {
                     Text(recovery ? "Получите код на почту и установите новый пароль." : (registration ? "Зарегистрируйтесь с вашей электронной почтой." :
                             "Войдите с электронной почтой и паролем."))
                         .foregroundStyle(BusinessDesign.muted)
                     credentialsCard
-                    if rootPresentation && !registration && !recovery && focused == nil {
-                        PresentationLink(compact: true).disabled(identity.busy)
-                    }
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Нет подключения", systemImage: "wifi.slash")

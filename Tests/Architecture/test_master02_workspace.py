@@ -9,7 +9,7 @@ def read(name):
 class CompanyAndDepartureWorkspace(unittest.TestCase):
     def test_scoped_destinations_preserve_original_root(self):
         app = read("Views/PersonalOrganizationsView.swift")
-        self.assertIn('["Главная","Пакеты","Брони","Клиенты","Ещё"]', app)
+        self.assertIn('["Главная","Пакеты","Брони","Клиенты","Управление"]', app)
         for view in ("AgencyPartnersView", "AgencyFinanceView", "AgencyDepartureCalendar"):
             route = app.split(view + "(client: client, org: org, valid:", 1)[1]
             self.assertIn("pageCurrent(page, org)", route.split("}", 1)[0])

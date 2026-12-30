@@ -72,40 +72,48 @@ struct AgencyFinanceView: View {
     private var active: Bool { valid() && phase == .active && visible }
     private var watchesQueue: Bool { !historyOnly && (saleID != nil || current == .pending || current == .cash) }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private var ledger: some View {
+        ScrollView {
             if data != nil {
                 BusinessHeaderPills(labels: sections.map(\.rawValue), selected: sections.firstIndex(of: current) ?? 0) { index in
                     guard sections.indices.contains(index) else { return }
                     select(sections[index])
                 }.disabled(refreshing)
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
-                    if let error {
-                        Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.secondary)
-                        Button("Обновить") { Task { await load(0) } }
-                            .buttonStyle(BusinessActionStyle(primary: false)).disabled(refreshing)
+            LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
+                if let error {
+                    Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.secondary)
+                    Button("Обновить") { Task { await load(0) } }
+                        .buttonStyle(BusinessActionStyle(primary: false)).disabled(refreshing)
+                }
+                if let notice { Label(notice, systemImage: "checkmark.circle").font(.subheadline) }
+                if let data {
+                    if let pendingID, draft == nil {
+                        interrupted(pendingID)
                     }
-                    if let notice { Label(notice, systemImage: "checkmark.circle").font(.subheadline) }
-                    if let data {
-                        if let pendingID, draft == nil {
-                            interrupted(pendingID)
-                        }
-                        content(data).disabled(pendingID != nil && draft == nil && current != .history)
-                        Text("Учёт в USD · " + org.name + " · " + timestamp(data.now))
-                            .font(.caption).foregroundStyle(.secondary)
-                    } else if error == nil {
-                        ProgressView("Загружаем реестр").frame(maxWidth: .infinity).padding(.top, 44)
-                    }
-                }.padding(BusinessDesign.Space.page).businessAdaptiveDetailWidth()
+                    content(data).disabled(pendingID != nil && draft == nil && current != .history)
+                    Text("Учёт в USD · " + org.name + " · " + timestamp(data.now))
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if error == nil {
+                    ProgressView("Загружаем реестр").frame(maxWidth: .infinity).padding(.top, 44)
+                }
+            }.padding(BusinessDesign.Space.page).businessAdaptiveDetailWidth()
+        }
+        .id(current.rawValue + String(page))
+        .scrollDismissesKeyboard(.interactively)
+        .refreshable { await load(page) }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if current == .groups || current == .sales {
+                ledger.searchable(text: $query, prompt: current == .groups ? "Выезд или номер" : "Название или номер на странице")
+            } else {
+                ledger
             }
-            .id(current.rawValue + String(page))
-            .scrollDismissesKeyboard(.interactively)
-            .refreshable { await load(page) }
         }
         .background(BusinessDesign.background)
-        .navigationTitle(title).navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle(title).navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -263,9 +271,45 @@ struct AgencyFinanceView: View {
         }.buttonStyle(.plain).disabled(needsRefresh || refreshing || pendingID != nil)
     }
 
+    // This projection belongs to the signed-in person, not the whole team.
+    // Keep it read-only, distinct from the ledger and outside closing flows.
+    @ViewBuilder private func sandboxBreakdown(_ state: AgencyFinance) -> some View {
+        if !fromClose, saleID == nil, groupID == nil, let summary = state.sandbox, summary.bookings > 0 {
+            DisclosureGroup {
+                VStack(alignment: .leading, spacing: BusinessDesign.Space.sm) {
+                    LabeledContent("Бронирования", value: String(summary.bookings))
+                    LabeledContent("Закрыто", value: String(summary.closed))
+                    LabeledContent("Сумма броней", value: ActiveSale.money(summary.totalMinor))
+                    BusinessInlineDivider()
+                    Text("Оплата клиентов").font(.subheadline.weight(.semibold))
+                    LabeledContent("Наличными", value: ActiveSale.money(summary.cashMinor))
+                    LabeledContent("Онлайн", value: ActiveSale.money(summary.onlineMinor))
+                    LabeledContent("К получению", value: ActiveSale.money(summary.dueMinor))
+                    BusinessInlineDivider()
+                    Text("Расчёты с поставщиками").font(.subheadline.weight(.semibold))
+                    LabeledContent("Напрямую", value: ActiveSale.money(summary.directMinor))
+                    LabeledContent("Через iumrah", value: ActiveSale.money(summary.platformMinor))
+                    LabeledContent("Комиссия", value: ActiveSale.money(summary.feeMinor))
+                    Text("Эти суммы учитываются отдельно от кассы и смены.")
+                        .font(.footnote).foregroundStyle(BusinessDesign.muted)
+                }
+                .monospacedDigit().padding(.top, BusinessDesign.Space.sm)
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Мои примеры выездов").font(.headline)
+                    Text("Получено " + ActiveSale.money(summary.totalMinor - summary.dueMinor))
+                        .font(.subheadline).foregroundStyle(BusinessDesign.muted).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .padding(BusinessDesign.Size.controlInset).businessCard()
+        }
+    }
+
     @ViewBuilder private func overview(_ totals: AgencyFinance.Totals, _ state: AgencyFinance) -> some View {
         hero("Остаток по учёту", totals.cashMinor + totals.bankMinor,
              detail: "Наличные " + ActiveSale.money(totals.cashMinor) + " · На счёте " + ActiveSale.money(totals.bankMinor))
+        sandboxBreakdown(state)
         if totals.openingMinor > 0 {
             LabeledContent("Остаток на начало учёта", value: ActiveSale.money(totals.openingMinor))
                 .font(.subheadline).foregroundStyle(.secondary)
@@ -291,7 +335,7 @@ struct AgencyFinanceView: View {
         }.pickerStyle(.segmented)
         Text(ActiveSale.money([totals.dayMinor, totals.weekMinor, totals.monthMinor][period]))
             .font(.title2.bold()).monospacedDigit()
-        Text("До вычета возвратов. Платежи iUmrah Pay учитываются после сверки.")
+        Text("До вычета возвратов. Платежи iumrah Pay учитываются после сверки.")
             .font(.footnote).foregroundStyle(.secondary)
         if let days = state.recentDays, !days.isEmpty { dayBreakdown(days) }
         BusinessInlineDivider()
@@ -412,6 +456,7 @@ struct AgencyFinanceView: View {
     @ViewBuilder private func cash(_ state: AgencyFinance) -> some View {
         if let mine = state.personalCash {
             hero("Моя касса", mine.balanceMinor, detail: AgencyFinance.modeTitle(state.mode))
+            sandboxBreakdown(state)
             balances(mine.id, state)
             opening(mine, state)
             if mine.pendingMinor > 0 {
@@ -484,12 +529,6 @@ struct AgencyFinanceView: View {
             .font(.footnote).foregroundStyle(.secondary)
     }
 
-    private func filters(_ prompt: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TextField(prompt, text: $query).autocorrectionDisabled().businessInputSurface()
-            Toggle("Только с задолженностью", isOn: $onlyDue)
-        }
-    }
     private func matches(_ name: String, _ code: String) -> Bool {
         query.isEmpty || name.localizedCaseInsensitiveContains(query) || code.localizedCaseInsensitiveContains(query)
     }
@@ -502,7 +541,7 @@ struct AgencyFinanceView: View {
     }
 
     @ViewBuilder private func groups(_ state: AgencyFinance) -> some View {
-        filters("Выезд или номер")
+        Toggle("Только с задолженностью", isOn: $onlyDue)
         let rows = state.groups.filter { matches($0.title, $0.id) && (!onlyDue || $0.dueMinor > 0) }
         if rows.isEmpty { Text("Подходящих выездов с бронями нет.").foregroundStyle(.secondary) }
         ForEach(rows) { row in
@@ -533,7 +572,8 @@ struct AgencyFinanceView: View {
     @ViewBuilder private func focusedGroup(_ id: String, _ state: AgencyFinance) -> some View {
         let group = state.groups.first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame })
         if let row = group {
-            BusinessPageHeading(title: row.title, subtitle: AgencyFinance.day(row.startDay) + " · \(row.party) чел.")
+            Text(row.title).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader)
+            Text(AgencyFinance.day(row.startDay) + " · \(row.party) чел.").font(.subheadline).foregroundStyle(BusinessDesign.muted)
             hero("К получению", row.dueMinor, detail: "Оплачено броней · \(row.paidCount) из \(row.count)")
             LazyVGrid(columns: columns, spacing: 10) {
                 metric("Продажи", row.totalMinor)
@@ -582,7 +622,7 @@ struct AgencyFinanceView: View {
     }
 
     @ViewBuilder private func sales(_ state: AgencyFinance) -> some View {
-        filters("Название или номер на странице")
+        Toggle("Только с задолженностью", isOn: $onlyDue)
         let rows = state.sales.filter { matches($0.title, $0.id) && (!onlyDue || $0.dueMinor > 0) }
         if rows.isEmpty { Text("На этой странице нет подходящих броней.").foregroundStyle(.secondary) }
         ForEach(rows) { sale in
@@ -607,13 +647,15 @@ struct AgencyFinanceView: View {
 
     @ViewBuilder private func focusedSale(_ id: String, _ state: AgencyFinance) -> some View {
         if let sale = state.sales.first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame }) {
-            BusinessPageHeading(title: sale.title, subtitle: "Бронь " + code(id) + " · \(sale.party) чел. · " + AgencyFinance.day(sale.startDay))
+            Text(sale.title).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader)
+            Text("Бронь " + code(id) + " · \(sale.party) чел. · " + AgencyFinance.day(sale.startDay))
+                .font(.subheadline).foregroundStyle(BusinessDesign.muted)
             hero("К получению", sale.dueMinor, detail: saleStatus(sale))
             LabeledContent("К оплате по брони", value: ActiveSale.money(sale.totalMinor))
             LabeledContent("Получено за вычетом возвратов", value: ActiveSale.money(sale.paidMinor))
             if !org.isPendingOwner && org.showsFinance {
                 Button { collectionOpen = true } label: {
-                    BusinessOperatorRow(title: "iUmrah Pay", subtitle: historyOnly ? "История онлайн-платежей" : "Платёжная ссылка, QR и статус зачисления", symbol: "qrcode")
+                    BusinessOperatorRow(title: "iumrah Pay", subtitle: historyOnly ? "История онлайн-платежей" : "Платёжная ссылка, QR и статус зачисления", symbol: "qrcode")
                 }.buttonStyle(.plain).disabled(refreshing || needsRefresh)
             }
             if historyOnly {
@@ -788,9 +830,14 @@ struct AgencyFinanceView: View {
             guard active, draft == nil, !refreshing, let data, cadence.begin(force: false) else { continue }
             let token = generation
             do {
-                let revision = try await client.financeRevision(org)
+                let versions = try await client.financeRevision(org)
                 guard token == generation, !Task.isCancelled, active, draft == nil else { continue }
-                if revision != data.revision || error != nil { await load(0) }
+                // Older databases and cashier-only seats omit this projection.
+                // A non-zero sales clock alone must not cause repeated full reads.
+                let salesChanged = page == 0 && saleID == nil && groupID == nil && !fromClose &&
+                    (current == .overview || current == .cash) && data.sandbox != nil &&
+                    versions.sandboxRevision != nil && versions.sandboxRevision != data.sandbox?.revision
+                if versions.revision != data.revision || salesChanged || error != nil { await load(0) }
                 else { cadence.succeed() }
             } catch {
                 if token == generation && !Task.isCancelled && active && draft == nil { handle(error) }

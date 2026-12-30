@@ -57,7 +57,7 @@ struct SupplyOrderDetail: View {
             .padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background)
-        .navigationTitle("Заказ").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Заказ").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

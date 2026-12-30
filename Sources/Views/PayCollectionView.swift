@@ -73,7 +73,7 @@ struct PayCollectionView: View {
         }
         .background(BusinessDesign.background)
         .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("iUmrah Pay").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("iumrah Pay").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -89,8 +89,6 @@ struct PayCollectionView: View {
             ContentUnavailableView("Онлайн-оплата отключена", systemImage: "creditcard",
                 description: Text(data.explanation ?? "Для этой компании платёжный канал не настроен."))
         } else {
-            Label("Тестовый режим. Реальные деньги не списываются.", systemImage: "testtube.2")
-                .font(.subheadline.weight(.medium)).accessibilityElement(children: .combine)
             balance(data)
             if let text = data.explanation {
                 Text(text).font(.subheadline).foregroundStyle(BusinessDesign.muted)
@@ -115,6 +113,7 @@ struct PayCollectionView: View {
                 .font(.subheadline.weight(.medium))
             Text(ActiveSale.money(data.dueMinor == 0 ? data.paidMinor : data.dueMinor))
                 .font(BusinessDesign.TypeStyle.hero).monospacedDigit().minimumScaleFactor(0.74)
+            Text("Sandbox · без списания денег").font(.footnote).foregroundStyle(BusinessDesign.muted)
             Divider()
             if let reduction = data.reductionMinor, reduction > 0 {
                 LabeledContent("Изначально", value: ActiveSale.money(data.totalMinor))
@@ -123,7 +122,7 @@ struct PayCollectionView: View {
             LabeledContent("Стоимость", value: ActiveSale.money(data.netTotalMinor))
             LabeledContent("Учтено всего", value: ActiveSale.money(data.paidMinor))
             if let item = data.item, item.netMinor > 0 {
-                LabeledContent("Из них через iUmrah Pay", value: ActiveSale.money(item.netMinor))
+                LabeledContent("Из них через iumrah Pay", value: ActiveSale.money(item.netMinor))
             }
         }
         .monospacedDigit()
@@ -271,7 +270,7 @@ struct PayCollectionView: View {
         switch command.action {
         case .create: return scope + "Оформить тестовый платёж на " + amount + "? До завершения проверки касса по этой брони будет ограничена."
         case .renew: return scope + "Выпустить новую тестовую ссылку на " + amount + "? Старая ссылка перестанет работать."
-        case .capture: return scope + "Отправить в Payments запрос на тестовое списание " + amount + "? Зачисление будет проверено отдельно."
+        case .capture: return scope + "Подтвердить тестовое списание " + amount + "? Зачисление проверим отдельно."
         case .reconcile:
             return scope + "Сверить платёж с выпиской " + (command.statementID ?? "") + "? Подтверждённая операция изменит баланс брони."
         case .refresh: return scope
@@ -309,7 +308,8 @@ private struct PayCheckoutCode: View {
 
     var body: some View {
         VStack(spacing: BusinessDesign.Space.sm) {
-            Text("Тестовый QR для оплаты").font(BusinessDesign.TypeStyle.title)
+            Text("QR-код для оплаты").font(BusinessDesign.TypeStyle.title)
+            Text("Тестовый платёж без списания денег").font(.footnote).foregroundStyle(BusinessDesign.muted)
             Group {
                 if let image {
                     Image(uiImage: image).resizable().interpolation(.none).scaledToFit()
@@ -325,7 +325,7 @@ private struct PayCheckoutCode: View {
             let end = Date(timeIntervalSince1970: TimeInterval(expires))
             Text("Ссылка действует до " + end.formatted(date: .abbreviated, time: .shortened))
                 .font(.footnote).foregroundStyle(BusinessDesign.muted)
-            ShareLink(item: "iUmrah Pay · Тестовая оплата " + ActiveSale.money(amount) +
+            ShareLink(item: "iumrah Pay · Тестовая оплата " + ActiveSale.money(amount) +
                       ". Не вводите данные карты.\n" + link.absoluteString) {
                 Text("Поделиться ссылкой")
             }

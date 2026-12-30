@@ -78,8 +78,36 @@ class BusinessWorkspaceArchitecture02(unittest.TestCase):
     def test_navigation_preserves_origin_and_existing_registry(self):
         view = source('Views/PersonalOrganizationsView.swift')
         self.assertIn('openMore(.verification, org: org)', view)
-        self.assertIn('} else if !canActiveSale {', view)
+        self.assertIn('let registry = registryAction(org, tab: tab, expiry: expiry)', view)
+        self.assertIn('if let expiry, let registry = registryAction(', view)
+        self.assertEqual(view.count('embedded: true, onOpenRegistry: registry, onDetailChange: detail, tabVisible: visible'), 2)
+        self.assertIn('lifetime == workspaceLifetime && tabScope(', view)
+        self.assertIn('workspaceStack(org, tab: index)', view)
         self.assertIn('TabView(selection: $workspaceSection)', view)
         self.assertIn('.toolbar(.hidden, for: .tabBar)', view)
+
+    def test_workspace_header_card_and_swipe_scope(self):
+        view = source('Views/PersonalOrganizationsView.swift')
+        self.assertIn('.navigationTitle(rootTitle(tab)).navigationBarTitleDisplayMode(.large)', view)
+        self.assertNotIn('Text("Управление").font(BusinessDesign.TypeStyle.hero)', view)
+        self.assertNotIn('Text(clients ? "Клиенты" : "Бронирования")', view)
+        self.assertIn('if tab == 4 {\n                organizationCard(org)', view)
+        self.assertIn('else if tab == 0 {', view)
+        self.assertIn('OverlayConfiguration(edgeSwipeEnabled: workspaceRoot,', view)
+        self.assertIn('issued == nil && detailTab == nil && editProfile == nil', view)
+        self.assertIn('case .payables where org.role == .owner && org.showsFinance:', view)
+        self.assertIn('case .financeSettings where org.role == .owner && org.showsFinance:', view)
+        self.assertNotIn('PresentationLink(', view)
+        self.assertNotIn('PresentationLink(', source('Views/AgencyEntryView.swift'))
+
+    def test_greeting_does_not_own_navigation_or_staff_credentials(self):
+        preferences = source('Views/WorkspacePreferences.swift')
+        self.assertIn('Добро пожаловать в iumrah Business', preferences)
+        self.assertIn('guard active, !didWelcome', preferences)
+        self.assertIn('accessibilityReduceMotion', preferences)
+        self.assertIn('.allowsHitTesting(false)', preferences)
+        for forbidden in ('ActivityKit', 'APIClient.shared', 'registerForRemoteNotifications',
+                          'requestAuthorization(', 'client.sessionID', 'account.email'):
+            self.assertNotIn(forbidden, preferences)
 
 if __name__ == '__main__': unittest.main()

@@ -52,6 +52,10 @@ struct BusinessActiveSalesView: View {
     let org: KeplerOrganizations.Organization
     let valid: () -> Bool
     var onAccessDenied: @MainActor () async -> Void = {}
+    var embedded = false
+    var onOpenRegistry: (() -> Void)? = nil
+    var onDetailChange: (Bool) -> Void = { _ in }
+    var tabVisible = true
     @Environment(\.scenePhase) private var phase
     @StateObject private var cadence = AgencyPollingCadence(interval: 6)
     @State private var listRevision: Int?
@@ -67,15 +71,25 @@ struct BusinessActiveSalesView: View {
     @State private var selected: SaleRoute?
     @State private var creation: CreationRoute?
     private var creating: Bool { creation != nil }
-    private var listVisible: Bool { phase == .active && selected == nil && !creating }
+    private var listVisible: Bool { tabVisible && phase == .active && selected == nil && !creating }
     @State private var query = ""
     private var filtered: [ActiveSale] {
-        sales.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) || $0.stateTitle.localizedCaseInsensitiveContains(query) }
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return sales }
+        return sales.filter { sale in
+            sale.title.localizedStandardContains(term) || sale.stateTitle.localizedStandardContains(term) ||
+                sale.sandboxMode?.exampleLabel.localizedStandardContains(term) == true
+        }
     }
     var body: some View {
         List {
+            if let onOpenRegistry {
+                Button(action: onOpenRegistry) {
+                    Label("Реестр броней", systemImage: "rectangle.stack")
+                }
+            }
             Section {
-                Button { creation = CreationRoute() } label: { Label("Новая продажа", systemImage: "plus.circle.fill").font(.headline) }.disabled(accessDenied)
+                Button { creation = CreationRoute() } label: { Label("Новая продажа", systemImage: "plus.circle.fill").font(.headline) }.disabled(accessDenied).accessibilityIdentifier("sale.create")
             }
             if let message {
                 Section {
@@ -86,6 +100,9 @@ struct BusinessActiveSalesView: View {
             Section("Мои продажи") {
                 if !ready && message == nil { ProgressView() }
                 else if ready && sales.isEmpty && message == nil { ContentUnavailableView("Нет продаж", systemImage: "ticket", description: Text("Создайте продажу на основании группового выезда.")) }
+                if ready && !sales.isEmpty && filtered.isEmpty && message == nil {
+                    ContentUnavailableView.search(text: query)
+                }
                 ForEach(filtered) { sale in
                     Button { selected = SaleRoute(saleID: sale.id) } label: {
                         HStack(spacing: 14) {
@@ -93,6 +110,9 @@ struct BusinessActiveSalesView: View {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(sale.title).font(.headline).foregroundStyle(.primary)
                                 Text("\(sale.party) чел. · \(sale.stateTitle)").font(.subheadline).foregroundStyle(.secondary)
+                                if let mode = sale.sandboxMode {
+                                    Text(mode.exampleLabel).font(.caption).foregroundStyle(.secondary)
+                                }
                                 if sale.deliveryAttention == true {
                                     Label("Проверьте доставку", systemImage: "exclamationmark.bubble")
                                         .font(.footnote.weight(.medium)).foregroundStyle(.primary)
@@ -107,9 +127,11 @@ struct BusinessActiveSalesView: View {
                 if more { Text("Показаны 200 последних продаж.").font(.footnote).foregroundStyle(.secondary) }
             }
         }
-        .navigationTitle("Активные продажи").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-        .toolbar(.hidden, for: .tabBar)
-        .searchable(text: $query, prompt: "Пакет или статус")
+        .navigationTitle(embedded ? "Бронирования" : "Активные продажи").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
+        .toolbar(embedded && selected == nil ? .visible : .hidden, for: .tabBar)
+        .onChange(of: selected != nil) { _, open in onDetailChange(open) }
+        .scrollDismissesKeyboard(.interactively)
+        .searchable(text: $query, prompt: "Пакет, статус или оформление")
         .refreshable { await refresh(force: true) }
         .task(id: listVisible) {
             guard listVisible else { return }
@@ -158,7 +180,7 @@ struct BusinessActiveSalesView: View {
         .overlay { if phase != .active { Rectangle().fill(.background).ignoresSafeArea() } }
     }
     @MainActor private func refresh(force: Bool) async {
-        guard valid(), phase == .active, selected == nil, !creating, !reads.inFlight,
+        guard valid(), listVisible, !reads.inFlight,
               cadence.begin(force: force), let key = reads.begin() else { return }
         defer { reads.finish(key) }
         do {
@@ -218,6 +240,10 @@ private struct ActiveSaleFlowView: View {
     @State private var card: ActiveSaleTraveler?
     @State private var portalOpen = false
     @State private var journeyOpen = false
+    @State private var departureOpen = false
+    @State private var sampleApproval: SampleApproval?
+    @State private var sampleDocument: SampleReceipt?
+    @State private var pendingCommand: SaleSandbox.Command?
     @State private var financeOpen = false
     @State private var collectionOpen = false
     @State private var seats: ActiveSaleInventory?
@@ -268,14 +294,24 @@ private struct ActiveSaleFlowView: View {
                         Text("Продажа изменилась с момента открытия списка. Выберите актуальную анкету.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    if detail.sale.state != "cancelled" {
-                        contactSection(detail)
-                        passportsSection(detail)
-                        ActiveSalePortalSection(detail: detail, busy: busy || payBusy, editing: $portalOpen) { command in
-                            try await save { try await client.saveSalePortal(org, id: id, command: command) }
+                    if let ledger = detail.sandbox {
+                        SaleFulfillmentSections(detail: detail, ledger: ledger,
+                            busy: busy || pendingCommand != nil,
+                            approval: $sampleApproval, document: $sampleDocument) { command in
+                                Task { await sendSample(command) }
+                            }
+                        if pendingCommand != nil && !busy {
+                            Section {
+                                Button("Проверить и повторить") {
+                                    if let command = pendingCommand { Task { await sendSample(command) } }
+                                }
+                                Text("Повтор использует номер предыдущего запроса.")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
+                    } else if detail.sale.sandboxMode == nil {
+                        regularSections(detail)
                     }
-                    reservationSection(detail)
                 }.disabled(snapshotStale)
             } else if message == nil { ProgressView() }
             if let message {
@@ -285,17 +321,63 @@ private struct ActiveSaleFlowView: View {
                 }
             }
         }
-        .navigationTitle("Продажа").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .scrollDismissesKeyboard(.interactively)
+        .onChange(of: detail?.sale.revision) { _, _ in sampleApproval = nil }
+        .navigationTitle("Продажа").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
+    }
+
+    @ViewBuilder private func regularSections(_ detail: ActiveSaleDetail) -> some View {
+        if detail.sale.state != "cancelled" {
+            contactSection(detail)
+            passportsSection(detail)
+            ActiveSalePortalSection(detail: detail, busy: busy || payBusy, editing: $portalOpen) { command in
+                try await save { try await client.saveSalePortal(org, id: id, command: command) }
+            }
+        }
+        reservationSection(detail)
+    }
+
+    private func sendSample(_ command: SaleSandbox.Command) async {
+        guard let snapshot = detail, let ledger = snapshot.sandbox,
+              ledger.allowed.contains(command.action), snapshot.sale.revision == command.expectedRevision,
+              pendingCommand == nil || pendingCommand == command, !busy, valid(), phase == .active else { return }
+        pendingCommand = command
+        do {
+            try await save { try await client.advanceSampleSale(org, sale: snapshot.sale, command: command) }
+            pendingCommand = nil
+        } catch {
+            guard valid(), !Task.isCancelled, phase == .active else { return }
+            if let rejection = error as? AgencySalesContract.Rejected, [400,409,422].contains(rejection.status) {
+                pendingCommand = nil
+                await refresh(force: true)
+                if !snapshotStale {
+                    message = rejection.status == 409 ? "Продажа изменилась. Проверьте обновлённые данные." : "Проверьте сумму и доступное действие."
+                }
+            } else if !activeSaleAccessLost(error) {
+                message = "Сервер не подтвердил действие. Проверьте журнал перед повтором."
+            }
+        }
     }
 
     private var lifecycleLayer: some View {
         saleList
+        .sheet(item: $sampleDocument) { SampleReceiptPreview(receipt: $0) }
+        .confirmationDialog(sampleApproval?.title ?? "Подтверждение",
+            isPresented: Binding(get: { sampleApproval != nil }, set: { if !$0 { sampleApproval = nil } }),
+            titleVisibility: .visible, presenting: sampleApproval) { approval in
+            Button(approval.title, role: approval.command.action == .cancel ? .destructive : nil) {
+                Task { await sendSample(approval.command) }
+            }.accessibilityIdentifier("sale.approve")
+            Button("Отмена", role: .cancel) {}
+        } message: { approval in
+            Text(approval.message)
+        }
         .refreshable { await refresh(force: true) }
         .task(id: phase) {
             guard phase == .active else { return }
             while !Task.isCancelled && valid() {
-                if !busy && editor == nil && viewDocument == nil && !connectOpen && !portalOpen && !financeOpen && !collectionOpen && !journeyOpen && erasure == nil && !reserve && !cancel { await refresh(force: false) }
+                if !busy && editor == nil && viewDocument == nil && !connectOpen && !portalOpen && !financeOpen && !collectionOpen && !journeyOpen && !departureOpen && sampleApproval == nil && sampleDocument == nil && erasure == nil && !reserve && !cancel { await refresh(force: false) }
                 try? await Task.sleep(for: .seconds(3))
             }
         }
@@ -305,7 +387,7 @@ private struct ActiveSaleFlowView: View {
                 editor = nil; viewDocument = nil; detail = nil; payment = nil; lastSync = nil
                 message = nil; snapshotStale = false; paymentMessage = nil; payCadence.reset()
                 reserve = false; cancel = false; cadence.reset()
-                portalOpen = false; journeyOpen = false; erasure = nil; card = nil; seats = nil; changedNotice = false
+                portalOpen = false; journeyOpen = false; departureOpen = false; sampleDocument = nil; sampleApproval = nil; erasure = nil; card = nil; seats = nil; changedNotice = false
                 connectOpen = false; connectSale = nil
             }
         }
@@ -313,6 +395,16 @@ private struct ActiveSaleFlowView: View {
 
     private var navigationLayer: some View {
         lifecycleLayer
+        .navigationDestination(isPresented: $departureOpen) {
+            if let sale = detail?.sale, sale.sandboxMode == nil, sale.state == "reserved", org.managesDepartureWork {
+                AgencyDepartureWorkView(client: client, org: org, id: sale.groupID.uppercased(),
+                                        valid: { valid() && departureOpen }).toolbar(.hidden, for: .tabBar)
+            }
+        }
+        .onChange(of: departureOpen) { _, open in
+            reads.invalidate()
+            if !open { Task { await refresh(force: true) } }
+        }
         .navigationDestination(isPresented: $journeyOpen) {
             if let sale = detail?.sale, sale.state == "reserved" {
                 JourneyWorkView(client: client, org: org, id: sale.groupID.uppercased(), saleID: sale.id,
@@ -529,6 +621,13 @@ private struct ActiveSaleFlowView: View {
                 Button("Отменить черновик", role: .destructive) { cancel = true }.disabled(busy)
             }
         } else if detail.sale.state == "reserved" {
+            if org.managesDepartureWork {
+                Section {
+                    Button { departureOpen = true } label: {
+                        Label("Управление выездом", systemImage: "calendar")
+                    }.disabled(payBusy || busy || snapshotStale)
+                }
+            }
             JourneySaleLink(client: client, org: org, sale: detail.sale, valid: valid, isOpen: $journeyOpen)
                 .disabled(payBusy || busy || snapshotStale)
             Section("Расчёты с клиентом") {
@@ -537,7 +636,7 @@ private struct ActiveSaleFlowView: View {
                     LabeledContent("К оплате", value: ActiveSale.money(due))
                 }
                 if org.showsFinance && !org.isPendingOwner {
-                    Button { collectionOpen = true } label: { Label("iUmrah Pay", systemImage: "qrcode") }
+                    Button { collectionOpen = true } label: { Label("iumrah Pay", systemImage: "qrcode") }
                         .disabled(payBusy || busy)
                     Button { financeOpen = true } label: { Label("Касса и журнал", systemImage: "banknote") }
                         .disabled(payBusy || busy)
@@ -583,7 +682,7 @@ private struct ActiveSaleFlowView: View {
     }
     private func canReceive(_ key: UUID) -> Bool {
         reads.generation == key && valid() && phase == .active && !Task.isCancelled &&
-            !busy && editor == nil && viewDocument == nil && !connectOpen && !portalOpen && !financeOpen && !collectionOpen && !journeyOpen && erasure == nil && !reserve && !cancel
+            !busy && editor == nil && viewDocument == nil && !connectOpen && !portalOpen && !financeOpen && !collectionOpen && !journeyOpen && !departureOpen && sampleApproval == nil && sampleDocument == nil && erasure == nil && !reserve && !cancel
     }
 
     @MainActor private func refresh(force: Bool) async {
@@ -628,6 +727,9 @@ private struct ActiveSaleFlowView: View {
                 if detail != loaded {
                     updateSeats(loaded.inventory)
                     detail = loaded
+                    if let pendingCommand, pendingCommand.expectedRevision < loaded.sale.revision {
+                        self.pendingCommand = nil
+                    }
                     if let focus, !focused {
                         focused = true
                         if focus.saleID == loaded.sale.id, focus.revision == loaded.sale.revision {
@@ -644,7 +746,7 @@ private struct ActiveSaleFlowView: View {
             if snapshotStale { snapshotStale = false }
             if message != nil { message = nil }
             cadence.succeed()
-            if ActiveSalePayment.legacyDiagnostics, detail?.sale.state == "reserved", !payBusy, payCadence.begin(force: force) {
+            if ActiveSalePayment.legacyDiagnostics, detail?.sale.state == "reserved", detail?.sandbox == nil, !payBusy, payCadence.begin(force: force) {
                 await refreshPayment(silent: true)
             }
         } catch {

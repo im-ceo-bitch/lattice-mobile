@@ -1,6 +1,6 @@
 import Foundation
 
-// MARK: - iUmrah Security KYC
+// MARK: - iumrah Security KYC
 //
 // Kept in a focused extension so the KYC hotfix does not replace the main
 // APIClient.swift and cannot roll back newer networking/eSIM work.

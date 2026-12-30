@@ -146,7 +146,7 @@ struct OperatorSetupView: View {
             Toggle("Раздельное", isOn: $editor.form.separate)
             Toggle("Совместное", isOn: $editor.form.shared)
             Text("Желаемые каналы связи").font(.headline)
-            Text("iUmrah").font(.body)
+            Text("iumrah").font(.body)
             Toggle("Telegram", isOn: $editor.form.telegram)
             Toggle("WhatsApp", isOn: $editor.form.whatsapp)
             Text("Выбор не подключает каналы и не даёт согласия на рассылку.").font(.footnote).foregroundStyle(.secondary)
@@ -155,7 +155,7 @@ struct OperatorSetupView: View {
     private var reviewRows: [(String, String)] {
         let rooms = [editor.form.family ? "Семейное" : nil, editor.form.separate ? "Раздельное" : nil,
                      editor.form.shared ? "Совместное" : nil].compactMap { $0 }.joined(separator: ", ")
-        let channels = ["iUmrah", editor.form.telegram ? "Telegram" : nil, editor.form.whatsapp ? "WhatsApp" : nil]
+        let channels = ["iumrah", editor.form.telegram ? "Telegram" : nil, editor.form.whatsapp ? "WhatsApp" : nil]
             .compactMap { $0 }.joined(separator: ", ")
         return [("Страна", editor.form.country), ("Юридическое название", editor.form.legalName),
                 ("Почта", editor.form.email), ("Телефон", editor.form.phone), ("Поддомен", editor.form.slug),

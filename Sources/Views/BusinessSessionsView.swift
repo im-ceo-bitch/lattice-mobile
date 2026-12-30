@@ -4,6 +4,8 @@ import UIKit
 @MainActor
 struct BusinessSessionsView: View {
     var personal: AgencyIdentityStore? = nil
+    // Set only when this is the account page in the workspace navigation stack.
+    var accountHeader: String? = nil
     private var scope: String? {
         if let personal { return personal.personalSession?.id.uuidString }
         return auth.user?.login
@@ -38,26 +40,20 @@ struct BusinessSessionsView: View {
     }
 
     var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [BusinessDesign.background, BusinessDesign.tertiarySurface],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            if loading && response == nil {
-                ProgressView("Проверяем защищённые сеансы…")
-                    .font(.subheadline.weight(.medium))
+        content
+        .background {
+            if accountHeader == nil {
+                LinearGradient(colors: [BusinessDesign.background, BusinessDesign.tertiarySurface],
+                               startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             } else {
-                content
+                BusinessDesign.background.ignoresSafeArea()
             }
         }
-        .navigationTitle("Устройства и сеансы")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(accountHeader == nil ? "Устройства и сеансы" : "Аккаунт и безопасность")
+        .navigationBarTitleDisplayMode(.large)
         .businessNavigationSurface()
         .toolbar {
-            if !usesPersistentSidebar {
+            if accountHeader == nil && !usesPersistentSidebar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Закрыть") { dismiss() }.foregroundStyle(BusinessDesign.headerInk)
                 }
@@ -124,23 +120,27 @@ struct BusinessSessionsView: View {
                 if layout.supportsDenseDashboard {
                     HStack(alignment: .top, spacing: 18) {
                         VStack(spacing: 22) {
-                            hero
+                            sessionHeader
                             sessionsColumn
                         }
                         .frame(maxWidth: .infinity, alignment: .top)
 
                         VStack(spacing: 16) {
-                            policyCard
-                            expirationCard
+                            if response != nil {
+                                policyCard
+                                expirationCard
+                            }
                         }
                         .frame(width: 330, alignment: .top)
                     }
                 } else {
                     VStack(spacing: 22) {
-                        hero
+                        sessionHeader
                         sessionsColumn
-                        policyCard
-                        expirationCard
+                        if response != nil {
+                            policyCard
+                            expirationCard
+                        }
                     }
                 }
             }
@@ -153,7 +153,23 @@ struct BusinessSessionsView: View {
     }
 
     @ViewBuilder
+    private var sessionHeader: some View {
+        if let accountHeader, let account = personal?.personalSession {
+            let name = account.displayName.isEmpty ? accountHeader : account.displayName
+            BusinessOperatorRow(title: name.isEmpty ? account.email : name,
+                                subtitle: name.isEmpty || name == account.email ? nil : account.email,
+                                symbol: "person.crop.circle", chevron: false)
+                .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+        } else if accountHeader == nil {
+            hero
+        }
+    }
+
+    @ViewBuilder
     private var sessionsColumn: some View {
+        if loading && response == nil {
+            ProgressView("Проверяем сеансы…").frame(maxWidth: .infinity).padding()
+        }
         if let currentSession {
             sectionLabel("ЭТО УСТРОЙСТВО")
             SessionCard(
@@ -358,7 +374,7 @@ struct BusinessSessionsView: View {
             guard currentSession == session, !loading, workingSessionID == nil, sessionAccessAllowed else { return }
             workingSessionID = session.id
             if let personal { personal.close() } else { await auth.logout() }
-            dismiss()
+            if accountHeader == nil { dismiss() }
         } else if otherSessions.contains(session) {
             await change(session.id) {
                 if let personal { try await personal.revokePersonalSession(session.id) }

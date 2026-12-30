@@ -176,7 +176,7 @@ private struct AgencyPersonalQRCard: View {
             }
             Text("Код автоматически скрывается не позднее чем через 30 секунд. Это срок отображения, не срок серверного пропуска. Для резерва он ограничен окончанием резерва, после подтверждения — не более суток на момент выдачи.")
                 .font(.footnote).foregroundStyle(BusinessDesign.muted)
-            Text("Показывайте только нужному тестовому участнику. Не фотографируйте и не пересылайте QR. Формат сканирования ещё нужно принять в iUmrah Client.")
+            Text("Показывайте только нужному тестовому участнику. Не фотографируйте и не пересылайте QR. Формат сканирования ещё нужно принять в iumrah Client.")
                 .font(.footnote.weight(.medium))
             Button("Скрыть QR") { image = nil; store.clearInvitation() }
                 .buttonStyle(BusinessActionStyle(primary: false))

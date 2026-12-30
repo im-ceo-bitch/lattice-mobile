@@ -8,20 +8,20 @@ enum AgencyDepartureWork {
             switch self {
             case .manual: return "Свои поставщики"
             case .hybrid: return "Гибридный"
-            case .iumrah: return "Через iUmrah"
+            case .iumrah: return "Через iumrah"
             }
         }
         var explanation: String {
             switch self {
             case .manual: return "Команда самостоятельно договаривается с поставщиками."
             case .hybrid: return "Для каждой услуги выберите, кто её оформляет."
-            case .iumrah: return "Услуги запланированы через iUmrah. Сохранение плана не создаёт заказов и платежей."
+            case .iumrah: return "Услуги запланированы через iumrah. Сохранение плана не создаёт заказов и платежей."
             }
         }
     }
     enum Route: String, Codable, CaseIterable {
         case manual, iumrah
-        var title: String { self == .manual ? "Самостоятельно" : "Через iUmrah" }
+        var title: String { self == .manual ? "Самостоятельно" : "Через iumrah" }
     }
     enum Component: String, Codable, CaseIterable {
         case flight, hotel, transfer, meal, guide, visa, ziyarat, sales, cash, other

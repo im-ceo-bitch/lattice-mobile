@@ -54,9 +54,8 @@ struct PayablesEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                     Text(data.name(draft.supplier)).font(BusinessDesign.TypeStyle.section)
-                    if channel == .kepler {
-                        Label("Тестовый канал. Реальные деньги не переводятся.", systemImage: "testtube.2")
-                            .font(.subheadline)
+                    if channel == .kepler && review {
+                        Text("Sandbox · без перевода денег").font(.footnote).foregroundStyle(BusinessDesign.muted)
                     }
                     if !review { inputs } else { confirmation }
                     Button(review ? buttonTitle : "Проверить данные") {

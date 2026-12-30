@@ -55,7 +55,7 @@ struct ActiveSaleConnectView: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background)
-        .navigationTitle("iumrah Connect").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("iumrah Connect").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
     }
     private var syncLayer: some View {

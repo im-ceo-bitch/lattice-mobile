@@ -64,6 +64,7 @@ struct OperatorAccent: ViewModifier {
     }
 }
 
+#if DEBUG
 // Entirely synthetic walkthrough. No network, account, persistent draft or checkout.
 struct OperatorWalkthroughState {
     let capacity = 50
@@ -441,3 +442,5 @@ struct DemoClosing {
         if let next = Stage(rawValue: stage.rawValue + 1) { stage = next }
     }
 }
+
+#endif

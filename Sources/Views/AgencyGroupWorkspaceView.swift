@@ -369,7 +369,7 @@ struct AgencyGroupWorkspaceView: View {
             requirementForm(s, person: person)
         }
         batch(s)
-        hint("Публикация в iUmrah Client, OCR и автоматическое сопоставление паспорта недоступны в этом контракте. Одобрение не означает доставку.")
+        hint("Публикация в iumrah Client, OCR и автоматическое сопоставление паспорта недоступны в этом контракте. Одобрение не означает доставку.")
     }
     private func requirementForm(_ s: Ops.Snapshot, person: String) -> some View {
         let editable = s.activeBookings.filter { $0.people.contains(person) && ($0.status == .held || $0.status == .confirmed) }

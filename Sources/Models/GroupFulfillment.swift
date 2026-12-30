@@ -58,7 +58,7 @@ struct GroupFulfillment: Decodable, Equatable, Sendable {
             case .assignment, .unassigned: return "Назначьте сотрудника"
             case .missing: return "Нужен заказ"
             case .currency: return "Нужен тариф в USD"
-            case .manual: return "Нужен заказ через iUmrah"
+            case .manual: return "Нужен заказ через iumrah"
             case .supplier: return "Проверьте поставщика"
             case .limit: return "Проверьте лимит"
             case .price: return "Цена выросла"

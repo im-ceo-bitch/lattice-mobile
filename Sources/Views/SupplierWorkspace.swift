@@ -52,7 +52,7 @@ struct SupplierWorkspace: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
                 if let slug = session.slug {
-                    Text("Ваш адрес в iUmrah · " + slug).textSelection(.enabled)
+                    Text("Ваш адрес в iumrah · " + slug).textSelection(.enabled)
                         .font(.subheadline).foregroundStyle(BusinessDesign.muted)
                     if !session.verified {
                         Text("Можно обсудить условия. Перед подписанием каждой компании нужно пройти проверку.")
@@ -96,9 +96,10 @@ struct SupplierWorkspace: View {
                 }
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }.background(BusinessDesign.background)
-        .navigationTitle("Переговоры").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Переговоры").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .searchable(text: $search, prompt: "Компания, услуга или договор")
+        .scrollDismissesKeyboard(.interactively)
         .refreshable { await session.list(force: true) }
         .navigationDestination(item: $selected) {
             SupplierThread(store: store, id: $0, existing: session, preferred: preferred)
@@ -162,7 +163,7 @@ struct SupplierThread: View {
                 } else if session.busy { ProgressView().frame(maxWidth: .infinity) }
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }.background(BusinessDesign.background)
-        .navigationTitle("Договор").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Договор").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .refreshable { await session.load(id, force: true) }
         .task(id: phase == .background) {

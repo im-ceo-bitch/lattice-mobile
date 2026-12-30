@@ -61,7 +61,7 @@ struct GroupFulfillmentView: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background)
-        .navigationTitle("Оформление группы").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Оформление группы").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -156,7 +156,7 @@ struct GroupFulfillmentView: View {
     @ViewBuilder private func contents(_ data: S) -> some View {
         let group = selectedGroup
         let visible = data.services.filter { (group == nil || group == $0.groupID) && (!onlyOpen || !$0.complete) }
-        Text(data.name.isEmpty ? plan.departure.title : data.name).font(BusinessDesign.TypeStyle.hero)
+        Text(data.name.isEmpty ? plan.departure.title : data.name).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader)
         Text(plan.departure.dates).foregroundStyle(BusinessDesign.muted)
         overview(data)
         if data.canDecide && !data.eligible.isEmpty {
@@ -219,7 +219,7 @@ struct GroupFulfillmentView: View {
                     LabeledContent("Обязательства", value: Work.amount(data.committedMinor, "USD"))
                     LabeledContent("Нужно на оплату", value: Work.amount(data.neededMinor, "USD"))
                     LabeledContent("Доступно на счёте", value: Work.amount(data.bankMinor, "USD"))
-                    Text("Учитываются и платежи по другим выездам через iUmrah.")
+                    Text("Учитываются и платежи по другим выездам через iumrah.")
                         .font(.footnote).foregroundStyle(BusinessDesign.muted)
                     Button("Счета и авансы") { route = .payments(nil) }.frame(minHeight: 44)
                 }.font(.subheadline).padding(.top, BusinessDesign.Space.sm)

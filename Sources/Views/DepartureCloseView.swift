@@ -46,7 +46,7 @@ struct DepartureCloseView: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background).privacySensitive()
-        .navigationTitle("Проведение выезда").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Проведение выезда").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar {
             if session.busy && session.snapshot != nil {
                 ToolbarItem(placement: .primaryAction) { ProgressView() }
@@ -115,7 +115,7 @@ struct DepartureCloseView: View {
     }
 
     @ViewBuilder private func contents(_ data: DepartureClose) -> some View {
-        Text(data.name.isEmpty ? "Выезд" : data.name).font(BusinessDesign.TypeStyle.hero)
+        Text(data.name.isEmpty ? "Выезд" : data.name).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader)
         Text(AgencyDepartureWork.dateText(data.startDay) + " — " + AgencyDepartureWork.dateText(data.endDay))
             .foregroundStyle(BusinessDesign.muted)
         status(data)
@@ -218,7 +218,7 @@ struct DepartureCloseView: View {
         case "TASKS": return "Завершите задачи в плане работ."
         case "TEAM": return "Назначьте ответственного каждой задаче и гида каждой группе."
         case "SERVICES": return "Добавьте задачи по перелёту, отелю, трансферу и визам. Учтите питание и зияраты из программы."
-        case "PAY": return "Проверьте зачисления, возвраты и споры в iUmrah Pay по броням выезда."
+        case "PAY": return "Проверьте зачисления, возвраты и споры в iumrah Pay по броням выезда."
         case "CASH": return "Завершите открытые операции с наличными в кассе."
         case "UNCOUNTED": return "Сверьте наличные у ответственных за кассу."
         case "DEBT": return "Погасите задолженности по броням."

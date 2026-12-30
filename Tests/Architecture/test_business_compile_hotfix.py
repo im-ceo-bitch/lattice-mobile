@@ -26,15 +26,19 @@ class BusinessCompileHotfix(unittest.TestCase):
         self.assertIn("confirmationLayer.agencyBrand(activeBrand)", body)
         self.assertNotIn(".navigationDestination(", body)
         for method in ("workspaceContent", "navigationChrome", "sessionLifecycle", "profileSheetLayer",
-                       "planningLayer", "activeSalesLayer", "morePageLayer", "presentationLayer",
+                       "presentationLayer",
                        "leaseLayer", "confirmationLayer"):
             self.assertIn("private var " + method + ": some View", source)
         for method in ("planningPresented", "activeSalesPresented", "confirmationPresented", "issuedAtRoot"):
             self.assertIn("private var " + method + ": Binding<Bool>", source)
         self.assertIn("private var morePagePresented: Binding<MorePage?>", source)
-        for fragment in (".navigationDestination(isPresented: planningPresented)",
-                         ".navigationDestination(isPresented: activeSalesPresented)",
-                         ".navigationDestination(item: morePagePresented)",
+        for fragment in ("private func workspaceStack(", "private func workspaceRootView(",
+                         "private func commercialRoot(", "NavigationStack {",
+                         ".navigationDestination(isPresented: route(planningPresented, at: tab, fallback: false))",
+                         ".navigationDestination(isPresented: route(activeSalesPresented, at: tab, fallback: false))",
+                         ".navigationDestination(item: route(morePagePresented, at: tab, fallback: nil))",
+                         "workspaceSection == tab ? source.wrappedValue : fallback",
+                         "if workspaceSection == tab { source.wrappedValue = next }",
                          "if !standalone { reset() }", ".task(id: expiry)",
                          "expiry == item.expiresAt", "NavigationOverlay(isPresented: $sidebarOpen"):
             self.assertIn(fragment, source)

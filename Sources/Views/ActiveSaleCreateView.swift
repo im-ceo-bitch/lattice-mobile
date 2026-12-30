@@ -51,7 +51,13 @@ struct ActiveSaleCreateView: View {
     @State private var selection: Offer?
     @State private var party = 1
     @State private var search = ""
+    @State private var searching = false
     @State private var attempt: Attempt?
+    @State private var sample = false
+    @State private var sampleMode: SaleFulfillmentMode = .manual
+    @State private var sampleAttempt: String?
+    private var submitted: Bool { attempt != nil || sampleAttempt != nil }
+    @State private var accessDenied = false
     @State private var busy = false
     @State private var ready = false
     @State private var readIssue: String?
@@ -71,7 +77,7 @@ struct ActiveSaleCreateView: View {
     }
 
     private var canCreate: Bool {
-        !busy && phase == .active && valid() && (attempt != nil || party <= limit)
+        !busy && !accessDenied && phase == .active && valid() && (submitted || (sample ? (1...20).contains(party) : party <= limit))
     }
 
     var body: some View {
@@ -83,14 +89,19 @@ struct ActiveSaleCreateView: View {
                 }
             }
             departures
-            if let selection { travelers(selection) }
+            if sample { sampleOptions }
+            else if let selection { travelers(selection) }
             if let saleIssue { Text(saleIssue).font(.footnote).foregroundStyle(.secondary) }
             Section {
-                Button(attempt == nil || busy ? "Начать продажу" : "Проверить и повторить") {
+                Button(!submitted || busy ? "Начать продажу" : "Проверить и повторить") {
                     Task { await create() }
                 }.buttonStyle(BusinessActionStyle(isLoading: busy)).disabled(!canCreate)
-                if attempt != nil && !busy {
+                    .accessibilityIdentifier("sale.start")
+                if submitted && !busy {
                     Text("Повтор отправит тот же запрос. Вторая продажа не создастся.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else if sample {
+                    Text("Готовые анкеты и тестовые расчёты. Места в компании и деньги на её счёте не изменятся.")
                         .font(.footnote).foregroundStyle(.secondary)
                 } else {
                     Text("После начала продажи места в группе будут закреплены за вами на 15 минут.")
@@ -98,18 +109,20 @@ struct ActiveSaleCreateView: View {
                 }
             }
         }
-        .navigationTitle("Новая продажа").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Новая продажа").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("Закрыть") { if attempt == nil { dismiss() } else { confirmClose = true } }
+                Button("Закрыть") { if !submitted { dismiss() } else { confirmClose = true } }
                     .disabled(busy)
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { Task { await refresh(force: true) } } label: { Image(systemName: "arrow.clockwise") }
-                    .accessibilityLabel("Обновить выезды и места").disabled(busy || attempt != nil)
+                    .accessibilityLabel("Обновить выезды и места").disabled(busy || submitted)
             }
         }
-        .interactiveDismissDisabled(busy || attempt != nil)
+        .searchable(text: $search, isPresented: $searching, prompt: "Пакет или дата")
+        .scrollDismissesKeyboard(.interactively)
+        .interactiveDismissDisabled(busy || submitted)
         .confirmationDialog("Результат ещё не подтверждён", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Закрыть", role: .destructive) { dismiss() }
             Button("Остаться", role: .cancel) {}
@@ -137,7 +150,6 @@ struct ActiveSaleCreateView: View {
 
     private var departures: some View {
         Section("Пакет и дата") {
-            TextField("Поиск пакета", text: $search).businessInputSurface().disabled(attempt != nil)
             if !ready && readIssue == nil { ProgressView("Проверяем места") }
             ForEach(filtered) { offer in
                 let seats = inventory[offer.id]
@@ -153,14 +165,59 @@ struct ActiveSaleCreateView: View {
                         if selection == offer { Image(systemName: "checkmark.circle.fill") }
                     }.contentShape(Rectangle())
                 }
-                .disabled(attempt != nil || readIssue != nil || (seats?.limit(for: offer.plan) ?? 0) == 0)
+                .disabled(submitted || readIssue != nil || (seats?.limit(for: offer.plan) ?? 0) == 0)
                 .accessibilityAddTraits(selection == offer ? .isSelected : [])
             }
-            if ready && filtered.isEmpty && readIssue == nil {
-                Text(offers.isEmpty ? "Нет готовых групповых выездов." : "По этому запросу нет выездов.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+            if search.isEmpty || "Пример выезда Умра · Комфорт Ташкент Джидда Медина".localizedCaseInsensitiveContains(search) {
+                Button {
+                    selection = nil
+                    searching = false
+                    sample = true
+                    party = min(20, max(1, party))
+                    saleIssue = nil
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Умра · Комфорт").font(.headline).foregroundStyle(.primary)
+                            Text("Пример выезда · через 30 дней").font(.subheadline).foregroundStyle(.secondary)
+                            Text(ActiveSale.money(150_000) + " / чел.").font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if sample { Image(systemName: "checkmark.circle.fill") }
+                    }.contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("sale.sample")
+                .accessibilityAddTraits(sample ? .isSelected : [])
+                .disabled(submitted || busy || accessDenied)
+            } else if ready && filtered.isEmpty && readIssue == nil {
+                ContentUnavailableView.search(text: search)
             }
         }
+    }
+
+    private var sampleOptions: some View {
+        Group {
+            Section("Оформление выезда") {
+                ForEach(SaleFulfillmentMode.allCases) { level in
+                    Button { sampleMode = level } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(level.title).foregroundStyle(.primary).font(.headline)
+                                Text(level.subtitle).foregroundStyle(.secondary).font(.subheadline)
+                            }
+                            Spacer()
+                            Image(systemName: sampleMode == level ? "checkmark.circle.fill" : "circle")
+                        }.contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("sale.mode." + level.rawValue)
+                    .accessibilityAddTraits(sampleMode == level ? .isSelected : [])
+                }
+            }
+            Section("Клиенты") {
+                Stepper("Путешественников · \(party)", value: $party, in: 1...20)
+                LabeledContent("Итого", value: ActiveSale.money(150_000 * party)).monospacedDigit()
+            }
+        }.disabled(submitted || busy || accessDenied)
     }
 
     private func availability(_ offer: Offer, _ seats: Seats?) -> String {
@@ -178,12 +235,12 @@ struct ActiveSaleCreateView: View {
                 .font(.subheadline).foregroundStyle(.secondary)
             if limit > 0 && party <= limit {
                 Stepper("Путешественников · \(party)", value: $party, in: 1...limit)
-                    .disabled(attempt != nil)
+                    .disabled(submitted)
                     .onChange(of: party) { _, _ in saleIssue = nil }
             } else {
                 Text("Путешественников · \(party)")
             }
-            if attempt == nil && readIssue == nil {
+            if !submitted && readIssue == nil {
                 if let latest, latest != offer {
                     Text("Выезд изменился. Проверьте дату и цену перед продолжением.")
                     Button("Выбрать \(latest.subtitle) · $\(latest.plan.targetPrice) за человека") { choose(latest) }
@@ -206,13 +263,15 @@ struct ActiveSaleCreateView: View {
     }
 
     private func choose(_ offer: Offer) {
-        guard attempt == nil, (inventory[offer.id]?.limit(for: offer.plan) ?? 0) > 0 else { return }
+        guard !submitted, (inventory[offer.id]?.limit(for: offer.plan) ?? 0) > 0 else { return }
+        sample = false
         selection = offer
+        searching = false
         saleIssue = nil
     }
 
     private func refresh(force: Bool) async {
-        guard valid(), phase == .active, !busy, attempt == nil, !reads.inFlight,
+        guard valid(), phase == .active, !busy, !submitted, !sample || force, !reads.inFlight,
               cadence.begin(force: force), let key = reads.begin() else { return }
         defer { reads.finish(key) }
         do {
@@ -242,6 +301,7 @@ struct ActiveSaleCreateView: View {
                 }.map(Offer.init)
                 if offers != next { offers = next }
             }
+            accessDenied = false
             if inventory != counts { inventory = counts }
             if readIssue != nil { readIssue = nil }
             if !ready { ready = true }
@@ -259,11 +319,35 @@ struct ActiveSaleCreateView: View {
     }
 
     private func accepts(_ key: UUID) -> Bool {
-        valid() && !Task.isCancelled && phase == .active && reads.generation == key && !busy && attempt == nil
+        valid() && !Task.isCancelled && phase == .active && reads.generation == key && !busy && !submitted
     }
 
     private func create() async {
-        guard canCreate, let selection else { return }
+        guard canCreate else { return }
+        if sample {
+            let id = sampleAttempt ?? SaleSandbox.saleID()
+            sampleAttempt = id
+            busy = true
+            reads.invalidate()
+            defer { busy = false }
+            do {
+                let result = try await client.startSampleSale(org, id: id, mode: sampleMode, party: party)
+                guard valid(), !Task.isCancelled, phase != .background else { return }
+                opened(result.sale.id)
+            } catch {
+                guard valid(), !Task.isCancelled, phase != .background else { return }
+                if accessLost(error) { await denyAccess(); return }
+                if let rejection = error as? AgencySalesContract.Rejected,
+                   [400,404,409,422].contains(rejection.status) {
+                    sampleAttempt = nil
+                    saleIssue = "Выезд недоступен. Обновите данные перед повтором."
+                } else {
+                    saleIssue = "Сервер не подтвердил создание. Проверьте продажу ещё раз."
+                }
+            }
+            return
+        }
+        guard let selection else { return }
         let command = attempt ?? Attempt(plan: selection.plan, party: party)
         attempt = command
         busy = true
@@ -304,8 +388,9 @@ struct ActiveSaleCreateView: View {
     }
 
     private func denyAccess() async {
+        accessDenied = true
         offers = []; inventory = [:]; selection = nil; search = ""
-        attempt = nil; saleIssue = nil; ready = false
+        attempt = nil; sampleAttempt = nil; sample = false; saleIssue = nil; ready = false
         readIssue = "Доступ к продажам закрыт."
         await onAccessDenied()
     }

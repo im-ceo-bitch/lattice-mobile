@@ -39,7 +39,7 @@ struct SupplyBuyerWorkspace: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
-                Text(plan.departure.title).font(BusinessDesign.TypeStyle.hero)
+                Text(plan.departure.title).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader)
                 Text(plan.departure.dates).foregroundStyle(BusinessDesign.muted)
                 if session.current && session.loaded {
                     if canOrder {
@@ -51,7 +51,7 @@ struct SupplyBuyerWorkspace: View {
                             .font(.subheadline).foregroundStyle(BusinessDesign.muted)
                     }
                     if !session.verified {
-                        Text(plan.departure.mode == .iumrah ? "Для заказов через iUmrah подтвердите компанию." :
+                        Text(plan.departure.mode == .iumrah ? "Для заказов через iumrah подтвердите компанию." :
                                 "До проверки компании доступны ручная запись и собственные документы.")
                             .font(.footnote).foregroundStyle(BusinessDesign.muted)
                     }
@@ -93,7 +93,7 @@ struct SupplyBuyerWorkspace: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background)
-        .navigationTitle("Заказы поставщикам").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Заказы поставщикам").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .task {
             guard await session.load(), session.current, !Task.isCancelled, !didFocus, let focus else { return }

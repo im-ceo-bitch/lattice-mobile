@@ -45,7 +45,7 @@ struct BusinessCatalogsView: View {
                 NavigationLink { BusinessAPIStatusView() } label: {
                     HStack {
                         Image(systemName: "server.rack").font(.title2)
-                        VStack(alignment: .leading, spacing: 4) { Text("iUmrah API и Ignav").font(.headline); Text("Статус и лимиты запросов").font(.caption).foregroundStyle(.secondary) }
+                        VStack(alignment: .leading, spacing: 4) { Text("iumrah API и Ignav").font(.headline); Text("Статус и лимиты запросов").font(.caption).foregroundStyle(.secondary) }
                         Spacer(); Image(systemName: "chevron.right").foregroundStyle(.secondary)
                     }.padding(20).businessCard()
                 }.buttonStyle(.plain).foregroundStyle(BusinessDesign.ink)
@@ -85,7 +85,7 @@ private struct BusinessAPIStatusView: View {
             VStack(alignment: .leading, spacing: 16) {
                 BusinessPageHeading(title: "Инфраструктура", subtitle: "Рабочие источники авиаданных")
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("iUmrah API", systemImage: "server.rack").font(.headline)
+                    Label("iumrah API", systemImage: "server.rack").font(.headline)
                     Text(AppConfig.flightHubBaseURL.absoluteString).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                     NavigationLink { FlightCurationView(tabMode: true, catalogMode: true) } label: { Text("Открыть авиакаталог") }.buttonStyle(BusinessActionStyle(primary: false))
                 }.padding(20).businessCard()

@@ -50,25 +50,24 @@ struct SupplyVendorWorkspace: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        ScrollView {
             BusinessHeaderPills(labels: ["Заказы", "Мои услуги"], selected: page) { newPage in
                 if newPage != page { search = ""; page = newPage }
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
-                    if !current {
-                        Text("Доступ к заказам закрыт.")
-                    } else if page == 0 { inbox }
-                    else { catalog }
-                }
-                .padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
+            LazyVStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
+                if !current {
+                    Text("Доступ к заказам закрыт.")
+                } else if page == 0 { inbox }
+                else { catalog }
             }
-            .refreshable { await load(force: true) }
+            .padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
+        .refreshable { await load(force: true) }
         .background(BusinessDesign.background)
-        .navigationTitle("Каталог и заказы").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Каталог и заказы").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .searchable(text: $search, prompt: page == 0 ? "Компания, заказ или код" : "Название или код услуги")
+        .scrollDismissesKeyboard(.interactively)
         .navigationDestination(item: $selected) { id in
             SupplyOrderDetail(session: orders, orderID: id, buyer: store.client, company: store.org, fromInbox: true)
         }
@@ -185,7 +184,7 @@ struct SupplyVendorWorkspace: View {
                         Text(SupplyVendor.amount(stock.tariffMinor, stock.currency) + " · " + stock.unitTitle)
                             .font(.subheadline.weight(.medium))
                         Text(SupplyVendor.dayRange(stock.startDay, stock.endDay))
-                        Text(stock.archived ? "В архиве" : stock.published ? "В каталоге iUmrah" : "Только по договору")
+                        Text(stock.archived ? "В архиве" : stock.published ? "В каталоге iumrah" : "Только по договору")
                     }.font(.footnote).foregroundStyle(BusinessDesign.muted)
                     .padding(.horizontal, BusinessDesign.Size.controlInset).padding(.bottom, BusinessDesign.Size.controlInset)
                     .businessCard().contentShape(Rectangle()).multilineTextAlignment(.leading)

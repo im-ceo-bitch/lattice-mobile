@@ -31,7 +31,12 @@ class PersonalSessionPersistence(unittest.TestCase):
         self.assertIn("BusinessSessionsView(personal: identity)",entry)
         self.assertIn("identity.recheckPersonalSession()",entry)
         page=read("Sources/Views/PersonalOrganizationsView.swift")
-        self.assertIn('workspaceLink("Устройства и сеансы"',page)
+        self.assertIn('personalIdentity: identity',entry)
+        self.assertIn('case .security where standalone:',page)
+        self.assertIn('personalIdentity.session?.client.sessionID == client.sessionID',page)
+        self.assertIn('BusinessSessionsView(personal: personalIdentity, accountHeader: accountLabel)',page)
+        self.assertNotIn('workspaceLink("Устройства и сеансы"',page)
+        self.assertNotIn("onOpenSessions",page)
         sessions=read("Sources/Views/BusinessSessionsView.swift")
         for term in ["personal.personalSessions()", "personal.revokePersonalSession", "personal.revokeOtherPersonalSessions",
                      "personal == nil && currentSession?.isPrimary", "if let personal { personal.close() }"]:

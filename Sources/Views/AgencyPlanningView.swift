@@ -37,85 +37,82 @@ struct AgencyPlanningView: View {
         if embedded { content } else { NavigationStack { content } }
     }
     private var content: some View {
-            VStack(spacing: 0) {
-                BusinessHeaderPills(labels: BusinessTourPlanningSection.labels, selected: section.rawValue) {
-                    if let next = BusinessTourPlanningSection(rawValue: $0) { section = next; search = ""; category = nil }
+        ScrollView {
+            BusinessHeaderPills(labels: BusinessTourPlanningSection.labels, selected: section.rawValue) {
+                if let next = BusinessTourPlanningSection(rawValue: $0) { section = next; search = ""; category = nil }
+            }
+            VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
+                if !store.scopeIsCurrent || store.status == .closed {
+                    ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield")
+                } else if (store.status == .loading || store.status == .idle) && !retrying {
+                    VStack(alignment: .leading, spacing: 12) {
+                        RoundedRectangle(cornerRadius: 12).fill(BusinessDesign.secondarySurface).frame(width: 128, height: 20)
+                        RoundedRectangle(cornerRadius: 12).fill(BusinessDesign.secondarySurface).frame(height: 68)
+                    }.padding(BusinessDesign.Size.controlInset).businessCard()
+                        .accessibilityLabel("Загружаем планы")
+                } else if store.status != .ready {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label(store.status == .denied ? "Нет доступа к планам" : "Не удалось загрузить планы",
+                              systemImage: "exclamationmark.circle").font(.headline)
+                        if let notice = store.notice { Text(notice).font(.subheadline).foregroundStyle(BusinessDesign.muted) }
+                        Button("Обновить") { reload(fromCTA: true) }.buttonStyle(BusinessActionStyle(primary: false, isLoading: retrying))
+                            .disabled(store.busy)
+                    }.padding(BusinessDesign.Size.controlInset).businessCard()
+                } else {
+                    switch section {
+                    case .groups: groupContent
+                    case .products: productContent
+                    case .archive: archiveContent
+                    }
                 }
-                ScrollView {
-                    VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
-                        companyHeader
-                        if !store.scopeIsCurrent || store.status == .closed {
-                            ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield")
-                        } else if (store.status == .loading || store.status == .idle) && !retrying {
-                            VStack(alignment: .leading, spacing: 12) {
-                                RoundedRectangle(cornerRadius: 12).fill(BusinessDesign.secondarySurface).frame(width: 128, height: 20)
-                                RoundedRectangle(cornerRadius: 12).fill(BusinessDesign.secondarySurface).frame(height: 68)
-                            }.padding(BusinessDesign.Size.controlInset).businessCard()
-                                .accessibilityLabel("Загружаем планы")
-                        } else if store.status != .ready {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Label(store.status == .denied ? "Нет доступа к планам" : "Не удалось загрузить планы",
-                                      systemImage: "exclamationmark.circle").font(.headline)
-                                if let notice = store.notice { Text(notice).font(.subheadline).foregroundStyle(BusinessDesign.muted) }
-                                Button("Обновить") { reload(fromCTA: true) }.buttonStyle(BusinessActionStyle(primary: false, isLoading: retrying))
-                                    .disabled(store.busy)
-                            }.padding(BusinessDesign.Size.controlInset).businessCard()
-                        } else {
-                            searchField
-                            switch section {
-                            case .groups: groupContent
-                            case .products: productContent
-                            case .archive: archiveContent
-                            }
-                        }
-                    }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
-                }
-                .scrollBounceBehavior(.always)
-                .refreshable { if active && editor == nil && !store.busy { try? await store.refresh() } }
-                .scrollDismissesKeyboard(.interactively)
+            }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
+        }
+        .scrollBounceBehavior(.always)
+        .refreshable { if active && editor == nil && !store.busy { try? await store.refresh() } }
+        .scrollDismissesKeyboard(.interactively)
+        .searchable(text: $search, prompt: "Название или город")
+        .background(BusinessDesign.background).privacySensitive()
+        .navigationTitle("Туры и выезды").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
+        .toolbar {
+            if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Закрыть", action: close) } }
+            ToolbarItem(placement: .primaryAction) {
+                Button { reload() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Обновить планы")
+                    .disabled(store.busy || !active || editor != nil)
             }
-            .background(BusinessDesign.background).privacySensitive()
-            .navigationTitle("Туры и выезды").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
-            .toolbar {
-                if !embedded { ToolbarItem(placement: .cancellationAction) { Button("Закрыть", action: close) } }
-                ToolbarItem(placement: .primaryAction) {
-                    Button { reload() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel("Обновить планы")
-                        .disabled(store.busy || !active || editor != nil)
-                }
+        }
+        .interactiveDismissDisabled(editor != nil || store.busy)
+        .task {
+            if active, store.status == .idle { try? await store.refresh(policy: .cached) }
+            if initialCreate, active, store.status == .ready, store.canWrite, store.hasRoom {
+                initialCreate = false
+                editor = .product(newProduct())
             }
-            .interactiveDismissDisabled(editor != nil || store.busy)
-            .task {
-                if active, store.status == .idle { try? await store.refresh(policy: .cached) }
-                if initialCreate, active, store.status == .ready, store.canWrite, store.hasRoom {
-                    initialCreate = false
-                    editor = .product(newProduct())
-                }
+        }
+        .task(id: store.expiresAt) {
+            do {
+                try await Task.sleep(for: .seconds(max(0, store.expiresAt.timeIntervalSinceNow)))
+                guard !Task.isCancelled else { return }
+                close()
+            } catch {}
+        }
+        .onChange(of: store.scopeIsCurrent) { _, current in if !current { close() } }
+        .onChange(of: phase) { _, next in if next == .background { close() } }
+        .allowsHitTesting(phase == .active)
+        .accessibilityHidden(phase != .active)
+        .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
+        .navigationDestination(item: $workID) { id in
+            AgencyDepartureWorkView(client: store.client, org: store.organization, id: id,
+                valid: { store.scopeIsCurrent && workID == id })
+                .toolbar(.hidden, for: .tabBar)
+        }
+        .onDisappear { if workID == nil { store.close() } }
+        .sheet(isPresented: $chooseProduct, onDismiss: openPendingProduct) { picker }
+        .sheet(item: $editor, onDismiss: openPendingProduct) { record in
+            AgencyPlanEditor(store: store, initial: record, onOpenWork: { pendingWork = $0 }) { product in
+                pendingProduct = product
             }
-            .task(id: store.expiresAt) {
-                do {
-                    try await Task.sleep(for: .seconds(max(0, store.expiresAt.timeIntervalSinceNow)))
-                    guard !Task.isCancelled else { return }
-                    close()
-                } catch {}
-            }
-            .onChange(of: store.scopeIsCurrent) { _, current in if !current { close() } }
-            .onChange(of: phase) { _, next in if next == .background { close() } }
-            .allowsHitTesting(phase == .active)
-            .accessibilityHidden(phase != .active)
-            .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
-            .navigationDestination(item: $workID) { id in
-                AgencyDepartureWorkView(client: store.client, org: store.organization, id: id,
-                    valid: { store.scopeIsCurrent && workID == id })
-                    .toolbar(.hidden, for: .tabBar)
-            }
-            .onDisappear { if workID == nil { store.close() } }
-            .sheet(isPresented: $chooseProduct, onDismiss: openPendingProduct) { picker }
-            .sheet(item: $editor, onDismiss: openPendingProduct) { record in
-                AgencyPlanEditor(store: store, initial: record, onOpenWork: { pendingWork = $0 }) { product in
-                    pendingProduct = product
-                }
-                .id(record.id)
-            }
+            .id(record.id)
+        }
     }
 
     private func newProduct() -> BusinessTourPlan {
@@ -123,27 +120,6 @@ struct AgencyPlanningView: View {
         plan.flightPlan = "Рейс выбирается при создании выезда"
         plan.transportPlan = "Групповой автобус"
         return plan
-    }
-
-    private var companyHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(store.organization.name).font(.subheadline.weight(.semibold)).foregroundStyle(BusinessDesign.muted)
-            Text(section == .groups ? "Выезды" : section == .products ? (category.map(BusinessPackageCategory.title) ?? "Продукты") : "Архив")
-                .font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
-            Text("Планы организации. Бронирования, остатки, публикация и оплата здесь не активируются.")
-                .font(.footnote).foregroundStyle(BusinessDesign.muted)
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var searchField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(BusinessDesign.muted)
-            TextField("Поиск по названию и городу", text: $search)
-            if !search.isEmpty {
-                Button { search = "" } label: { Image(systemName: "xmark.circle.fill") }
-                    .buttonStyle(.plain).accessibilityLabel("Очистить поиск")
-            }
-        }.businessInputSurface()
     }
 
     private func matches(_ name: String) -> Bool { query.isEmpty || name.localizedCaseInsensitiveContains(query) }
@@ -169,7 +145,14 @@ struct AgencyPlanningView: View {
     }
     private var productContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if category != nil { Button("Все категории") { category = nil }.buttonStyle(BusinessActionStyle(primary: false)) }
+            if let category {
+                HStack {
+                    Text(BusinessPackageCategory.title(category)).font(.headline)
+                    Spacer()
+                    Button("Все категории") { self.category = nil }
+                        .frame(minHeight: BusinessDesign.Size.tap)
+                }
+            }
             Button("Создать продукт") { editor = .product(newProduct()) }
                 .buttonStyle(BusinessActionStyle()).disabled(!store.canWrite || !store.hasRoom)
             if !store.hasRoom { quotaNotice }

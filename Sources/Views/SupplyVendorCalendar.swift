@@ -39,7 +39,7 @@ struct SupplyVendorCalendar: View {
             }
         }
         .background(BusinessDesign.background)
-        .navigationTitle("Наличие").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Наличие").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .refreshable { await read() }
         .task(id: phase == .background) { if phase != .background && data == nil { await read() } }

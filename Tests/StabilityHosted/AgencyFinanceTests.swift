@@ -53,11 +53,67 @@ final class AgencyFinanceTests: XCTestCase {
         ] {
             XCTAssertFalse(try read(changed).valid(for: "company", actor: "staff", sale: nil, group: nil))
         }
+        let unexpected = String(fixture.dropLast()) + """
+        ,"sandbox":{"revision":1,"bookings":1,"closed":0,"totalMinor":150000,"cashMinor":0,
+         "onlineMinor":0,"dueMinor":150000,"directMinor":0,"platformMinor":0,"feeMinor":0}}
+        """
+        XCTAssertFalse(try read(unexpected).valid(for: "company", actor: "staff", sale: nil, group: nil))
         let manager = fixture.replacingOccurrences(of: #""role":"viewer""#, with: #""role":"operator""#)
             .replacingOccurrences(of: #""canRequest":false"#, with: #""canRequest":true"#)
         XCTAssertTrue(try read(manager).valid(for: "company", actor: "staff", sale: nil, group: nil))
         let bad = try read(fixture.replacingOccurrences(of: "10000", with: "10001"))
         XCTAssertFalse(bad.valid(for: "company", actor: "staff", sale: nil, group: nil))
+    }
+
+    func testSandboxSummaryIsActorScopedAndNeverChangesCash() throws {
+        let summary = """
+        {"revision":35,"bookings":2,"closed":1,"totalMinor":300000,"cashMinor":50000,
+         "onlineMinor":100000,"dueMinor":150000,"directMinor":79000,"platformMinor":21000,"feeMinor":210}
+        """
+        func read(_ sandbox: String?) throws -> AgencyFinance {
+            let fixture = """
+            {"ok":true,"org":"company","uid":"staff","mode":"managers","revision":10,"now":100,
+             "owner":false,"cashier":false,"canCollect":true,"canRequest":true,
+             "accounts":[{"id":"staff","canOpen":false,"canRecover":false,"balanceMinor":9500,"pendingMinor":500}],
+             "members":[{"id":"staff","label":"Staff","role":"operator","cashier":false}],
+             "groups":[],"sales":[],"pending":[],"entries":[],"moreEntries":false,"moreSales":false,"morePending":false,
+             "shift":{"since":70,"openingMinor":500,"incomingMinor":10000,"outgoingMinor":1000,"expectedMinor":9500}}
+            """
+            let raw = sandbox.map { String(fixture.dropLast()) + #","sandbox":"# + $0 + "}" } ?? fixture
+            return try JSONDecoder().decode(AgencyFinance.self, from: Data(raw.utf8))
+        }
+
+        let baseline = try read(nil)
+        let snapshot = try read(summary)
+        XCTAssertNil(baseline.sandbox)
+        XCTAssertTrue(snapshot.valid(for: "company", actor: "staff", sale: nil, group: nil))
+        XCTAssertEqual(snapshot.sandbox?.revision, 35)
+        XCTAssertEqual(snapshot.sandbox?.bookings, 2)
+        XCTAssertEqual(snapshot.sandbox?.dueMinor, 150000)
+        XCTAssertEqual(snapshot.accounts, baseline.accounts)
+        XCTAssertEqual(snapshot.totals, baseline.totals)
+        XCTAssertEqual(snapshot.shift, baseline.shift)
+        XCTAssertEqual(snapshot.revision, baseline.revision)
+        XCTAssertFalse(snapshot.valid(for: "company", actor: "other", sale: nil, group: nil))
+        XCTAssertFalse(snapshot.valid(for: "company", actor: "staff", sale: "sale", group: nil))
+        XCTAssertFalse(snapshot.valid(for: "company", actor: "staff", sale: nil, group: "group"))
+        for (before, after) in [
+            (#""closed":1"#, #""closed":3"#),
+            (#""closed":1"#, #""closed":2"#),
+            (#""bookings":2"#, #""bookings":-1"#),
+            (#""feeMinor":210"#, #""feeMinor":-1"#),
+            (#""cashMinor":50000"#, #""cashMinor":9223372036854775807"#),
+            (#""dueMinor":150000"#, #""dueMinor":150001"#),
+            (#""revision":35"#, #""revision":-1"#)
+        ] {
+            let changed = try read(summary.replacingOccurrences(of: before, with: after))
+            XCTAssertFalse(changed.valid(for: "company", actor: "staff", sale: nil, group: nil), after)
+        }
+        let empty = try read("""
+        {"revision":18,"bookings":0,"closed":0,"totalMinor":0,"cashMinor":0,
+         "onlineMinor":0,"dueMinor":0,"directMinor":0,"platformMinor":0,"feeMinor":0}
+        """)
+        XCTAssertTrue(empty.valid(for: "company", actor: "staff", sale: nil, group: nil))
     }
 
     func testAssignedCashierDoesNotBecomeManager() throws {

@@ -129,6 +129,7 @@ struct AgencyPartnersView: View {
     @StateObject private var store: PartnerDirectoryStore
     @Environment(\.scenePhase) private var phase
     @State private var query = ""
+    @State private var searchPresented = false
     @State private var archived = false
     @State private var selected: String?
     @State private var editor: PartnerEditorRoute?
@@ -146,10 +147,11 @@ struct AgencyPartnersView: View {
 
     var body: some View {
         content
-            .navigationTitle("Партнёры").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+            .navigationTitle("Партнёры").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
             .toolbar(.hidden, for: .tabBar)
             .privacySensitive()
-            .searchable(text: $query, prompt: "Название, услуга или контакт")
+            .searchable(text: $query, isPresented: $searchPresented, prompt: "Название, услуга или контакт")
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button { editor = PartnerEditorRoute() } label: { Image(systemName: "plus") }
@@ -165,10 +167,10 @@ struct AgencyPartnersView: View {
             }
             .task(id: phase == .background) { if phase != .background { await store.refresh(force: false) } }
             .onChange(of: phase) { _, next in
-                if next == .background { editor = nil; query = ""; store.clear() }
+                if next == .background { editor = nil; searchPresented = false; query = ""; store.clear() }
             }
             .onChange(of: store.authorized) { _, allowed in
-                if !allowed { editor = nil; selected = nil; query = ""; store.clear() }
+                if !allowed { editor = nil; selected = nil; searchPresented = false; query = ""; store.clear() }
             }
             .overlay { if !store.authorized || phase != .active { BusinessDesign.background.ignoresSafeArea() } }
     }
@@ -231,8 +233,10 @@ struct AgencyPartnersView: View {
         else {
             ContentUnavailableView("Свои поставщики", systemImage: "building.2",
                 description: Text("Добавьте отель, авиакомпанию или другого партнёра, чтобы использовать договор в нескольких выездах."))
-            Button("Добавить партнёра") { editor = PartnerEditorRoute() }
-                .buttonStyle(BusinessActionStyle()).disabled(store.notice != nil)
+            if !searchPresented {
+                Button("Добавить партнёра") { editor = PartnerEditorRoute() }
+                    .buttonStyle(BusinessActionStyle()).disabled(store.notice != nil)
+            }
         }
     }
 }
@@ -285,7 +289,7 @@ private struct PartnerDetail: View {
         }
         .background(BusinessDesign.background)
         .refreshable { await store.refresh(force: true) }
-        .navigationTitle("Партнёр").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Партнёр").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .privacySensitive()
         .sheet(item: $editor) { PartnerEditor(store: store, route: $0) }

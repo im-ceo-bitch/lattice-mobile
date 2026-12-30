@@ -162,7 +162,7 @@ struct SupplierEditor: View {
                 Text("Агентство").tag("agency")
                 Text("Поставщик").tag("supplier")
             }.pickerStyle(.segmented)
-            field("Адрес партнёра в iUmrah", $slug, keyboard: .asciiCapable)
+            field("Адрес партнёра в iumrah", $slug, keyboard: .asciiCapable)
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
             caption("Укажите только первую часть адреса. Например, для safar.iumrah.uz введите safar.")
             field("Тема переговоров", $title)

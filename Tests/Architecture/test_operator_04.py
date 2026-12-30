@@ -27,5 +27,7 @@ class Operator04(unittest.TestCase):
         self.assertNotIn('POST', diagnostics)
     def test_routes(self):
         page=(root/'BusinessAccountHome.swift').read_text()
-        for key in ('OperatorWalkthrough()', 'OperatorFinanceView()', 'OperatorDiagnostics()', 'OperatorBrandSettings(', 'PaymentsView()'):
+        self.assertNotIn('OperatorWalkthrough()',page)
+        self.assertNotIn('Демонстрация',page)
+        for key in ('OperatorFinanceView()', 'OperatorDiagnostics()', 'OperatorBrandSettings(', 'PaymentsView()'):
             self.assertIn(key,page)

@@ -9,7 +9,6 @@ struct BusinessAccountHome: View {
     @EnvironmentObject private var setup: OperatorSetupStore
     @EnvironmentObject private var editor: OperatorSetupEditor
     @State private var showSetup = false
-    @State private var demo = false
     @State private var logout = false
     @State private var profile: BusinessTeamMember?
     @State private var sectionFilter = 0
@@ -49,7 +48,6 @@ struct BusinessAccountHome: View {
         .sheet(isPresented: $showSetup, onDismiss: { setup.reload() }) {
             OperatorSetupView()
         }
-        .fullScreenCover(isPresented: $demo) { OperatorWalkthrough() }
         .onChange(of: lock.isLocked) { _, locked in if locked { resetAccount() } else { Task { await refreshProfile() } } }
         .confirmationDialog("Выйти из аккаунта?", isPresented: $logout) {
             Button("Выйти", role: .destructive) { Task { await auth.logout() } }
@@ -121,10 +119,6 @@ struct BusinessAccountHome: View {
                 BusinessInlineDivider()
                 row("Подключения", "Каталоги и уведомления", "antenna.radiowaves.left.and.right") { OperatorDiagnostics() }
                 BusinessInlineDivider()
-                Button { demo = true } label: {
-                    BusinessOperatorRow(title: "Демонстрация", subtitle: "Safa Umrah · локальный пример", symbol: "play.rectangle")
-                }.buttonStyle(.plain)
-                BusinessInlineDivider()
                 row("Аналитика", "Показатели бизнеса", "chart.xyaxis.line") { IntelligenceView() }
             }
             BusinessInlineDivider()
@@ -174,7 +168,6 @@ struct BusinessAccountHome: View {
         refreshError = nil
         showSetup = false
         logout = false
-        demo = false
         sectionFilter = 0
     }
 

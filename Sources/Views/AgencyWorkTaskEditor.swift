@@ -263,8 +263,9 @@ private struct WorkRatePicker: View {
         }
         .privacySensitive()
         .searchable(text: $query, prompt: "Поставщик или номер договора")
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Договор")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .businessNavigationSurface()
     }
 }

@@ -1,169 +1,43 @@
 {
-  "base_reference": "lattice-mobile-main 2.zip",
-  "base_commit": "576e3dd635c3c2a7367da23e9dee7dbf35e47c20",
-  "base_archive_sha256": "5a9f9fb0515299e8ae49a64d90c2c9558b81653a340ef99f940f2caa1426a6ba",
+  "base_reference": "lattice-mobile-main 3(1).zip",
+  "base_commit": "abd2ba99226679336a7b7a0e4d2fb21d74dc8b75",
+  "base_archive_sha256": "fd2ca85204dd0a1bbaf4ffa81b3042806819563c4908644b57203e1a53c40b03",
   "format": "iumrah-master-12-v1",
   "target": "mobile",
-  "release": "Master 01–12",
-  "previous_manifests": [],
+  "release": "iumrah Business · Active Sale 1.1",
+  "previous_manifests": [
+    "dae9567ea5a4dd1a3c9cc8c65e33abca38230c26552146877102139ea7efcb42"
+  ],
   "files": {
-    "Companion/TripAccess/INTEGRATION_RU.md": {
+    "Docs/Stability/PRODUCTION_SANDBOX_1_RU.md": {
       "before": null,
-      "sha256": "b7afe117a972f7aa6c79d23a7c239ed4b0db3eb8b0ef02a51b50c28ae580997a",
-      "accepted_preimages": []
-    },
-    "Companion/TripAccess/Sources/TripAccess/TripAPI.swift": {
-      "before": null,
-      "sha256": "47b3f37f00ef0aa0a1ceafee0a52cffa6b775793cc7bd0a60a700d8ec3b77365",
-      "accepted_preimages": []
-    },
-    "Companion/TripAccess/Sources/TripAccess/TripAccessView.swift": {
-      "before": null,
-      "sha256": "1af5cc7142e5931674580d894de74f866b87102633e1f1dee857336972b4d760",
-      "accepted_preimages": []
-    },
-    "Companion/TripAccess/Sources/TripAccess/TripCopy.swift": {
-      "before": null,
-      "sha256": "1a2059da59dbd1586c03758ca5cb0fefefb2157d5b363b8b0a240f8489b1aadf",
-      "accepted_preimages": []
-    },
-    "Companion/TripAccess/Sources/TripAccess/TripLinks.swift": {
-      "before": null,
-      "sha256": "42b0e289afbeb791bc6592a3d9f8e46a6754c1a329d83b260507da422eea854d",
-      "accepted_preimages": []
-    },
-    "Companion/TripAccess/Tests/TripAccess/TripAccessChecks.swift": {
-      "before": null,
-      "sha256": "a4af14674f8acfcf997f1de1686063db808c17abeecd35bb19757327a73fbce2",
-      "accepted_preimages": []
-    },
-    "Companion/TripAccess/Tests/TripAccess/TripFamilyChecks.swift": {
-      "before": null,
-      "sha256": "4ff2bc5f032deded6fb4b42cdb6de95a031667ce5918f7712a9ae447bc7b30cb",
-      "accepted_preimages": []
-    },
-    "Companion/TripAccess/Tests/TripAccess/TripWorkerChecks.swift": {
-      "before": null,
-      "sha256": "1e4aa4dafa153c78e967ba9c5df1cb372612a5f8e21e7b452546a42a0eabbf88",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_01_RU.md": {
-      "before": null,
-      "sha256": "6cc20867187539f281f430c765111229dc765f64ec73c3a86ef61c65eede21ef",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_02_RU.md": {
-      "before": null,
-      "sha256": "9d1d0a6e5b6a389f0cfff1066908d6e2bc8c1e2aae96b3ffb3136e94570a23e4",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_03_RU.md": {
-      "before": null,
-      "sha256": "f59b1680661a2ee189ae09a3e72365dc1a1b0b2d3e2bbd1c126f30f8d5f46a09",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_04_RU.md": {
-      "before": null,
-      "sha256": "04c6feb5e4f1732cc68a165539ce04250e2ac1cf0583a77c3743c333589940ae",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_05_RU.md": {
-      "before": null,
-      "sha256": "d709a813c12b3d108180c2737b7fe635e233d7b1b0376f66d7d6f1d4385ea11f",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_06_RU.md": {
-      "before": null,
-      "sha256": "986608f97c5f7415149c17dfccaa4ea35aef8a4e2186b44c1a2abb7c204006f8",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_07_RU.md": {
-      "before": null,
-      "sha256": "fd6fb08051508071cde83a667829b416ee53998a8e35d03626c55db793311abd",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_08_RU.md": {
-      "before": null,
-      "sha256": "1e5e6230bc07d4bdbfa65c058b646933030172964995975d35a11cfb74d4e5bd",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_09_RU.md": {
-      "before": null,
-      "sha256": "6140f6c78ebe62ab9c2b34bd9a5bba5eedd9be137be14c009ca473af32eae336",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_10_RU.md": {
-      "before": null,
-      "sha256": "d2f35a52d54ade8d90f9db2dc4459602531c0a4364ce1e81cf3e3ce701d198e0",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_11_RU.md": {
-      "before": null,
-      "sha256": "3af37bf85c102cb2543fc9e673e153cedaf71a5ce5f4560c8cdc6eb92f4c2b97",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/MASTER_12_RU.md": {
-      "before": null,
-      "sha256": "89fb479916c1ad2c42a83cb6afdf3d13a3ea13007752e513244b56e53f165976",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/master-01-manifest.json": {
-      "before": null,
-      "sha256": "712600df68bfd90bec07614fadbe05c87328e8a3a69b9c16b849485c62a54c21",
-      "accepted_preimages": []
-    },
-    "Docs/Stability/master-02-manifest.json": {
-      "before": null,
-      "sha256": "9619b30260ca7e1ea4a9f07775f314f93fbd8af9f6b44bfeebaa537e16e22f57",
-      "accepted_preimages": []
-    },
-    "Sources/App/AgencyIdentityStore.swift": {
-      "before": "f1cecbc662ea83f84d1340e1f5f3dcb9bb26fa376fede15a9f21b25523de394b",
-      "sha256": "97593b2d2d799de2e738ef5d8ef06f654dfad07b09d826dd72c012409ef081f9",
+      "sha256": "efc18469e3d7da21ce819fa88926eff79ca99d8360e388eb87e25974a61c59af",
       "accepted_preimages": [
-        "37d7cb9f7a6f82e89e97f3dd5c45802e24f8f3cb5669c955a03b82f14549e1bf",
-        "933fb470e3037599d10d00a5aec4d126cb62e70867a8b083c519e5377fb2867b"
+        "846e747090ef0e8412a040e9009a4871e46a58162158592b448e2503354dbeaf"
       ]
     },
-    "Sources/App/AgencyPlanningStore.swift": {
-      "before": "58647cbf79f0a2a040cc1397b690395aacdb2578d6c3911d11a75b3f72cd829b",
-      "sha256": "96081705eddf725031c178e1267e6a01383eb7691ec163683e09db6413a2f387",
-      "accepted_preimages": []
-    },
-    "Sources/App/AgencyWorkSession.swift": {
+    "Sources/App/PresentationStore.swift": {
       "before": null,
-      "sha256": "8554f34d446d85aacf529da6f3d8a8fb9e969c3bfcdf63c7c3feb2a8d448ac2c",
-      "accepted_preimages": []
-    },
-    "Sources/App/BusinessScenePrivacyShield.swift": {
-      "before": "f5a38b8926c912381613270c1b78f74230ca2405c1f3be0ecf42d306629df13c",
-      "sha256": "db55bfe7676d35fd82170e6dc72dd1eb3a94e05108c0cda59b44ae33dea4a143",
-      "accepted_preimages": []
-    },
-    "Sources/Core/AgencyPersonalSessionVault.swift": {
-      "before": "0432651cb9b70b915de3d2c08c7aa3a9fef00ae7e4d54a1ebe7ca4857d197548",
-      "sha256": "7e41275e0cdc10fd7c916febc979ecb0fb7d522014604ae4670792e35b0be742",
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
       "accepted_preimages": [
-        "84157d471e7645eac06db67eb473405808429a2c00450825581fa9bb37a3edc6"
+        "3575cde11e0ef0690d7ab3990db2b60b406772265d3276bf59a9fed788b12a41"
       ]
     },
-    "Sources/Core/AgencyWorkspaceReads.swift": {
-      "before": null,
-      "sha256": "1d660bc2b4dc97f51d4d58eb92227417564632338d2d7011ee951875bd7875a9",
-      "accepted_preimages": [
-        "0f88331489d9c45b0ea313aad7600dbd7bc68dba7eec4fc956037b1fb9e73615",
-        "11fc993aaf651bcc5bfcfc471acfa47eeb17890b546872befd10e99a998ca94d",
-        "b3b7ce285cc618dddce2b734a2dc44a76c92f544056e751c79471552f5822301"
-      ]
-    },
-    "Sources/Models/ActiveSalePortal.swift": {
-      "before": null,
-      "sha256": "2fb94440f84d0a14a120248c40ff4d494ee2287588c118a1412189f9f11d5d87",
+    "Sources/Core/BusinessFlightSource.swift": {
+      "before": "f961405ac94cbaa8bbdba22a53666d85ceced56837c8eeffae70866062336b5d",
+      "sha256": "4864e04ceba9dbe5e5d3fe7f211d4ecc2fd7a01a62922f53aca924c4d12d2e5b",
       "accepted_preimages": []
+    },
+    "Sources/Core/PresentationVault.swift": {
+      "before": null,
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "eed7f8e8df20a8ed1e403b4434b5951f8d6c0decea80ca518a615ac309cc2458"
+      ]
     },
     "Sources/Models/AgencyDepartureWork.swift": {
-      "before": null,
-      "sha256": "2011fbe6d8390dbb724f75b1aa94b13dea43d369fbeb5b8d6cfe3d006dcaeebb",
+      "before": "2011fbe6d8390dbb724f75b1aa94b13dea43d369fbeb5b8d6cfe3d006dcaeebb",
+      "sha256": "74774fbb4050de131e2533a908436a9070a7c608d07dec8995b7e6df265e35c4",
       "accepted_preimages": [
         "3d9a9c67de4b6a18bdb0a7b20e960bb812990991f77c2097b56690c734c52b96",
         "7f831de2e7226696eb220bc898da5c80f64432d8da2438a872cb92b6b0de2217",
@@ -171,8 +45,8 @@
       ]
     },
     "Sources/Models/AgencyFinance.swift": {
-      "before": null,
-      "sha256": "f6a600753b260b4346ac67fb46f74585d41878c6aaafea335302e5d5c7ac7666",
+      "before": "f6a600753b260b4346ac67fb46f74585d41878c6aaafea335302e5d5c7ac7666",
+      "sha256": "b61d248ac5311c6430fc158994a425a5c94e6c74df2489ff99abbc3ace170cbf",
       "accepted_preimages": [
         "30de6c9c75f5b43abc916b48c368a5ebff5977af2902715aa82cd0386f3386ff",
         "504734af79da940a3aa1275e1ec993a8f30a41e67437cff13299d49678a72ced",
@@ -180,91 +54,46 @@
         "a3458784c6e1638c2bcae109c4c1242397cdd8d8470d83757eb366425d56b238"
       ]
     },
-    "Sources/Models/AgencyPartners.swift": {
-      "before": null,
-      "sha256": "4c0386dfd96e4b3444e9d44c4a684e6e8be9f8667ffc5853c48c73a28f3d38be",
-      "accepted_preimages": [
-        "6a6e7dd6cd6c002611910c5314acd676692547a3be5654a0abeb85ca8afcacb2"
-      ]
-    },
     "Sources/Models/BusinessActiveSale.swift": {
-      "before": "d40ebd981ad463c481d0a2c58560fa8eba1ea03c9d4528fff881318e7f4df6f4",
-      "sha256": "b0cc279d5bcef293afc22910eea7c8a657a73efe9dc8361670d5fac60195a128",
+      "before": "b0cc279d5bcef293afc22910eea7c8a657a73efe9dc8361670d5fac60195a128",
+      "sha256": "7ad10abe9b737355d99b1cce430c90d8d9cab8c3ffbdbc08821e0c85cdf6eeec",
       "accepted_preimages": [
         "27ec47050d36a24a473f81b3a1f678b18fcb7cf896697a386defc5458aaed5fa",
         "a34549f6aeafeab38afc26da79e069d90ba196b9c1d56e56fa797be35c1cd0e6",
+        "d40ebd981ad463c481d0a2c58560fa8eba1ea03c9d4528fff881318e7f4df6f4",
         "d80526459ab353396e430f219d0cfffbbe6c3fb0c369fd03ffb88fa3c26a5027"
       ]
     },
-    "Sources/Models/DepartureClose.swift": {
-      "before": null,
-      "sha256": "38cbaa1c30a33d847b9269bb97bd9143f71132446b74c94a2ef38e6ddb9d0357",
-      "accepted_preimages": [
-        "ab16b4eaa4e3df69ee60c5e0d890031c49418fc41ca68d54c8836a2fed7886a2",
-        "c6cd2f8dc9d015002b25c59a56642e361c3508c47c79b1ba5072394c07397d7f"
-      ]
-    },
     "Sources/Models/GroupFulfillment.swift": {
-      "before": null,
-      "sha256": "1dedfdd2930edff03539e26ec147acedbfe02f0f613c9574e4c24c6b620af5b7",
+      "before": "1dedfdd2930edff03539e26ec147acedbfe02f0f613c9574e4c24c6b620af5b7",
+      "sha256": "ed4575df91f2a4b83c9d91969558b9f2ef7457ac7f75afe4c7c9ec4d10464c72",
       "accepted_preimages": []
     },
-    "Sources/Models/JourneyWork.swift": {
-      "before": null,
-      "sha256": "2b1fd7ae4d25d6b5c24861d8f428f8d64d77c87e9c29d470945da5476eb26b42",
-      "accepted_preimages": [
-        "4cbb6be45e30a3f3d90eb852525232fc10d5db768186058cf36c5d337537a422",
-        "9acd80cbe106507d1d7f94b8193be58ceaeef55ec806e12ef3e14d7a79712c2a"
-      ]
-    },
     "Sources/Models/PayCollection.swift": {
-      "before": null,
-      "sha256": "4e7184eadf049c830bdcbfc1d725c52ee928f2642d40468a09620ef296a118a0",
+      "before": "4e7184eadf049c830bdcbfc1d725c52ee928f2642d40468a09620ef296a118a0",
+      "sha256": "0eeff0cfa5944c2246c9950afebbef5a8caac2f8b00f19fa606a16d051667bb3",
       "accepted_preimages": []
     },
     "Sources/Models/Payables.swift": {
-      "before": null,
-      "sha256": "988c4cc23f049afa4b0d14876f98ed49091fd5b7bbf4126a4c33108a5af30ebe",
+      "before": "988c4cc23f049afa4b0d14876f98ed49091fd5b7bbf4126a4c33108a5af30ebe",
+      "sha256": "459b1cb3e5289725217455c4de650659a13a3fb972023fc308daaae63e6af22f",
       "accepted_preimages": []
     },
-    "Sources/Models/SupplierDesk.swift": {
+    "Sources/Models/PresentationModels.swift": {
       "before": null,
-      "sha256": "0de69b5e872079b4ecba33301b9634a2d786b786599cdcb66a90240d04ab6c33",
-      "accepted_preimages": []
-    },
-    "Sources/Models/SupplierProof.swift": {
-      "before": null,
-      "sha256": "d079fd0d73fcfd8fe15fdc544fc64704fe8f2f20a05d67ea2d6d7dba8d453cb8",
-      "accepted_preimages": []
-    },
-    "Sources/Models/SupplyDesk.swift": {
-      "before": null,
-      "sha256": "316879ab692dddee6458656fcfc557564fc2b8b167eda93a6da28c0c8f103484",
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
       "accepted_preimages": [
-        "76d4834291af0d7b6d9c826c4f4b09de05b90fb3ce5ef3c51ea8c9fa81c8f78b"
+        "928fc41ae922c136d1d750c89e7e489f3d7447b63b994ef995883f12c6c7a7fb"
       ]
     },
-    "Sources/Models/SupplyVendor.swift": {
-      "before": null,
-      "sha256": "a0915e5f103011e77dc12ec27ca2cef500ea1ef894bb140d015ebdc4fd73b9cf",
+    "Sources/Networking/APIClient+SecurityKYC.swift": {
+      "before": "acb8a8fad9ad6b3f8da95519d06bd1b0e6d00f22cbef27a0be9bc291e65236ab",
+      "sha256": "2f7e6e27dd5a1b1ee689a9a25fbe8bad1cf00b38319536d0f27e8ce4bbf99686",
       "accepted_preimages": []
-    },
-    "Sources/Networking/AgencyIdentityTransport.swift": {
-      "before": "27f68ace6b205e854240075fe11cae5c37fe90ad16feb73ac7aa913b0e4d9c3c",
-      "sha256": "91ab3b5d419b7a395db4c30f941636a2362fd9f153cd70c10b50d42b40090e82",
-      "accepted_preimages": []
-    },
-    "Sources/Networking/AgencyReadRepository.swift": {
-      "before": "a8243263b410609f9b7d6fedf9ba143e1ccfebd23f63421f5e84abc22f549c05",
-      "sha256": "0751c21c5b86a55998e4568fa23a02187f3e0af89a4978f19899125c29b92465",
-      "accepted_preimages": [
-        "36ec4f160db1755182e9e9f83da421bae68249705c8f02edeb31b7938b540c73",
-        "e11f3937659fe5fc2eab3678cb2bec68ade510a1e560421f7016532036c5d5c5"
-      ]
     },
     "Sources/Networking/KeplerOrganizations.swift": {
-      "before": "72f4329e83095b9d5ed7977fdc66143c64137273489798500e4cc97fc10340de",
-      "sha256": "48db94d0216c16789df3b8eb6206630a0eff85103403a65f88e9a3836642fc86",
+      "before": "48db94d0216c16789df3b8eb6206630a0eff85103403a65f88e9a3836642fc86",
+      "sha256": "b06ed44ab8698f65b43b7b6ccee064dbe30bd8ba43efa7b5a072a855b504be7e",
       "accepted_preimages": [
         "0caadcd788cb2ee6e0574bfcd3549a26d2ddc3c6b7552349941e6c202a7a8446",
         "1cff91cd24df828b8fd24d5117c61b59fb4fc271b1198ecb9eb1bc8071e1104e",
@@ -273,56 +102,48 @@
         "597c33a18ecb2ffec7bad6921140eaa92855e7f60a5f4ad7086a2d7482284c0e",
         "5a79afe7c381d4ee786495cf654fc4327eec79931b9c3656f6be392419930c8d",
         "646150aea0170ba33589450235ad452e098e7bbb92e54a2826f781f87c4504cd",
+        "72f4329e83095b9d5ed7977fdc66143c64137273489798500e4cc97fc10340de",
         "a3418cc3041defb1fa28c6aea2ac5657d578466dbf6274c7dcdb1da93ea62009",
         "c85266da13845e7cd405243ddb412642dde5031842e4c4d6fb0896b13750f893",
         "e1d5ff64caa668d5aa4bd0e9f195610fc263ad2cb4c62037db94e6b85b5fec4b"
       ]
     },
-    "Sources/Views/ActiveSaleClientsView.swift": {
+    "Sources/Networking/PresentationClient.swift": {
       "before": null,
-      "sha256": "6f82d86754921fd0ad3beaa6e79c1383df991701ea5367846925698c956cd778",
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "99e58f05d7927f5e46decc85c45de5e31283e5853283e2207a1f55627a5c0ffe"
+      ]
+    },
+    "Sources/Views/ActiveSaleClientsView.swift": {
+      "before": "6f82d86754921fd0ad3beaa6e79c1383df991701ea5367846925698c956cd778",
+      "sha256": "2ef1574c820923c4351e504607a62bae5261b1b92f0134678a7040b4624f6833",
       "accepted_preimages": []
     },
     "Sources/Views/ActiveSaleConnectView.swift": {
-      "before": "6b4541b338805fb2db4eb69c14af9c293cb7ea86e8f20cf74749437de497cc6b",
-      "sha256": "12091c98102344542c3c7f4777d0c937118a4f31639eb034bb674df149b16b6d",
+      "before": "12091c98102344542c3c7f4777d0c937118a4f31639eb034bb674df149b16b6d",
+      "sha256": "0c2b687d6666ad72735b090b425f5778f88ca06d5e114e275c48bc512b0c66cc",
       "accepted_preimages": [
         "3401cc56c2a0f7ddf70d34c94516596a6df3aafbc2fa6955a85d7e742ee8bcfd",
         "518c7932ce21fe4566711d63391856b734a0659e5ac5aa5a24dedd6937415f7e",
+        "6b4541b338805fb2db4eb69c14af9c293cb7ea86e8f20cf74749437de497cc6b",
         "9d456c9aee7f1293dc7790240f3e7223dc4dd80e4fcd0059a2bf4d1930862e31",
         "c71af9a9171201b02c610246f737f126a888ec92f1e5dfba9d28417b30913ffa"
       ]
     },
     "Sources/Views/ActiveSaleCreateView.swift": {
-      "before": null,
-      "sha256": "736a163173d46e2436597a901447e1bbbe40a7e1b3458385332f7b2ad2d482b3",
+      "before": "736a163173d46e2436597a901447e1bbbe40a7e1b3458385332f7b2ad2d482b3",
+      "sha256": "4dcb90e3e4071e3ac849a1e2484a1b9df2a77b4d531926301a887ae80f482bdc",
       "accepted_preimages": []
     },
-    "Sources/Views/ActiveSaleDocumentScanner.swift": {
-      "before": "87268f29be4d89cc10bfe2cd3e71a50654af4c45b5f368b8d4d8f55800484a66",
-      "sha256": "3b661ed6080728cfe0e82df834136df6d00d40c4e2f7c77fdc6170f1c27d5098",
-      "accepted_preimages": []
-    },
-    "Sources/Views/ActiveSalePDFViewer.swift": {
-      "before": "b2ec6da0b2308a629df72721d88ee1595c9b54756a095c1fd674968dd5a7919b",
-      "sha256": "f0e294caaa2cc7ffa1c42a0b4720438af548cb98fecb97976e67da7cfb84a2eb",
-      "accepted_preimages": [
-        "6ccc45b0f79aca545e577339e6fa76e5d7757ab4ddb8f342e99e0c3958d17ba1"
-      ]
-    },
-    "Sources/Views/ActiveSalePersonCard.swift": {
-      "before": null,
-      "sha256": "2d2838206f040a35d3b41e6dd19e21ce9c0873c994d6eef46f1ede872680cda6",
-      "accepted_preimages": []
-    },
-    "Sources/Views/ActiveSalePortalView.swift": {
-      "before": null,
-      "sha256": "66a28eb4a080f29bffe07295cc04b9bbc07ab18a54a5c9c7e8673bfeb398210b",
+    "Sources/Views/AgencyConnectView.swift": {
+      "before": "aa5f1d98ff1cb42c0bb1a788a8d346b92ab385563007eb8083897dfc726792c4",
+      "sha256": "b172afb60492519cea606bbc333c49019a09723106a861b50f4033f1b9f3133b",
       "accepted_preimages": []
     },
     "Sources/Views/AgencyDepartureCalendar.swift": {
-      "before": null,
-      "sha256": "678d576f34689f10d9996a6ef250ee96e1e8a73387f576238f0671bbdaa323a6",
+      "before": "678d576f34689f10d9996a6ef250ee96e1e8a73387f576238f0671bbdaa323a6",
+      "sha256": "4e229552dd2ae49c9eda430a6669899a698fff86d4c65ee18f686f5532ec600d",
       "accepted_preimages": [
         "079b3ca64d9c6e59f0468cf73d87b6a8d46a2a387f531b655794be3155766f79",
         "0ff8f3b29d0500db6f792eb32c1ce0c9ea0223237b90fb32c910b3c3b3cc047f",
@@ -333,51 +154,67 @@
       ]
     },
     "Sources/Views/AgencyEntryView.swift": {
-      "before": "9bdce1939e54f4e3f65b5689fa26c1777f8198befedaeebbbf821a2e29db16d4",
-      "sha256": "38662f424ee76e957cb764a1ea8bf0889f83712024cbc4a808cf526b5682b468",
+      "before": "38662f424ee76e957cb764a1ea8bf0889f83712024cbc4a808cf526b5682b468",
+      "sha256": "8ea007e7fa59f9163c132a777e758ee686e3b8aeb0b00ba55e8b0619cb557293",
       "accepted_preimages": [
-        "8a7ad1a4066c0ebb5dbb604a440e6df719326051082dd893b7a119a1a9e90ac9"
+        "2c1834bc6bf34915f85e1ebf712cfd76cd9f5ba759de35fdfe7aee3fb14f0237",
+        "8a7ad1a4066c0ebb5dbb604a440e6df719326051082dd893b7a119a1a9e90ac9",
+        "9bdce1939e54f4e3f65b5689fa26c1777f8198befedaeebbbf821a2e29db16d4"
       ]
     },
     "Sources/Views/AgencyFinanceOperation.swift": {
-      "before": null,
-      "sha256": "4949011ec0a63a3635e12c1e67da017e0a968fcad4d75633c840da95a3fdae4e",
+      "before": "4949011ec0a63a3635e12c1e67da017e0a968fcad4d75633c840da95a3fdae4e",
+      "sha256": "adb14c8345df8d7546ff205ab08adc988e1ca4364a2dfc592c0e105d0c6edd85",
       "accepted_preimages": [
         "6d12e34c333de4193a3b303a1e1bb436f0a82bf67295ff21c59b89282df5a674",
         "b0020d351483b808d906fcd2939658a4c6a41b4552da7f622c878c2da7b76850"
       ]
     },
     "Sources/Views/AgencyFinanceView.swift": {
-      "before": null,
-      "sha256": "62170dff508590503126e64e6261162ad0f4536d4575b40226e968fb78ee02ca",
+      "before": "62170dff508590503126e64e6261162ad0f4536d4575b40226e968fb78ee02ca",
+      "sha256": "2bd915e8650f7c52ba15b8d245fa81ba17398a1f0b2647d2d8936b6bcebb823f",
       "accepted_preimages": [
         "2917c7ca3d1300092916cbd847a4030a73ff22ab8783d6b6caebf189e2bc224d",
+        "2efa709919cbbc6d6e76327923dac67a1c0a56d135e5c8aaa855253b9753a6aa",
         "59e850aad56f2579916766ce03977dc8196dbd260971b3eaa70d3394e398eb6e",
         "61643e74f284c074ce3bf251f6040bd26d74f5331b34fae599f3ee81c339ef22",
         "8ce369e4bf46ed7c48d3f3fff4faf5fc6eded4ce1429ddca48300dfb830b137b"
       ]
     },
+    "Sources/Views/AgencyGroupWorkspaceView.swift": {
+      "before": "ac51efbad09e51163af44d0553e84cfafdb4bbf5a86ed844fcb20571074dc8c2",
+      "sha256": "762ab7df3e8f89f68603933a7792fdfb492f4d649fe9b12189a2e01e72eca915",
+      "accepted_preimages": []
+    },
     "Sources/Views/AgencyPartnersView.swift": {
-      "before": null,
-      "sha256": "c1acb3e6f475352dd58c308b77c0f5b96fd18a375fe815f0c947df9cfa62f304",
+      "before": "c1acb3e6f475352dd58c308b77c0f5b96fd18a375fe815f0c947df9cfa62f304",
+      "sha256": "20b3f7489b880fb205fdf4941fcdc812f8644f5be28401e9696496a928437596",
       "accepted_preimages": [
         "42e45ba53288cff1707132e2a732b7ba01c8a2dbeef049ec05f3a978ff1d297c",
         "b0dcf5b08be15a1b6a2dfa2dd4d27e3cb1b7bb8e16e6fa1450a5b462ffd2afcc"
       ]
     },
-    "Sources/Views/AgencyPlanEditor.swift": {
-      "before": "e06d02091f0b3a7948dbe90e4cef7f5d4c679b5481fabbb8c9d18e8df2b90887",
-      "sha256": "ba15d0c74b67b79fc82d41c46638a438274b043a6b0c8dc9f08a376ecdaa3ecb",
+    "Sources/Views/AgencyPlanningCatalogPicker.swift": {
+      "before": "c05f73d58731671bb1749139694aacb956a0adad7b558fadc1052fe1f251ea6e",
+      "sha256": "153d7481ef3df498d76b8e631bd01ca51d9f3fe2137b1890a70d32e1e3ff1ace",
+      "accepted_preimages": []
+    },
+    "Sources/Views/AgencyPlanningForms.swift": {
+      "before": "47c47df3758da4186a3c40d788095fd3cc625ac1509fd4713dd4a016fe529121",
+      "sha256": "71ff81fcb30313d60bef44a8eac2a84819f0ca4853452704d6c5850f2014e46f",
       "accepted_preimages": []
     },
     "Sources/Views/AgencyPlanningView.swift": {
-      "before": "cc9b08848b58fd86d066a5189ac46779a2bc8d3018f3c5a7b05a26d43f41cb35",
-      "sha256": "f14eb0af5868012a88d7c1e96953b168f1cbeba1454cce75145ecbefce68131a",
-      "accepted_preimages": []
+      "before": "f14eb0af5868012a88d7c1e96953b168f1cbeba1454cce75145ecbefce68131a",
+      "sha256": "d6f86c1d4f51fccf90f4c39b077f88b676b783e52aed389cae02b1fd06320564",
+      "accepted_preimages": [
+        "a92324ec00a0c69ba9eaaa454ce04c5793aa3c7741f03f66f2bb39cf626060ad",
+        "cc9b08848b58fd86d066a5189ac46779a2bc8d3018f3c5a7b05a26d43f41cb35"
+      ]
     },
     "Sources/Views/AgencyWorkPlanEditor.swift": {
-      "before": null,
-      "sha256": "fdfbc22be3e5860f2ed6a9a9becdc8a46d273209a237ba2580190436eb3aac63",
+      "before": "fdfbc22be3e5860f2ed6a9a9becdc8a46d273209a237ba2580190436eb3aac63",
+      "sha256": "c376fbb1dcd8da9610ead5bfb1274a23db1e5691ec4a5a54895f7fbfa06c50cd",
       "accepted_preimages": [
         "afd43201f04b514a731f1d3c0f889ae2daf4780aa6a527f96a194bcab85031bc",
         "b35e7ccd7b8fbbe6bc7ca8207b0c5c2edc5db7c655dfdd0237dc97fae075b6ec",
@@ -385,49 +222,55 @@
       ]
     },
     "Sources/Views/AgencyWorkTaskEditor.swift": {
-      "before": null,
-      "sha256": "29020abc6308b935b0de08b9c765743ff28e58eddd361fa1c888df26f5cc2bbc",
+      "before": "29020abc6308b935b0de08b9c765743ff28e58eddd361fa1c888df26f5cc2bbc",
+      "sha256": "30fe05cf6da791a11c33ec79b6c498f30f965b4df67c2e122c3ddd9eb4010922",
       "accepted_preimages": [
         "8b8423bc9a4b4b19a96535bcfbaf2bc64d27dd54efa2895bd4dbaeab5e56a362"
       ]
     },
+    "Sources/Views/BookingSecurityAdminCard.swift": {
+      "before": "f830b504c8b470b92d8438550f3c7a9e622719f2457788dfe7b46370c931ec8b",
+      "sha256": "a3e1666025ec577aed87d65173176fb8ba46a031e350bf5680d16067a8636985",
+      "accepted_preimages": []
+    },
+    "Sources/Views/BusinessAccountHome.swift": {
+      "before": "b4386dab8d1f6e2ad39fecdbce13ccfde89ed20612e037d91c34bac90819bb83",
+      "sha256": "0af089b54957054fb30af2c7303f1e7f8ea86068b6a126c78e62f03ed861f698",
+      "accepted_preimages": []
+    },
     "Sources/Views/BusinessActiveSalesView.swift": {
-      "before": "6aac5960bb93d8156d26ec1010933e8d54f774f5d591cc41f718336ad9738349",
-      "sha256": "912622992de2494482dca01ab58ab9f42a94af9fc69a66ca409f8eb922b5caab",
+      "before": "912622992de2494482dca01ab58ab9f42a94af9fc69a66ca409f8eb922b5caab",
+      "sha256": "072056a75e15800ddf0d6cf6e275283be45ecc2fc4b11e467ee0e5b703d69f9c",
       "accepted_preimages": [
         "21c41089959d28852a3b75e25fafcd613a8910a7599e3be1e01839863de1b4be",
         "5e9ebddd27616054b8a1c4c13e4f8b170702a83147bcbf84fabdbdaf3e98cf76",
+        "6aac5960bb93d8156d26ec1010933e8d54f774f5d591cc41f718336ad9738349",
         "b05d8e2b864cd9abf6dd01a59bcc10700f4b663f979ace857db0489560ff2b9f",
         "fdc9260556b3304784961cd252b28378d767f9a43396521a89ccfeab6360a5c0"
       ]
     },
-    "Sources/Views/BusinessSessionsView.swift": {
-      "before": "dbf4ce8946769e1143ea05a7cae308a08202046de7a07a56d1f7c50f8fb7f899",
-      "sha256": "54c0b1018583dd50cec5a7bf78a06f74885be8b7db83d90c47f2f1d1c64f4e38",
+    "Sources/Views/BusinessCatalogsView.swift": {
+      "before": "f5301909230971f81e477a357e5f9188fa49cbfdd8e9f89256b0d69fb86b468b",
+      "sha256": "076c85762233ce138f90eef301d9f1b1ce8bc925c763395d06f3ec774d973612",
       "accepted_preimages": []
     },
+    "Sources/Views/BusinessSessionsView.swift": {
+      "before": "54c0b1018583dd50cec5a7bf78a06f74885be8b7db83d90c47f2f1d1c64f4e38",
+      "sha256": "6acb88efca16030b39af77c9e3a819d76b821fefdaf62b381f38907f579f7ad9",
+      "accepted_preimages": [
+        "dbf4ce8946769e1143ea05a7cae308a08202046de7a07a56d1f7c50f8fb7f899"
+      ]
+    },
     "Sources/Views/DepartureCloseEditor.swift": {
-      "before": null,
-      "sha256": "2d0c633ca8df817f0defa408c1162e279bb7e16e1c90c07ee410d96ca356c6a4",
+      "before": "2d0c633ca8df817f0defa408c1162e279bb7e16e1c90c07ee410d96ca356c6a4",
+      "sha256": "828c5cefe5f55123368fefa2179a6be765b5be2256faf54ee1e73525923ee697",
       "accepted_preimages": [
         "1c23caa978a2bf20415b202bcb8cc7456e8aff263bf1a737f02e1f9003786eb2"
       ]
     },
-    "Sources/Views/DepartureCloseReport.swift": {
-      "before": null,
-      "sha256": "dcae9b024772b0b3bf8e5a36bbf7f9b2918d7d3ccfb9fef6bb13e64520814d6c",
-      "accepted_preimages": [
-        "155ece7ac2ae4c0344bff34ce87297ab94c8b7c91aa18060f2616f463670390f"
-      ]
-    },
-    "Sources/Views/DepartureCloseSession.swift": {
-      "before": null,
-      "sha256": "d3a0c5fe72fc3af2a75f201bed186ff0b92e5b72c174351fe581358e5116492a",
-      "accepted_preimages": []
-    },
     "Sources/Views/DepartureCloseView.swift": {
-      "before": null,
-      "sha256": "68bdc0f257bdce24554161684a936e36d9eb28fd1ef17734a9a6bb9f213b8889",
+      "before": "68bdc0f257bdce24554161684a936e36d9eb28fd1ef17734a9a6bb9f213b8889",
+      "sha256": "3c7e7e6d1a0848dfc2e60c9331451de36215b1e60ee0092c741fc405552a3462",
       "accepted_preimages": [
         "1d7d8af6211a9bec9b01177a48c84f656e96b2b5752e5ae7e329b1c6d64254ab",
         "7746495729da00d7837175a3117c08ab3e5905068e4dde0f537485735b92fdd6",
@@ -435,206 +278,222 @@
         "f4d61832e93f2aa55a84ad50c083d58870e79ba7caa47bd97435f8962e2b72b6"
       ]
     },
-    "Sources/Views/FulfillmentReview.swift": {
-      "before": null,
-      "sha256": "7a9286f8219c8da31e33522cd66361fc3cb0f1183c05650eaee6799a1f81332c",
-      "accepted_preimages": []
-    },
-    "Sources/Views/FulfillmentServiceCard.swift": {
-      "before": null,
-      "sha256": "494b30124a7872d643095eb330a4ae9d502478a1cb0c97be0dc1665e69d278b8",
-      "accepted_preimages": []
-    },
-    "Sources/Views/GroupFulfillmentSession.swift": {
-      "before": null,
-      "sha256": "bb904468d976cc99e3ca2f6c0309083932485b89084f05f70ef4a5a8f14def62",
+    "Sources/Views/FlightHubMonitorView.swift": {
+      "before": "c1524ac872cea8dc1c9bfee251452c101f67101162cafb5cc359b2b13ca9247f",
+      "sha256": "c9d2ae33d8912e43ae1604d76df2fc85739462442dd6eed7219f925891ea1b25",
       "accepted_preimages": []
     },
     "Sources/Views/GroupFulfillmentView.swift": {
-      "before": null,
-      "sha256": "a82964f0c531906b36cb01d3da997996bff87437a6f317dd57d5e47e6ee6bfab",
+      "before": "a82964f0c531906b36cb01d3da997996bff87437a6f317dd57d5e47e6ee6bfab",
+      "sha256": "28778f9892ab614426f4642f5e05a2c54c8fb663aa788ccd6f0ede9eba839a10",
       "accepted_preimages": []
     },
-    "Sources/Views/JourneyDocumentView.swift": {
-      "before": null,
-      "sha256": "1367476a7f7855cb2012895936f7f5eff372d9f7512570e5f6abd5ba5589e1f4",
-      "accepted_preimages": [
-        "32c40b6b16d34f86fbddcbb571cf4f43395d7ce38a6c359f4e98f24b00d4ce46",
-        "5b174acc3d7c75da16749baae7f6cea851501cdfba25c4c51ba5e62804edac31"
-      ]
-    },
     "Sources/Views/JourneyPeople.swift": {
-      "before": null,
-      "sha256": "ea8cd64f38e8fac9aaea4c4bb094f19008f205268af35e49a5209d549d97b4aa",
+      "before": "ea8cd64f38e8fac9aaea4c4bb094f19008f205268af35e49a5209d549d97b4aa",
+      "sha256": "c49ec384e6c46aa32300f7c23daefbeb9b4fb98969b066dc946a492f2790d129",
       "accepted_preimages": [
         "2456d5cc16495b74439ad61596e279babe532d94f4f57d93b09fc4b2af9f3977",
         "edf061f5065292c52f8a4867f562cc9f5c37315782e06896dfae143658ebe29e"
       ]
     },
-    "Sources/Views/JourneySession.swift": {
-      "before": null,
-      "sha256": "a933bcced85c3f697b423712b8546647d151257d4da1fe92cbed3c59db20d67a",
-      "accepted_preimages": [
-        "601389cd0c17c1772793e3dc417984843e8a5fc1d867c9add9d0fbc32674c352"
-      ]
-    },
     "Sources/Views/JourneyWorkView.swift": {
-      "before": null,
-      "sha256": "82e0a94a57d36fe61b52572d558ba8ed8bb03b3becc47b131efb9545dce86a58",
+      "before": "82e0a94a57d36fe61b52572d558ba8ed8bb03b3becc47b131efb9545dce86a58",
+      "sha256": "1820ddcb114b8c55ac80d195d637148c933fdb2cccf05d53432adf15c0bd413e",
       "accepted_preimages": [
         "2879626903a6b5e4956600b8c8b04387d1a54deefe87c56dc3fbeb6ac10eca06",
         "92092fbe3fe1659e3a10dedaf76db8e8c00b3467f4f3a2481a57b68880105f9e"
       ]
     },
-    "Sources/Views/PayCollectionSession.swift": {
-      "before": null,
-      "sha256": "6bbde43a1aef0387c33028f32e0e1104ef1a83b903b99cc6c827509e0f8361a1",
+    "Sources/Views/OperatorCompany.swift": {
+      "before": "fa33cdec5e9961ce17bb2d58b75d63137c8562770c4bcbbc128191a508a54629",
+      "sha256": "0cfa5deb1aba02cb3915fabe9db31c9e02cd4d396b77eb45beb491ebd795708a",
+      "accepted_preimages": []
+    },
+    "Sources/Views/OperatorPresentation.swift": {
+      "before": "3382eb7f2783b8719aee98b4f25ca51d17cb9d5b2abb02cac53db3db6b487210",
+      "sha256": "42de3f48d8c16c422fa85db74214975f1da4d7b87ce79de57cbc55997d4e8792",
+      "accepted_preimages": []
+    },
+    "Sources/Views/OperatorSetupView.swift": {
+      "before": "7e68a091e15ac96f7597eb94ebcdea7ddeeed1c008fe8ddeb71179d5dfa66f32",
+      "sha256": "a9ce009ac6b8435acc0575cadb70b6a71110cd6434a7762f215d54babbf072fa",
       "accepted_preimages": []
     },
     "Sources/Views/PayCollectionView.swift": {
-      "before": null,
-      "sha256": "e3122634ace5254de83edac2f2de40eb62c3aaabe6aa916ff73a542fd1d8cf1c",
+      "before": "e3122634ace5254de83edac2f2de40eb62c3aaabe6aa916ff73a542fd1d8cf1c",
+      "sha256": "738f610abad99b3d96d1a357d42cb3817cabc392a914f854eb51eb391c2d15e8",
       "accepted_preimages": []
     },
     "Sources/Views/PayablesEditor.swift": {
-      "before": null,
-      "sha256": "df8d94a4b9ea1772e9c9a962c5f3486b366fe94770fc3d9eedf6eaefdefadfcc",
-      "accepted_preimages": []
-    },
-    "Sources/Views/PayablesSession.swift": {
-      "before": null,
-      "sha256": "1ac29815e5c5fc62d2e041123ae0f6e6ebf4914afc877ce9ae0ae0d14622f5e7",
+      "before": "df8d94a4b9ea1772e9c9a962c5f3486b366fe94770fc3d9eedf6eaefdefadfcc",
+      "sha256": "7c84e2a0dfb94c80d20ea309c18a6f01e950e914c395ac1cabeb0655eb407ab9",
       "accepted_preimages": []
     },
     "Sources/Views/PayablesView.swift": {
-      "before": null,
-      "sha256": "6598dbeb749c2198f99fd8bd57d5aeb4023a232aecd2fe6db1c602ce3e6068fd",
+      "before": "6598dbeb749c2198f99fd8bd57d5aeb4023a232aecd2fe6db1c602ce3e6068fd",
+      "sha256": "96e939ec4d85239259cd1736f009b98f23580586f46f3fdb032356c75e85f8f6",
       "accepted_preimages": []
     },
     "Sources/Views/PersonalOrganizationsView.swift": {
-      "before": "45cd30a7e87cb4fdf96e693145f76e41b27550769a6496a3c017b1ac4a378997",
-      "sha256": "4ce75685348140acd8008b6fba38643c655a489a79e976eb8e026d833244ce29",
+      "before": "4ce75685348140acd8008b6fba38643c655a489a79e976eb8e026d833244ce29",
+      "sha256": "17dfa3a4f6bc8ae3f95e54a893c17615b0e2065fe537270cbb29d0aacd51594e",
       "accepted_preimages": [
         "1cb58f76098b828b51cd70d5d5297567b5065a4d6a75bd3a5a9354a01003bf55",
+        "237349ebea9f70851c55d8864ec1965e49a0ca65775c20ab0aa6c4ac68fad0a1",
+        "45cd30a7e87cb4fdf96e693145f76e41b27550769a6496a3c017b1ac4a378997",
         "b1e8a7a95f03b2220ab8df5fb6126c1522ea57686984d07308597a0075b0bda7",
         "d10396be62efb09a41ee9fe3991e63c09ae3f499a31c1d20480931297207e94e"
       ]
     },
+    "Sources/Views/Presentation/PresentationCopy.swift": {
+      "before": null,
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "e872e64a5734a9a0c797bf1e4d19ed00e0c8600833ea8edf3bbf603a187d2a39"
+      ]
+    },
+    "Sources/Views/Presentation/PresentationDetails.swift": {
+      "before": null,
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "eee70ecd30c70823d7e9ac1a18e5e89532b607acbd012bb02f3a990aac60b1c8"
+      ]
+    },
+    "Sources/Views/Presentation/PresentationHub.swift": {
+      "before": null,
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "707c413602f257a5653a1c999b3c9f804d0647c2bba0c4d1e992914ba51c2167"
+      ]
+    },
+    "Sources/Views/Presentation/PresentationLink.swift": {
+      "before": null,
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "1633e4de8a62859c607956b9fc54af77dac1e80c520fbdbc356a898a52ffa06d"
+      ]
+    },
+    "Sources/Views/Presentation/PresentationPreview.swift": {
+      "before": null,
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "6da1611cd6dbc940bca177dedb2a8942950ae09485d94bbeb23fb43ed1a699f4"
+      ]
+    },
+    "Sources/Views/Presentation/PresentationRun.swift": {
+      "before": null,
+      "sha256": "fd6c86763d67fc2f2d007bdac94828c54e9c5aba875125e160fa0f6fe5323264",
+      "accepted_preimages": [
+        "de52f8d8d83ea901f72594b8ba87f30a8c6eab29df5b35dd82c61cf330bfacac"
+      ]
+    },
+    "Sources/Views/SaleFulfillmentSections.swift": {
+      "before": null,
+      "sha256": "5fd66c717a7a5888642eafa51cd2bb49efa55689c9c145e578b96a9f69f56819",
+      "accepted_preimages": []
+    },
     "Sources/Views/SupplierEditor.swift": {
-      "before": null,
-      "sha256": "30b34241395b202b8e3d667219e01efc42cee02e55d075ed523b9dae7f6a3705",
-      "accepted_preimages": []
-    },
-    "Sources/Views/SupplierReview.swift": {
-      "before": null,
-      "sha256": "907e418c1647ad0ddf2f353fde9d090c5e5cbd919aae7560da64f8444f5349ff",
-      "accepted_preimages": []
-    },
-    "Sources/Views/SupplierSession.swift": {
-      "before": null,
-      "sha256": "e0da35e28d09f6a6569a959f4781517243ca40907fe5661605b82d1560fd4d82",
-      "accepted_preimages": []
-    },
-    "Sources/Views/SupplierSigningKey.swift": {
-      "before": null,
-      "sha256": "9e9e9ae68127f760d8594f0d5bfa4ded90ef61c30f4c2f0941d13aef6bab4a48",
+      "before": "30b34241395b202b8e3d667219e01efc42cee02e55d075ed523b9dae7f6a3705",
+      "sha256": "90a637887c8e1233d4114f1eace1116d53879b6afc2ab424456ae5a4ce9d6743",
       "accepted_preimages": []
     },
     "Sources/Views/SupplierWorkspace.swift": {
-      "before": null,
-      "sha256": "e60595e03137b33488b554b2d2fde4c29dd75ffb908df210a4cc71a89a23723b",
+      "before": "e60595e03137b33488b554b2d2fde4c29dd75ffb908df210a4cc71a89a23723b",
+      "sha256": "96171ad7af92308cc0552cf30d6bd84d01740331583b0407170389e9acbf2f18",
       "accepted_preimages": []
     },
     "Sources/Views/SupplyAssessment.swift": {
-      "before": null,
-      "sha256": "279014d73317ca4253abbcf807fa242b3305a5e5fc83ac9f87cec5d0488b79c7",
-      "accepted_preimages": []
+      "before": "efe7400cb9bb457e70c11bb68818a43181a2479cc5be0124080b15e129f43889",
+      "sha256": "780fe6e14fa8a083b3241a972ed838f0f78c7be9fff4659a52ea3264fbeba2ff",
+      "accepted_preimages": [
+        "279014d73317ca4253abbcf807fa242b3305a5e5fc83ac9f87cec5d0488b79c7"
+      ]
     },
     "Sources/Views/SupplyBuyerWorkspace.swift": {
-      "before": null,
-      "sha256": "ca292286a2426b167cf94e6f4b0d30e7cbc6cbbbbcb7acde5943f49455dc827f",
+      "before": "ca292286a2426b167cf94e6f4b0d30e7cbc6cbbbbcb7acde5943f49455dc827f",
+      "sha256": "21ee14122651e2a703fa555665a1dba742b9787885a4596d2c42ae499adfd655",
       "accepted_preimages": [
         "6414e1adeaa6c8c17cf55e240ec2c570c8a713a4ffb2306ffbeff6447ce8339b",
         "67897f2f1f57453c7f46595483cf9006f01a95055cbab782863c6dc0840bb3d5"
       ]
     },
     "Sources/Views/SupplyChoice.swift": {
-      "before": null,
-      "sha256": "45642dabe0adea89e4819ff49f409f82e85c3c808aaf17d02ab1ed750d62405b",
+      "before": "45642dabe0adea89e4819ff49f409f82e85c3c808aaf17d02ab1ed750d62405b",
+      "sha256": "14b53717b34969fd429a98a7a2956be29abc5781f134f49f2d83be507c41a488",
       "accepted_preimages": []
     },
     "Sources/Views/SupplyPurchase.swift": {
-      "before": null,
-      "sha256": "5314022350d03a654ace3071dbf92463e6a02969017833684636f2bbef809943",
+      "before": "5314022350d03a654ace3071dbf92463e6a02969017833684636f2bbef809943",
+      "sha256": "ab6886e1e2de98b8f362a3bb55db31d6a899fec65fc0a8f7c8b2d705e7a24e03",
       "accepted_preimages": [
         "39593daafc945bd84f83427598a728fa534e69c2dbddff0e49dc4438ed0a5e41"
       ]
     },
-    "Sources/Views/SupplySession.swift": {
-      "before": null,
-      "sha256": "aa2d5053b8b4d65db8a4f7d2848a52ea36474794aee4848a4b627660dd4d8f82",
-      "accepted_preimages": [
-        "cdb29257c03e8086d01bb17e059c605d8dbf8981d4fadad52aeb48e466e4bbea"
-      ]
-    },
     "Sources/Views/SupplyVendorCalendar.swift": {
-      "before": null,
-      "sha256": "27f79df86e4e34eef8e7b81754d0719bfc831c29c33e1ed1414f60a5a3584765",
+      "before": "27f79df86e4e34eef8e7b81754d0719bfc831c29c33e1ed1414f60a5a3584765",
+      "sha256": "57a08708adaaac2487301dcf0ba5ca01f24432ea107c761285add0cea1330d0e",
       "accepted_preimages": []
     },
     "Sources/Views/SupplyVendorContracts.swift": {
-      "before": null,
-      "sha256": "c91883b4f1c43554c82c62c6f34e4e0d917df548c16246a80db1a4f12ed2cafd",
+      "before": "c91883b4f1c43554c82c62c6f34e4e0d917df548c16246a80db1a4f12ed2cafd",
+      "sha256": "c01a006d6290a8c56193751d8072798d59916d4d88d4d071795f84f6fd2a3080",
       "accepted_preimages": []
     },
     "Sources/Views/SupplyVendorEditor.swift": {
-      "before": null,
-      "sha256": "8ef513a51ace25e32035c97743561a4ac9fafc25961b689544e5aa280b434fac",
-      "accepted_preimages": []
-    },
-    "Sources/Views/SupplyVendorFields.swift": {
-      "before": null,
-      "sha256": "d14df1a15ffec19886fbb17c00b02a411546e9bb200f23257a7c9cc10ad07562",
-      "accepted_preimages": []
-    },
-    "Sources/Views/SupplyVendorInventory.swift": {
-      "before": null,
-      "sha256": "f64d66e4f4874165fcb5a8e6df70aabe99990f513355cd44240814e00448831d",
-      "accepted_preimages": []
+      "before": "0b2b8234e994a03650ad1d3d71d8338a0294b41aaf5f265d871ee5efcffcffee",
+      "sha256": "c89cb851da0622e14c0fa05c5464c89c4e38130301982b56b1fb8b99370e55c9",
+      "accepted_preimages": [
+        "8ef513a51ace25e32035c97743561a4ac9fafc25961b689544e5aa280b434fac"
+      ]
     },
     "Sources/Views/SupplyVendorOrder.swift": {
-      "before": null,
-      "sha256": "0461c7b97068d04cd949ff0e0749215b30ceeab53da5114a1a1eadae794de67d",
+      "before": "0461c7b97068d04cd949ff0e0749215b30ceeab53da5114a1a1eadae794de67d",
+      "sha256": "24f71abeab6d5e1f52d02302ab0c114761261f60e3a5665e3797ea11a48aa532",
       "accepted_preimages": [
         "8119c98a90c2f8f0c514a42ecefa85687512a00570a539aff3dc397809a3dcb5",
         "869732a256dd281182d9bac2bbe74ac4eb17d471258ea7f0f24d157ea4ef9dbc"
       ]
     },
     "Sources/Views/SupplyVendorWorkspace.swift": {
-      "before": null,
-      "sha256": "2c31cf4a9ab9b9562525734f6f634b4dd87de15daa05d56b9cbc169a35ddb5b6",
+      "before": "2c31cf4a9ab9b9562525734f6f634b4dd87de15daa05d56b9cbc169a35ddb5b6",
+      "sha256": "022fcb2b2ace48130b5e61d7144aee99fa09eaadee0becd0b9d6b6c0c75cb559",
       "accepted_preimages": [
         "7571b1e0748cf75b4b78151734b893ed096c45760fbc35526eeff390387ca164"
       ]
     },
-    "Tests/Architecture/test_business_request_architecture_03.py": {
-      "before": "60471b312b421f27447ee294ed13e83b193366f956f22f62242c550c19c104e2",
-      "sha256": "c34a45b0f8c24314a18fe0a04650a2a849ddfa4e5debcb7b01f992732bc154d5",
+    "Sources/Views/WorkspacePreferences.swift": {
+      "before": null,
+      "sha256": "de8963c3f3db1453411ab198e06c1aca33b8ef57b6a494beaa5affc8d6b71ee5",
       "accepted_preimages": []
     },
-    "Tests/Architecture/test_master01_access.py": {
-      "before": null,
-      "sha256": "26fce0d1aeac1a99642da61fc95d426e7ec645b60e673edc7b8f32c3742cea2c",
+    "Tests/Architecture/test_agency_planning_03.py": {
+      "before": "3415d29acb7ecd790e26b3b868650a8494ed2e3bab2de7430747985267893e82",
+      "sha256": "7dec7ebd699f58218bdbc171cd053b832b40eea140f47726a8d61d24d1e5357c",
       "accepted_preimages": []
     },
-    "Tests/Architecture/test_master01_workspace.py": {
-      "before": null,
-      "sha256": "2b529f9e32442c211a3966fb196653ef40904855a4a0b4e22984d082a8ad573a",
+    "Tests/Architecture/test_business_compile_hotfix.py": {
+      "before": "752f586ee2bd9dd79ffcbe0cf56b1808447abef7a66d0993f0e9b3a47e7f32d3",
+      "sha256": "3e3ef7fee47c12f63620295e657828e5390d94bc0bceb46928448093f6f9270b",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_business_personal_session_persistence.py": {
+      "before": "d3b027e0b4e53aa2137ba0bcf205ce7ce70392272ae6ebeadeae5c80db5e8708",
+      "sha256": "1bd55822299f509b284c36280943ac36f267cc018b1a91a26e289b4d60d40312",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_business_workspace_architecture_02.py": {
+      "before": "58076de949a0a0db62b922d5b168215728d7e2e1d3e28ff278b528a8bc1cb922",
+      "sha256": "835a5590d6ff7c083256c6d2696eb37879c7069a2ef87288fe9cf05e83733361",
+      "accepted_preimages": []
+    },
+    "Tests/Architecture/test_company_onboarding_workspace.py": {
+      "before": "2592fe2bd2cc6571dc05e1bfbfabf99e712881cb97bc53dbf54ef5a10669ca4e",
+      "sha256": "1e116d7ae20ec94e568ac44c55832eb23d12d02ad6461d24aeceb2c6bc15aa17",
       "accepted_preimages": []
     },
     "Tests/Architecture/test_master02_workspace.py": {
-      "before": null,
-      "sha256": "3aede3c2233c70f6926c5f35cf028fad4d38a241441cd3b4b3c1b9bde61b01d3",
+      "before": "3aede3c2233c70f6926c5f35cf028fad4d38a241441cd3b4b3c1b9bde61b01d3",
+      "sha256": "84cf1cbd57ac154a38b086444472916a95461e3a6c28644c993e190ba3b04bda",
       "accepted_preimages": [
         "b18c668e9175bffcd2e1e7738b5172cf95a890318be13a93cc5a5e2d6df99952",
         "c3ac9f01392c72163a0c75875b7bc5fd9db39407e3d9571580b6f5b80109405e",
@@ -642,197 +501,48 @@
         "ee16f5f072abbd2309cf3efdad356959b58611e45516f14fd1652c48dd83fd0f"
       ]
     },
-    "Tests/Architecture/test_master08_collection.py": {
-      "before": null,
-      "sha256": "f832765333f3d98d0e1db44fbc75277f88a339c090bc054735a3aa052556ade8",
-      "accepted_preimages": []
-    },
-    "Tests/Architecture/test_master09_payables.py": {
-      "before": null,
-      "sha256": "a25f4fbc685d0cd26dcf04fd41308e2ed06f0b11201eb8f2d720b85c938d0248",
-      "accepted_preimages": []
-    },
-    "Tests/Architecture/test_master10_fulfillment.py": {
-      "before": null,
-      "sha256": "1c43cc546a51a59f7365a3fecd29ecc744c243153748e43160a552943c935269",
-      "accepted_preimages": []
-    },
-    "Tests/Architecture/test_master11_workspace.py": {
-      "before": null,
-      "sha256": "66012f3374feb26b92bb4c6274436b74ceeb90a860e394aa83a0caef021ab7bb",
+    "Tests/Architecture/test_operator_04.py": {
+      "before": "148c313210a4d49e38055c02a6206344fadbf7588e09622978aa8ac52bdd74ad",
+      "sha256": "0283f10956c60d9266ef8732996e02a246a420f6ecf15f0c097a1085850d98c8",
       "accepted_preimages": []
     },
     "Tests/StabilityHosted/AgencyFinanceTests.swift": {
-      "before": null,
-      "sha256": "5eb6c138631db8603ca712df4155497eb6c98d7c3691c75a857edf70cbdf8e61",
+      "before": "5eb6c138631db8603ca712df4155497eb6c98d7c3691c75a857edf70cbdf8e61",
+      "sha256": "d62a7d8acc4598e0da96508ea0f3d023a381377d4387bbba37e9561f2e9df665",
       "accepted_preimages": []
     },
-    "Tests/StabilityHosted/AgencyReadRepositoryTests.swift": {
-      "before": "8326a3301689a71a2b67b51ae7e5c3af1ea0f4787263eab0b1ac8cb7797c5f18",
-      "sha256": "dc3f84827cc3debe883d44f4579b85d26de1e53ef32576d06596215ad20794bb",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master01ReadTests.swift": {
+    "Tests/StabilityUI/PresentationScenarioTests.swift": {
       "before": null,
-      "sha256": "3924efa07f52296cb15c1c244563f862a28affaf7810f09cf90cf17ab5e7cc4e",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master01SessionsTests.swift": {
-      "before": null,
-      "sha256": "ae6d6ba462b472f919f285eb6cea2a573412183f464a77f12a216cf4f15f3d65",
+      "sha256": "79cc4bdd9bafe7dc467cb21327bae2e0274c67867459f49bf2468e3a9c118338",
       "accepted_preimages": [
-        "7c74966b2d79c26c9a3e14d1faa04b7bc998937aec11854898519f97ad9a8666"
+        "d6a2665b231d5c897bb826264510373f7e98e92f8f931a544af9efb31441b7e3"
       ]
     },
-    "Tests/StabilityHosted/Master01WorkspaceTests.swift": {
+    "Tests/TechnicalFoundation/ActiveSaleSandboxWire.swift": {
       "before": null,
-      "sha256": "16192dbe06f4bcbec42168a9813ad913defad30117998dc4cfb407c44056bf49",
+      "sha256": "4027c099ce16bffcf887903793993287bee57eb91714d1f89261f2ff2595f498",
       "accepted_preimages": []
     },
-    "Tests/StabilityHosted/Master02DepartureTests.swift": {
+    "scripts/presentation/Verify.swift": {
       "before": null,
-      "sha256": "ecee4bd26131c936730003399999da14651ac9bb9fe59365dd81e2814017ff9e",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master02PartnerTests.swift": {
-      "before": null,
-      "sha256": "a83f4eaf0314f29354e829481e1cad9f06b2cf02dd0f7bc9f3d1fc6136e2c831",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master02TeamTests.swift": {
-      "before": null,
-      "sha256": "9836e9918334b84273ac9563233edb36d83ee83333a7c589bbc64e895bc650c1",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master03PortalTests.swift": {
-      "before": null,
-      "sha256": "3fae4ace83b2bec3da5d2b402103ce7705801abad41b4f1fe6de2dd18631b772",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master03SalesTests.swift": {
-      "before": null,
-      "sha256": "712217cac765a898adfd1b31ef0ff3c71234df824d10ac041af948b4036afd4b",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master03ScannerTests.swift": {
-      "before": null,
-      "sha256": "79afb151c9fce346214ffcf4f7208998a585140b399670180e0783f6fb066112",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master04JourneyTests.swift": {
-      "before": null,
-      "sha256": "1e8071a9cbb9d5e1b6dadfb09a06f85f1dfd2e9160e83bbfdbee66aeec49458b",
+      "sha256": "21a85275b88673cc4ec06735a01dbbdf83e35ca15f88859fb4b7f41073ac3058",
       "accepted_preimages": [
-        "ab969d9890ae95969c003de5cb88cd4add9b12d24b501be318a92d6fed9e50ed"
+        "cec9e8ed67b50e0549c5a3eea88c05610b65a00447aff1f3b6154cfa2e6df8b2"
       ]
     },
-    "Tests/StabilityHosted/Master05CashTests.swift": {
+    "scripts/presentation/verify.sh": {
       "before": null,
-      "sha256": "a6c72a4b9a60310973ee7ca560b5609a8ccbba585ed10f391bddd4270c0f1002",
+      "sha256": "0421537e38b2b2b6583b85fe4a8e2f966b741696b14d63fbbb4abaf1c5b27caf",
       "accepted_preimages": [
-        "43665e0f6bbb3d65e71705f1fabd389bedb8d15096d8168b4e0d132910782d2b"
+        "165698d17e5e0b24a75cd6fe0532e256f61a70f6b4cf99775645ca2d765bcd0a"
       ]
-    },
-    "Tests/StabilityHosted/Master05DepartureCloseTests.swift": {
-      "before": null,
-      "sha256": "87bf57f0e2d0e14be71bdfbc1fd39287bb48cc916e75aefa6f6935e8c4113fdf",
-      "accepted_preimages": [
-        "4230ac283c7e981a966987b26747129027a0afe6de868cc7b2a2a74b2cdad639",
-        "8d4e90b55d73095f6b8cabc8a39b7e5472c77e466afd17646a765500cdda2c91"
-      ]
-    },
-    "Tests/StabilityHosted/Master06BridgeTests.swift": {
-      "before": null,
-      "sha256": "e00b449724f6837b9aed98bb685c19c3411a33d5b2b9263fa2178b9a33479b0b",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master06ProofTests.swift": {
-      "before": null,
-      "sha256": "83ae791c4ef61f2ed33a8d3e8dd033b36b3d576e033db3995125721a9ea4b786",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master06SupplierTests.swift": {
-      "before": null,
-      "sha256": "58acce790d2d94940555aa62edf5441f1998352108af729ffe440cb808a70155",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master07BuyerTests.swift": {
-      "before": null,
-      "sha256": "4b615c787034ec606ab185c65fd76631cb7308f6d1b9bdafd51db134879285d1",
-      "accepted_preimages": [
-        "9ee461ff638a1d88ad56591c065b6b5343ee7a071b466926c45750662cafff71",
-        "c196ce581c78da6f111a6c0a39588fa80f6936f33b7a2d86a31780f3c51da65a"
-      ]
-    },
-    "Tests/StabilityHosted/Master07VendorTests.swift": {
-      "before": null,
-      "sha256": "669217e1a7f4c490b1a05e8fcd24ce9aec699fb262364a8f1e7cd59cd9f641da",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master08CollectionTests.swift": {
-      "before": null,
-      "sha256": "1304778ecb643289527653d97be16dc134611d9e3326750c32cb8213197c428e",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master09PayablesTests.swift": {
-      "before": null,
-      "sha256": "d216f9065c1ecd326e830f87e378fbc2f46c1506564c71225949b05349b3beaa",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master09WireTests.swift": {
-      "before": null,
-      "sha256": "59921a7622c7233f4c85c0554ee72531518904aeb25474fb48387ae8b7e2969b",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master10FulfillmentTests.swift": {
-      "before": null,
-      "sha256": "5262c5114a582ed64e8eeba0c9ba0176a413f4ac7d871079401c7cc7283862de",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master11DeliveryTests.swift": {
-      "before": null,
-      "sha256": "eacac39156e564ff98cd5804087f2819c0d7e1724706a9c80ead6f96c714765f",
-      "accepted_preimages": []
-    },
-    "Tests/StabilityHosted/Master11WorkspaceTests.swift": {
-      "before": null,
-      "sha256": "a992fe41456c9798d0a838f72691cdd2e05fb54dd023ae217fca276ae7a7be52",
-      "accepted_preimages": [
-        "19aae57e5956934c2ae7cf0240ae2e74fbd2ba004fe8aa727b1ecd9f0b176f5b"
-      ]
-    },
-    "Tests/verify_operator_04.sh": {
-      "before": "75a0ce07e56eccb6b267ae4978970a6ed2d76f64c31c211005a7c3d96a936e64",
-      "sha256": "79ea6573edbbb4c6e7374deed26a8bf4e1231366f9417fef95a39d1655d70450",
-      "accepted_preimages": [
-        "2b9a6399ef8c8117e11463ab05e45878d4f21bcc0152bf1b2e354dbd51cc18a6",
-        "489c45a2a0a95d2b489325c2aa1065f00b9bd5ceda77e19396c61afe6e6be52f"
-      ]
-    },
-    "project.yml": {
-      "before": "772660aa5d9ef33a92e4c4fb189774cddde59622a3b3f2ee9136ae3917b355e8",
-      "sha256": "6acd9e70c76359dc9dd627974f83309d1018c4c81d88f2ba14b4ff722f7fbc98",
-      "accepted_preimages": []
     },
     "scripts/verify_business_brand.py": {
-      "before": "227af82ccbb20ecbd5aed57cf45a8ca7993938dd495f93298128967e63ca5f90",
-      "sha256": "07c7f5c59241ddb865f9d8ab34dfbd7befcd141989ae42cf8198b6c65c7c114f",
-      "accepted_preimages": []
-    },
-    "scripts/verify_business_master01.py": {
-      "before": null,
-      "sha256": "cfcdfc826d7979c2364dd78ba0888484a90e789cc1fb4aba7d3eea882045ac65",
-      "accepted_preimages": []
-    },
-    "scripts/verify_business_master02.py": {
-      "before": null,
-      "sha256": "89b7902dc14f847e9f7a45bad040f4f3b3fec2aef83437d23285dd75c63e816f",
-      "accepted_preimages": []
-    },
-    "scripts/verify_master12.py": {
-      "before": null,
-      "sha256": "8c732c03e5759bd6fe1c0d289299b3aad90b38919615b76640688e0b63ffbf67",
-      "accepted_preimages": []
+      "before": "07c7f5c59241ddb865f9d8ab34dfbd7befcd141989ae42cf8198b6c65c7c114f",
+      "sha256": "a216ac7a56bea927a4b8995639dc042cd1855f1992368c3571df11d26e99db11",
+      "accepted_preimages": [
+        "227af82ccbb20ecbd5aed57cf45a8ca7993938dd495f93298128967e63ca5f90"
+      ]
     }
   },
   "anchors": {
@@ -1685,9 +1395,6 @@
     "Sources/Core/BusinessConfiguratorPricePreview.swift": [
       "9cd1550ba4cdcbb24b42eda2d5567f5dbf56235a56ca36f8214da7c5f2a1f6cb"
     ],
-    "Sources/Core/BusinessFlightSource.swift": [
-      "f961405ac94cbaa8bbdba22a53666d85ceced56837c8eeffae70866062336b5d"
-    ],
     "Sources/Core/BusinessMotion/BusinessOrbitPalette.swift": [
       "136ac662032bf594b9578eb9c3ed714e7bf8269a4444326b430913d1d8045faf"
     ],
@@ -1880,9 +1587,6 @@
     "Sources/Networking/APIClient+OperatorValidation.swift": [
       "e24de5698707fe9eade6f959ba61a1ff22d370590b60a1bfa33f2961201bb125"
     ],
-    "Sources/Networking/APIClient+SecurityKYC.swift": [
-      "acb8a8fad9ad6b3f8da95519d06bd1b0e6d00f22cbef27a0be9bc291e65236ab"
-    ],
     "Sources/Networking/APIClient+StaffRecovery.swift": [
       "87412975314aa1409e958e39d078be039a5868959096abd7272a914175b4f8fe"
     ],
@@ -1907,23 +1611,11 @@
     "Sources/Views/AgencyCompanyDraftEditor.swift": [
       "f2f3ffcf4af1a35047a722bff92790df2825440eaeb1c49e8ec5926eafb95250"
     ],
-    "Sources/Views/AgencyConnectView.swift": [
-      "aa5f1d98ff1cb42c0bb1a788a8d346b92ab385563007eb8083897dfc726792c4"
-    ],
-    "Sources/Views/AgencyGroupWorkspaceView.swift": [
-      "ac51efbad09e51163af44d0553e84cfafdb4bbf5a86ed844fcb20571074dc8c2"
-    ],
     "Sources/Views/AgencyLogisticsView.swift": [
       "c078d5ea148e585af3ca74f05aec0889a400f545570b973d755f0f728ceb23f6"
     ],
     "Sources/Views/AgencyManagementView.swift": [
       "63140edd812aa29475e599d2acf2dbd6d15981a47756e1094c65288edc093f96"
-    ],
-    "Sources/Views/AgencyPlanningCatalogPicker.swift": [
-      "c05f73d58731671bb1749139694aacb956a0adad7b558fadc1052fe1f251ea6e"
-    ],
-    "Sources/Views/AgencyPlanningForms.swift": [
-      "47c47df3758da4186a3c40d788095fd3cc625ac1509fd4713dd4a016fe529121"
     ],
     "Sources/Views/AgencySalesForms.swift": [
       "d185b0921d297a5311ec88198e27b8f74ce6aaf7f2eb7cc78a67dd98236a71dd"
@@ -1952,14 +1644,8 @@
     "Sources/Views/BookingRefundPreviewCard.swift": [
       "c2e2d155c497477abf9620e3d68c79848fb4325dd8fb3519c9bf421072b09896"
     ],
-    "Sources/Views/BookingSecurityAdminCard.swift": [
-      "f830b504c8b470b92d8438550f3c7a9e622719f2457788dfe7b46370c931ec8b"
-    ],
     "Sources/Views/BookingsView.swift": [
       "df2b0f34ba08051feded51bcbdac54d3acd7998894ed6daddc85e60e9a23ea80"
-    ],
-    "Sources/Views/BusinessAccountHome.swift": [
-      "b4386dab8d1f6e2ad39fecdbce13ccfde89ed20612e037d91c34bac90819bb83"
     ],
     "Sources/Views/BusinessAirlineLogoView.swift": [
       "84f062635faa1f439f76c4af156b047c17e38351f4a432ee317c5a90eb8704a7"
@@ -1969,9 +1655,6 @@
     ],
     "Sources/Views/BusinessCapacityEditor.swift": [
       "747e873eda90b8c8c5263edb797671536c8d91016f53385b4d46fcfc7fa547d1"
-    ],
-    "Sources/Views/BusinessCatalogsView.swift": [
-      "f5301909230971f81e477a357e5f9188fa49cbfdd8e9f89256b0d69fb86b468b"
     ],
     "Sources/Views/BusinessChatConversationStyle.swift": [
       "ef9e3c9bd78407a7a811f54ac2ea8f9ff03535fdaf42cdf6ae68e207589efdc8"
@@ -2054,9 +1737,6 @@
     "Sources/Views/FlightCurationView.swift": [
       "021f6122ea3d7ca4d573cb106d1de64c2af41f7232af35e51792b33bd9be1562"
     ],
-    "Sources/Views/FlightHubMonitorView.swift": [
-      "c1524ac872cea8dc1c9bfee251452c101f67101162cafb5cc359b2b13ca9247f"
-    ],
     "Sources/Views/FlightHubPriceHistoryView.swift": [
       "5c5e52cc7e4fa3a0e940aacea892527ab17e389d174d967400b14a679ffce12e"
     ],
@@ -2114,20 +1794,11 @@
     "Sources/Views/NuiteeCatalogCoverageView.swift": [
       "4d4546954a0f5ed59d468dc4f61416030f6bc6bcd8046d3589d7728d63800cb7"
     ],
-    "Sources/Views/OperatorCompany.swift": [
-      "fa33cdec5e9961ce17bb2d58b75d63137c8562770c4bcbbc128191a508a54629"
-    ],
     "Sources/Views/OperatorDiagnostics.swift": [
       "868fa273de45ce1725fa978cfeda7effbd732f74a44721082fcc98a7c475eb74"
     ],
     "Sources/Views/OperatorFinanceView.swift": [
       "f98568887a2ac6998f45f0bba82e1b9541994d951c9012fe9ea26e2df567a022"
-    ],
-    "Sources/Views/OperatorPresentation.swift": [
-      "3382eb7f2783b8719aee98b4f25ca51d17cb9d5b2abb02cac53db3db6b487210"
-    ],
-    "Sources/Views/OperatorSetupView.swift": [
-      "7e68a091e15ac96f7597eb94ebcdea7ddeeed1c008fe8ddeb71179d5dfa66f32"
     ],
     "Sources/Views/OverviewView.swift": [
       "39a2c1a1ef5d0bb5e4e8c99fdafb2f4b5204a506e7a6c8ed3f032d0a331ab030"
@@ -2185,6 +1856,288 @@
     ],
     "scripts/verify_stability_patch.py": [
       "b4ca37136c47dc668262e5951029cb0042abfedc16b11975821c3ce19f9f59b9"
+    ],
+    "Companion/TripAccess/INTEGRATION_RU.md": [
+      "b7afe117a972f7aa6c79d23a7c239ed4b0db3eb8b0ef02a51b50c28ae580997a"
+    ],
+    "Companion/TripAccess/Sources/TripAccess/TripAPI.swift": [
+      "47b3f37f00ef0aa0a1ceafee0a52cffa6b775793cc7bd0a60a700d8ec3b77365"
+    ],
+    "Companion/TripAccess/Sources/TripAccess/TripAccessView.swift": [
+      "1af5cc7142e5931674580d894de74f866b87102633e1f1dee857336972b4d760"
+    ],
+    "Companion/TripAccess/Sources/TripAccess/TripCopy.swift": [
+      "1a2059da59dbd1586c03758ca5cb0fefefb2157d5b363b8b0a240f8489b1aadf"
+    ],
+    "Companion/TripAccess/Sources/TripAccess/TripLinks.swift": [
+      "42b0e289afbeb791bc6592a3d9f8e46a6754c1a329d83b260507da422eea854d"
+    ],
+    "Companion/TripAccess/Tests/TripAccess/TripAccessChecks.swift": [
+      "a4af14674f8acfcf997f1de1686063db808c17abeecd35bb19757327a73fbce2"
+    ],
+    "Companion/TripAccess/Tests/TripAccess/TripFamilyChecks.swift": [
+      "4ff2bc5f032deded6fb4b42cdb6de95a031667ce5918f7712a9ae447bc7b30cb"
+    ],
+    "Companion/TripAccess/Tests/TripAccess/TripWorkerChecks.swift": [
+      "1e4aa4dafa153c78e967ba9c5df1cb372612a5f8e21e7b452546a42a0eabbf88"
+    ],
+    "Docs/Stability/MASTER_01_RU.md": [
+      "6cc20867187539f281f430c765111229dc765f64ec73c3a86ef61c65eede21ef"
+    ],
+    "Docs/Stability/MASTER_02_RU.md": [
+      "9d1d0a6e5b6a389f0cfff1066908d6e2bc8c1e2aae96b3ffb3136e94570a23e4"
+    ],
+    "Docs/Stability/MASTER_03_RU.md": [
+      "f59b1680661a2ee189ae09a3e72365dc1a1b0b2d3e2bbd1c126f30f8d5f46a09"
+    ],
+    "Docs/Stability/MASTER_04_RU.md": [
+      "04c6feb5e4f1732cc68a165539ce04250e2ac1cf0583a77c3743c333589940ae"
+    ],
+    "Docs/Stability/MASTER_05_RU.md": [
+      "d709a813c12b3d108180c2737b7fe635e233d7b1b0376f66d7d6f1d4385ea11f"
+    ],
+    "Docs/Stability/MASTER_06_RU.md": [
+      "986608f97c5f7415149c17dfccaa4ea35aef8a4e2186b44c1a2abb7c204006f8"
+    ],
+    "Docs/Stability/MASTER_07_RU.md": [
+      "fd6fb08051508071cde83a667829b416ee53998a8e35d03626c55db793311abd"
+    ],
+    "Docs/Stability/MASTER_08_RU.md": [
+      "1e5e6230bc07d4bdbfa65c058b646933030172964995975d35a11cfb74d4e5bd"
+    ],
+    "Docs/Stability/MASTER_09_RU.md": [
+      "6140f6c78ebe62ab9c2b34bd9a5bba5eedd9be137be14c009ca473af32eae336"
+    ],
+    "Docs/Stability/MASTER_10_RU.md": [
+      "d2f35a52d54ade8d90f9db2dc4459602531c0a4364ce1e81cf3e3ce701d198e0"
+    ],
+    "Docs/Stability/MASTER_11_RU.md": [
+      "3af37bf85c102cb2543fc9e673e153cedaf71a5ce5f4560c8cdc6eb92f4c2b97"
+    ],
+    "Docs/Stability/MASTER_12_RU.md": [
+      "89fb479916c1ad2c42a83cb6afdf3d13a3ea13007752e513244b56e53f165976"
+    ],
+    "Docs/Stability/master-01-manifest.json": [
+      "712600df68bfd90bec07614fadbe05c87328e8a3a69b9c16b849485c62a54c21"
+    ],
+    "Docs/Stability/master-02-manifest.json": [
+      "9619b30260ca7e1ea4a9f07775f314f93fbd8af9f6b44bfeebaa537e16e22f57"
+    ],
+    "Sources/App/AgencyIdentityStore.swift": [
+      "97593b2d2d799de2e738ef5d8ef06f654dfad07b09d826dd72c012409ef081f9"
+    ],
+    "Sources/App/AgencyPlanningStore.swift": [
+      "96081705eddf725031c178e1267e6a01383eb7691ec163683e09db6413a2f387"
+    ],
+    "Sources/App/AgencyWorkSession.swift": [
+      "8554f34d446d85aacf529da6f3d8a8fb9e969c3bfcdf63c7c3feb2a8d448ac2c"
+    ],
+    "Sources/App/BusinessScenePrivacyShield.swift": [
+      "db55bfe7676d35fd82170e6dc72dd1eb3a94e05108c0cda59b44ae33dea4a143"
+    ],
+    "Sources/Core/AgencyPersonalSessionVault.swift": [
+      "7e41275e0cdc10fd7c916febc979ecb0fb7d522014604ae4670792e35b0be742"
+    ],
+    "Sources/Core/AgencyWorkspaceReads.swift": [
+      "1d660bc2b4dc97f51d4d58eb92227417564632338d2d7011ee951875bd7875a9"
+    ],
+    "Sources/Models/ActiveSalePortal.swift": [
+      "2fb94440f84d0a14a120248c40ff4d494ee2287588c118a1412189f9f11d5d87"
+    ],
+    "Sources/Models/AgencyPartners.swift": [
+      "4c0386dfd96e4b3444e9d44c4a684e6e8be9f8667ffc5853c48c73a28f3d38be"
+    ],
+    "Sources/Models/DepartureClose.swift": [
+      "38cbaa1c30a33d847b9269bb97bd9143f71132446b74c94a2ef38e6ddb9d0357"
+    ],
+    "Sources/Models/JourneyWork.swift": [
+      "2b1fd7ae4d25d6b5c24861d8f428f8d64d77c87e9c29d470945da5476eb26b42"
+    ],
+    "Sources/Models/SupplierDesk.swift": [
+      "0de69b5e872079b4ecba33301b9634a2d786b786599cdcb66a90240d04ab6c33"
+    ],
+    "Sources/Models/SupplierProof.swift": [
+      "d079fd0d73fcfd8fe15fdc544fc64704fe8f2f20a05d67ea2d6d7dba8d453cb8"
+    ],
+    "Sources/Models/SupplyDesk.swift": [
+      "316879ab692dddee6458656fcfc557564fc2b8b167eda93a6da28c0c8f103484"
+    ],
+    "Sources/Models/SupplyVendor.swift": [
+      "a0915e5f103011e77dc12ec27ca2cef500ea1ef894bb140d015ebdc4fd73b9cf"
+    ],
+    "Sources/Networking/AgencyIdentityTransport.swift": [
+      "91ab3b5d419b7a395db4c30f941636a2362fd9f153cd70c10b50d42b40090e82"
+    ],
+    "Sources/Networking/AgencyReadRepository.swift": [
+      "0751c21c5b86a55998e4568fa23a02187f3e0af89a4978f19899125c29b92465"
+    ],
+    "Sources/Views/ActiveSaleDocumentScanner.swift": [
+      "3b661ed6080728cfe0e82df834136df6d00d40c4e2f7c77fdc6170f1c27d5098"
+    ],
+    "Sources/Views/ActiveSalePDFViewer.swift": [
+      "f0e294caaa2cc7ffa1c42a0b4720438af548cb98fecb97976e67da7cfb84a2eb"
+    ],
+    "Sources/Views/ActiveSalePersonCard.swift": [
+      "2d2838206f040a35d3b41e6dd19e21ce9c0873c994d6eef46f1ede872680cda6"
+    ],
+    "Sources/Views/ActiveSalePortalView.swift": [
+      "66a28eb4a080f29bffe07295cc04b9bbc07ab18a54a5c9c7e8673bfeb398210b"
+    ],
+    "Sources/Views/AgencyPlanEditor.swift": [
+      "980df4f9ade397409d1aea5d24ba6283ba3448aa63b31d047ebeffc30ee71131"
+    ],
+    "Sources/Views/DepartureCloseReport.swift": [
+      "dcae9b024772b0b3bf8e5a36bbf7f9b2918d7d3ccfb9fef6bb13e64520814d6c"
+    ],
+    "Sources/Views/DepartureCloseSession.swift": [
+      "d3a0c5fe72fc3af2a75f201bed186ff0b92e5b72c174351fe581358e5116492a"
+    ],
+    "Sources/Views/FulfillmentReview.swift": [
+      "7a9286f8219c8da31e33522cd66361fc3cb0f1183c05650eaee6799a1f81332c"
+    ],
+    "Sources/Views/FulfillmentServiceCard.swift": [
+      "494b30124a7872d643095eb330a4ae9d502478a1cb0c97be0dc1665e69d278b8"
+    ],
+    "Sources/Views/GroupFulfillmentSession.swift": [
+      "bb904468d976cc99e3ca2f6c0309083932485b89084f05f70ef4a5a8f14def62"
+    ],
+    "Sources/Views/JourneyDocumentView.swift": [
+      "1367476a7f7855cb2012895936f7f5eff372d9f7512570e5f6abd5ba5589e1f4"
+    ],
+    "Sources/Views/JourneySession.swift": [
+      "a933bcced85c3f697b423712b8546647d151257d4da1fe92cbed3c59db20d67a"
+    ],
+    "Sources/Views/PayCollectionSession.swift": [
+      "6bbde43a1aef0387c33028f32e0e1104ef1a83b903b99cc6c827509e0f8361a1"
+    ],
+    "Sources/Views/PayablesSession.swift": [
+      "1ac29815e5c5fc62d2e041123ae0f6e6ebf4914afc877ce9ae0ae0d14622f5e7"
+    ],
+    "Sources/Views/SupplierReview.swift": [
+      "907e418c1647ad0ddf2f353fde9d090c5e5cbd919aae7560da64f8444f5349ff"
+    ],
+    "Sources/Views/SupplierSession.swift": [
+      "e0da35e28d09f6a6569a959f4781517243ca40907fe5661605b82d1560fd4d82"
+    ],
+    "Sources/Views/SupplierSigningKey.swift": [
+      "9e9e9ae68127f760d8594f0d5bfa4ded90ef61c30f4c2f0941d13aef6bab4a48"
+    ],
+    "Sources/Views/SupplySession.swift": [
+      "aa2d5053b8b4d65db8a4f7d2848a52ea36474794aee4848a4b627660dd4d8f82"
+    ],
+    "Sources/Views/SupplyVendorFields.swift": [
+      "d14df1a15ffec19886fbb17c00b02a411546e9bb200f23257a7c9cc10ad07562"
+    ],
+    "Sources/Views/SupplyVendorInventory.swift": [
+      "f64d66e4f4874165fcb5a8e6df70aabe99990f513355cd44240814e00448831d"
+    ],
+    "Tests/Architecture/test_business_request_architecture_03.py": [
+      "c34a45b0f8c24314a18fe0a04650a2a849ddfa4e5debcb7b01f992732bc154d5"
+    ],
+    "Tests/Architecture/test_master01_access.py": [
+      "26fce0d1aeac1a99642da61fc95d426e7ec645b60e673edc7b8f32c3742cea2c"
+    ],
+    "Tests/Architecture/test_master01_workspace.py": [
+      "2b529f9e32442c211a3966fb196653ef40904855a4a0b4e22984d082a8ad573a"
+    ],
+    "Tests/Architecture/test_master08_collection.py": [
+      "f832765333f3d98d0e1db44fbc75277f88a339c090bc054735a3aa052556ade8"
+    ],
+    "Tests/Architecture/test_master09_payables.py": [
+      "a25f4fbc685d0cd26dcf04fd41308e2ed06f0b11201eb8f2d720b85c938d0248"
+    ],
+    "Tests/Architecture/test_master10_fulfillment.py": [
+      "1c43cc546a51a59f7365a3fecd29ecc744c243153748e43160a552943c935269"
+    ],
+    "Tests/Architecture/test_master11_workspace.py": [
+      "66012f3374feb26b92bb4c6274436b74ceeb90a860e394aa83a0caef021ab7bb"
+    ],
+    "Tests/StabilityHosted/AgencyReadRepositoryTests.swift": [
+      "dc3f84827cc3debe883d44f4579b85d26de1e53ef32576d06596215ad20794bb"
+    ],
+    "Tests/StabilityHosted/Master01ReadTests.swift": [
+      "3924efa07f52296cb15c1c244563f862a28affaf7810f09cf90cf17ab5e7cc4e"
+    ],
+    "Tests/StabilityHosted/Master01SessionsTests.swift": [
+      "ae6d6ba462b472f919f285eb6cea2a573412183f464a77f12a216cf4f15f3d65"
+    ],
+    "Tests/StabilityHosted/Master01WorkspaceTests.swift": [
+      "16192dbe06f4bcbec42168a9813ad913defad30117998dc4cfb407c44056bf49"
+    ],
+    "Tests/StabilityHosted/Master02DepartureTests.swift": [
+      "ecee4bd26131c936730003399999da14651ac9bb9fe59365dd81e2814017ff9e"
+    ],
+    "Tests/StabilityHosted/Master02PartnerTests.swift": [
+      "a83f4eaf0314f29354e829481e1cad9f06b2cf02dd0f7bc9f3d1fc6136e2c831"
+    ],
+    "Tests/StabilityHosted/Master02TeamTests.swift": [
+      "9836e9918334b84273ac9563233edb36d83ee83333a7c589bbc64e895bc650c1"
+    ],
+    "Tests/StabilityHosted/Master03PortalTests.swift": [
+      "3fae4ace83b2bec3da5d2b402103ce7705801abad41b4f1fe6de2dd18631b772"
+    ],
+    "Tests/StabilityHosted/Master03SalesTests.swift": [
+      "712217cac765a898adfd1b31ef0ff3c71234df824d10ac041af948b4036afd4b"
+    ],
+    "Tests/StabilityHosted/Master03ScannerTests.swift": [
+      "79afb151c9fce346214ffcf4f7208998a585140b399670180e0783f6fb066112"
+    ],
+    "Tests/StabilityHosted/Master04JourneyTests.swift": [
+      "1e8071a9cbb9d5e1b6dadfb09a06f85f1dfd2e9160e83bbfdbee66aeec49458b"
+    ],
+    "Tests/StabilityHosted/Master05CashTests.swift": [
+      "a6c72a4b9a60310973ee7ca560b5609a8ccbba585ed10f391bddd4270c0f1002"
+    ],
+    "Tests/StabilityHosted/Master05DepartureCloseTests.swift": [
+      "87bf57f0e2d0e14be71bdfbc1fd39287bb48cc916e75aefa6f6935e8c4113fdf"
+    ],
+    "Tests/StabilityHosted/Master06BridgeTests.swift": [
+      "e00b449724f6837b9aed98bb685c19c3411a33d5b2b9263fa2178b9a33479b0b"
+    ],
+    "Tests/StabilityHosted/Master06ProofTests.swift": [
+      "83ae791c4ef61f2ed33a8d3e8dd033b36b3d576e033db3995125721a9ea4b786"
+    ],
+    "Tests/StabilityHosted/Master06SupplierTests.swift": [
+      "58acce790d2d94940555aa62edf5441f1998352108af729ffe440cb808a70155"
+    ],
+    "Tests/StabilityHosted/Master07BuyerTests.swift": [
+      "4b615c787034ec606ab185c65fd76631cb7308f6d1b9bdafd51db134879285d1"
+    ],
+    "Tests/StabilityHosted/Master07VendorTests.swift": [
+      "669217e1a7f4c490b1a05e8fcd24ce9aec699fb262364a8f1e7cd59cd9f641da"
+    ],
+    "Tests/StabilityHosted/Master08CollectionTests.swift": [
+      "1304778ecb643289527653d97be16dc134611d9e3326750c32cb8213197c428e"
+    ],
+    "Tests/StabilityHosted/Master09PayablesTests.swift": [
+      "d216f9065c1ecd326e830f87e378fbc2f46c1506564c71225949b05349b3beaa"
+    ],
+    "Tests/StabilityHosted/Master09WireTests.swift": [
+      "59921a7622c7233f4c85c0554ee72531518904aeb25474fb48387ae8b7e2969b"
+    ],
+    "Tests/StabilityHosted/Master10FulfillmentTests.swift": [
+      "5262c5114a582ed64e8eeba0c9ba0176a413f4ac7d871079401c7cc7283862de"
+    ],
+    "Tests/StabilityHosted/Master11DeliveryTests.swift": [
+      "eacac39156e564ff98cd5804087f2819c0d7e1724706a9c80ead6f96c714765f"
+    ],
+    "Tests/StabilityHosted/Master11WorkspaceTests.swift": [
+      "a992fe41456c9798d0a838f72691cdd2e05fb54dd023ae217fca276ae7a7be52"
+    ],
+    "Tests/verify_operator_04.sh": [
+      "79ea6573edbbb4c6e7374deed26a8bf4e1231366f9417fef95a39d1655d70450"
+    ],
+    "project.yml": [
+      "6acd9e70c76359dc9dd627974f83309d1018c4c81d88f2ba14b4ff722f7fbc98"
+    ],
+    "scripts/verify_business_master01.py": [
+      "cfcdfc826d7979c2364dd78ba0888484a90e789cc1fb4aba7d3eea882045ac65"
+    ],
+    "scripts/verify_business_master02.py": [
+      "89b7902dc14f847e9f7a45bad040f4f3b3fec2aef83437d23285dd75c63e816f"
+    ],
+    "scripts/verify_master12.py": [
+      "8c732c03e5759bd6fe1c0d289299b3aad90b38919615b76640688e0b63ffbf67"
     ]
   }
 }

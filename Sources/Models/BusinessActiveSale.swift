@@ -5,6 +5,8 @@ struct ActiveSale: Codable, Identifiable, Equatable {
     let party, unitMinor, totalMinor, revision, startDay, changed: Int
     let state: String
     let hasContact: Bool
+    var sandboxMode: SaleFulfillmentMode? = nil
+    var sandboxPhase: SaleJourneyPhase? = nil
     var deliveryAttention: Bool? = nil
     var cashPaidMinor: Int?
     var cashDueMinor: Int?
@@ -14,6 +16,8 @@ struct ActiveSale: Codable, Identifiable, Equatable {
     var validSummary: Bool {
         let total = unitMinor.multipliedReportingOverflow(by: party)
         return (1...20).contains(party) && revision >= 0 && unitMinor > 0 &&
+            (sandboxMode == nil) == (sandboxPhase == nil) &&
+            SaleSandbox.isScoped(id) == (sandboxMode != nil) && (sandboxMode == nil || unitMinor == 150_000) &&
             !total.overflow && total.partialValue == totalMinor &&
             (0...totalMinor).contains(reductionMinor ?? 0) &&
             (cashPaidMinor == nil) == (cashDueMinor == nil) &&
@@ -23,6 +27,7 @@ struct ActiveSale: Codable, Identifiable, Equatable {
             UUID(uuidString: id) != nil && UUID(uuidString: groupID) != nil
     }
     var stateTitle: String {
+        if let sandboxPhase { return sandboxPhase.title }
         switch state { case "draft": return "Черновик"; case "reserved": return "Места зарезервированы"; case "cancelled": return "Отменена"; default: return "Неизвестно" }
     }
     static func money(_ minor: Int) -> String {
@@ -138,8 +143,10 @@ struct ActiveSaleDetail: Decodable, Equatable {
     let travelers: [ActiveSaleTraveler]
     var inventory: ActiveSaleInventory? = nil
     var portal: ActiveSalePortal? = nil
+    var sandbox: SaleSandbox? = nil
     var consistent: Bool {
-        guard ok, sale.validSummary, sale.hasContact == (contact != nil),
+        guard ok, sale.validSummary, (sale.sandboxMode == nil) == (sandbox == nil),
+              sandbox?.matches(sale) ?? true, sale.hasContact == (contact != nil),
               Set(travelers.map(\.slot)).count == travelers.count,
               travelers.allSatisfy({ (1...sale.party).contains($0.slot) }) else { return false }
         return inventory?.matches(sale) ?? true
@@ -183,6 +190,8 @@ struct ActiveSaleClientPage: Decodable, Equatable {
     struct Row: Decodable, Identifiable, Equatable, Hashable {
         let saleID, name, title, state: String
         let slot, revision, startDay: Int
+        var sandboxMode: SaleFulfillmentMode? = nil
+        var sandboxPhase: SaleJourneyPhase? = nil
         var id: String { saleID.lowercased() + "/" + String(slot) }
     }
     let ok, more: Bool
@@ -191,6 +200,7 @@ struct ActiveSaleClientPage: Decodable, Equatable {
     var valid: Bool {
         ok && revision >= 0 && page >= 0 && items.count <= 40 && (!more || items.count == 40) &&
         Set(items.map(\.id)).count == items.count && items.allSatisfy {
+            ($0.sandboxMode == nil) == ($0.sandboxPhase == nil) && SaleSandbox.isScoped($0.saleID) == ($0.sandboxMode != nil) &&
             UUID(uuidString: $0.saleID) != nil && (1...20).contains($0.slot) &&
             $0.revision >= 0 && !$0.name.isEmpty && ["draft","reserved"].contains($0.state)
         }
@@ -420,5 +430,121 @@ struct ActiveSaleEditConflict: Error, Equatable {
             latest.sale.id == base.sale.id && latest.sale.revision > base.sale.revision &&
             latest.sale.groupID == base.sale.groupID && latest.sale.party == base.sale.party &&
             latest.sale.totalMinor == base.sale.totalMinor ? latest.sale.revision : nil
+    }
+}
+
+// The server selects the ledger and owns all transitions. A practice sale has
+// the same identity, version clock and list/detail lifecycle as a standard sale.
+enum SaleFulfillmentMode: String, Codable, CaseIterable, Identifiable, Sendable {
+    case manual, hybrid, iumrah
+    var id: String { rawValue }
+    var exampleLabel: String { "Пример · " + title }
+    var onlineLabel: String { self == .manual ? "Перевод" : "iumrah Pay" }
+    var title: String {
+        switch self {
+        case .manual: return "Самостоятельно"
+        case .hybrid: return "Гибридный"
+        case .iumrah: return "Через iumrah"
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .manual: return "Компания оформляет все услуги напрямую"
+        case .hybrid: return "Отели через iumrah, остальные услуги напрямую"
+        case .iumrah: return "Все услуги и расчёты с поставщиками через iumrah"
+        }
+    }
+}
+
+enum SaleJourneyPhase: String, Codable, Sendable {
+    case draft, reserved, documents, gathering, departed, returned, audited, closed, cancelled
+    var title: String {
+        switch self {
+        case .draft: return "Черновик"
+        case .reserved: return "Забронировано"
+        case .documents: return "Документы готовы"
+        case .gathering: return "Группа в сборе"
+        case .departed: return "В поездке"
+        case .returned: return "Группа вернулась"
+        case .audited: return "Касса сверена"
+        case .closed: return "Выезд закрыт"
+        case .cancelled: return "Отменена"
+        }
+    }
+}
+
+struct SaleSandbox: Decodable, Equatable {
+    enum Action: String, Codable, CaseIterable, Identifiable {
+        case contact, verify, reserve, cancel, cash, online, direct, order, confirm, pay
+        case reconcile, documents, gather, depart, `return`, audit, close
+        var id: String { rawValue }
+    }
+    struct Event: Decodable, Equatable, Identifiable {
+        let id: String
+        let revision: Int
+        let action: Action
+        let at: Int
+        let amountMinor, slot: Int?
+    }
+    struct Command: Encodable, Equatable {
+        let id: String
+        let expectedRevision: Int
+        let action: Action
+        let amountMinor, slot: Int?
+        init(_ action: Action, revision: Int, amount: Int? = nil, slot: Int? = nil) {
+            self.id = UUID().uuidString.lowercased()
+            self.action = action
+            expectedRevision = revision
+            amountMinor = amount
+            self.slot = slot
+        }
+        func matches(_ event: Event) -> Bool {
+            event.id == id && event.action == action && event.revision == expectedRevision + 1
+                && event.slot == slot && event.amountMinor == amountMinor
+        }
+    }
+    static func isScoped(_ id: String) -> Bool {
+        id.lowercased().hasPrefix("f17e5a1e-") && UUID(uuidString: id) != nil
+    }
+    static func saleID() -> String { "f17e5a1e" + UUID().uuidString.lowercased().dropFirst(8) }
+    let mode: SaleFulfillmentMode
+    let phase: SaleJourneyPhase
+    let contact: ActiveSaleContact
+    let allowed: [Action]
+    let cashMinor, onlineMinor, directMinor, platformMinor, feeMinor, expenseMinor, profitMinor: Int
+    let history: [Event]
+    func has(_ action: Action) -> Bool { history.contains { $0.action == action } }
+    var settledMinor: Int {
+        (has(.direct) ? directMinor : 0) + (has(.reconcile) ? platformMinor + feeMinor : 0)
+    }
+    func matches(_ sale: ActiveSale) -> Bool {
+        let price = sale.totalMinor
+        guard sale.sandboxMode == mode, sale.sandboxPhase == phase,
+              history.count < 5000, sale.revision == history.count + 1,
+              Set(history.map(\.id)).count == history.count, Set(allowed).count == allowed.count,
+              [cashMinor,onlineMinor,directMinor,platformMinor,feeMinor,expenseMinor].allSatisfy({ (0...price).contains($0) }),
+              cashMinor + onlineMinor == sale.cashPaidMinor,
+              directMinor + platformMinor + feeMinor == expenseMinor,
+              profitMinor == price - expenseMinor,
+              directMinor + platformMinor == 100_000 * sale.party,
+              platformMinor == (mode == .manual ? 0 : mode == .hybrid ? 21_000 : 100_000) * sale.party,
+              feeMinor == platformMinor / 100 else { return false }
+        var cash = 0, online = 0
+        for (index, event) in history.enumerated() {
+            guard event.revision == index + 2, UUID(uuidString: event.id) != nil, event.at > 0 else { return false }
+            if event.action == .cash || event.action == .online {
+                guard let amount = event.amountMinor, (1...price).contains(amount) else { return false }
+                if event.action == .cash { cash += amount } else { online += amount }
+            }
+            if event.action == .verify, !(1...sale.party).contains(event.slot ?? 0) { return false }
+        }
+        guard cash == cashMinor, online == onlineMinor else { return false }
+        switch phase {
+        case .draft: return sale.state == "draft"
+        case .cancelled: return sale.state == "cancelled" && allowed.isEmpty
+        case .closed: return sale.state == "reserved" && allowed.isEmpty && sale.cashDueMinor == 0 &&
+            settledMinor == expenseMinor && has(.audit) && has(.close)
+        default: return sale.state == "reserved"
+        }
     }
 }

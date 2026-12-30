@@ -30,7 +30,8 @@ struct SupplyContractChoice: View {
             }
         }
         .searchable(text: $query, prompt: "Поставщик или номер договора")
-        .navigationTitle("Договор").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Договор").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
     }
 }
 
@@ -94,8 +95,9 @@ struct SupplyStockChoice: View {
                 Button("Загрузить ещё") { Task { await load(first: false) } }.disabled(!session.ready)
             }
         }
-        .navigationTitle("Каталог iUmrah").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Каталог iumrah").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .searchable(text: $query, prompt: "Услуга, поставщик или код")
+        .scrollDismissesKeyboard(.interactively)
         .task { if page == 0 { await load(first: true) } }
         .refreshable { await load(first: true) }
     }

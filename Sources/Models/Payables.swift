@@ -5,7 +5,7 @@ import Foundation
 struct Payables: Decodable, Sendable {
     enum Channel: String, Codable, CaseIterable, Sendable {
         case manual, kepler
-        var title: String { self == .manual ? "Самостоятельно" : "iUmrah Pay · тест" }
+        var title: String { self == .manual ? "Самостоятельно" : "iumrah Pay · тест" }
     }
     enum Account: String, Codable, Sendable {
         case cash, bank

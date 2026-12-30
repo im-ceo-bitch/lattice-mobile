@@ -55,9 +55,9 @@ class CompanyOnboardingWorkspace(unittest.TestCase):
             self.assertIn('isLoading:',source,name)
         self.assertIn('ProgressView(value:',read('Sources/Views/AgencySalesPresentation.swift'))
     def test_role_scoped_workspace_and_release_flags(self):
-        for value in ['["Главная","Пакеты","Брони","Клиенты","Ещё"]','if org.role == .owner && ownerDataReady',
+        for value in ['["Главная","Пакеты","Брони","Клиенты","Управление"]','if org.role == .owner && ownerDataReady',
                       'client.remotePlans(in: org, policy: policy)','allProducts.filter { !$0.archived }',
-                      'API.agencySalesEnabled','Бронирования пока недоступны']:
+                      'API.agencySalesEnabled','Доступ к продажам ограничен']:
             self.assertIn(value,self.page)
         config=json.loads(read('Resources/EndpointConfig.json'))
         for k,v in config.items():

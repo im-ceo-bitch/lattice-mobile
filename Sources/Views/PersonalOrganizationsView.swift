@@ -32,7 +32,8 @@ struct PersonalOrganizationsView: View {
     var onSessionRejected: (() -> Void)? = nil
     var initialAction: AgencyCompanyEntryAction? = nil
     var onPersonalAccount: (() -> Void)? = nil
-    var onOpenSessions: (() -> Void)? = nil
+    var personalIdentity: AgencyIdentityStore? = nil
+    var onCloseWorkspace: (() -> Void)? = nil
     var onMembershipSelection: ((API.Organization?) -> Void)? = nil
     var onInitialRouteResolved: (() -> Void)? = nil
     @Environment(\.personalBusinessClient) private var current
@@ -75,6 +76,9 @@ struct PersonalOrganizationsView: View {
     @State private var creationStep = 0
     @State private var creatorRole: API.CreatorRole = .owner
     @State private var invitationPreview: API.InvitationPreview?
+    @State private var workspaceLifetime = UUID()
+    @State private var detailTab: Int?
+    @State private var confirmLogout = false
     @State private var sidebarOpen = false
     @State private var sidebarPage: MorePage?
     @State private var categoryCounts: [String: Int] = [:]
@@ -84,13 +88,14 @@ struct PersonalOrganizationsView: View {
     @State private var brandEditVersion: Int?
     @State private var morePage: MorePage?
     private enum MorePage: String, Identifiable, Hashable {
-        case people = "Мои клиенты"
+        case payables = "Расчёты с поставщиками", financeSettings = "Настройки кассы"
+        case appearance = "Оформление", help = "Помощь", about = "О приложении"
         case partners = "Партнёры", departures = "Календарь и задачи"
-        case company = "Организация", brand = "Фирменный стиль", verification = "Верификация", team = "Команда", catalog = "Каталоги", finance = "Финансы", notifications = "Уведомления", security = "Аккаунт и безопасность"
+        case company = "Организация", brand = "Фирменный стиль", verification = "Верификация", team = "Команда", finance = "Финансы", security = "Аккаунт и безопасность"
         var id: String { rawValue }
     }
-    private let tabs = ["Главная","Пакеты","Брони","Клиенты","Ещё"]
-    private let tabIcons = ["house","square.stack","ticket","person.2","ellipsis"]
+    private let tabs = ["Главная","Пакеты","Брони","Клиенты","Управление"]
+    private let tabIcons = ["house","square.stack","ticket","person.2","square.grid.2x2"]
     private var activeBrand: AgencyBrandPalette {
         AgencyBrandPalette(createdOrg != nil ? createdBrand?.accent : (selected == nil ? (showCreate && creationStep >= 3 ? onboarding.accent : nil) : branding?.payload?.accent))
     }
@@ -170,10 +175,10 @@ struct PersonalOrganizationsView: View {
     private var pageTitle: String {
         if routing { return "" }
         if createdOrg != nil { return "Компания создана" }
-        if selected != nil { return tabs[workspaceSection] }
+        if selected != nil { return morePage?.rawValue ?? rootTitle(workspaceSection) }
         if showCreate { return "Новая компания" }
         if showJoin { return "Приглашение" }
-        return "Организации"
+        return "Мои организации"
     }
     // Separate opaque View boundaries keep SwiftUI's type-checker from solving one
     // enormous nested generic expression. The same modifier order and state are retained.
@@ -190,22 +195,44 @@ struct PersonalOrganizationsView: View {
                 BusinessWorkspaceLoadingView()
             } else if sessionValid, let org = selected, standalone, createdOrg == nil {
                 workspaceTabs(org)
+                    .id(org.id)
+                    .overlay(alignment: .top) {
+                        WorkspaceWelcome(active: workspaceRoot && workspaceSection == 0 && !sidebarOpen && valid)
+                    }
+            } else if standalone {
+                NavigationStack {
+                    contentScroll()
+                        .navigationTitle(pageTitle).navigationBarTitleDisplayMode(.large)
+                        .businessNavigationSurface()
+                        .toolbar {
+                            if let onCloseWorkspace {
+                                ToolbarItem(placement: .cancellationAction) { Button("Закрыть", action: onCloseWorkspace) }
+                            }
+                        }
+                }
             } else {
                 contentScroll()
+                    .navigationTitle(pageTitle).navigationBarTitleDisplayMode(.large)
+                    .businessNavigationSurface()
             }
         }
     }
 
+    private var workspaceRoot: Bool {
+        morePage == nil && planning == nil && sales == nil && activeSales == nil &&
+            issued == nil && detailTab == nil && editProfile == nil
+    }
+
     private func workspaceTabs(_ org: API.Organization) -> some View {
         NavigationOverlay(isPresented: $sidebarOpen,
-            configuration: OverlayConfiguration(edgeSwipeEnabled: morePage == nil && planning == nil && sales == nil && activeSales == nil && issued == nil,
+            configuration: OverlayConfiguration(edgeSwipeEnabled: workspaceRoot,
                 openingAnywhere: false, openingAxisRatio: 1.6),
             onClosed: {
                 if let page = sidebarPage { sidebarPage = nil; openMore(page, org: org) }
             }) {
             TabView(selection: $workspaceSection) {
                 ForEach(tabs.indices, id: \.self) { index in
-                    contentScroll(tab: index)
+                    workspaceStack(org, tab: index)
                         .tabItem { Label(tabs[index], systemImage: tabIcons[index]) }
                         .tag(index)
                 }
@@ -223,16 +250,98 @@ struct PersonalOrganizationsView: View {
     }
 
     private var navigationChrome: some View {
-        workspaceContent
-        .toolbar {
-            if standalone && valid && selected != nil && morePage == nil && planning == nil && sales == nil && activeSales == nil {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button { sidebarOpen.toggle() } label: { Image(systemName: "line.3.horizontal") }.accessibilityLabel("Открыть меню")
-                }
-            }
+        workspaceContent.privacySensitive().background(BusinessDesign.background)
+    }
+
+    private func rootTitle(_ tab: Int) -> String {
+        switch tab {
+        case 1: return "Пакеты и выезды"
+        case 2: return "Бронирования"
+        default: return tabs[tab]
         }
-        .privacySensitive().background(BusinessDesign.background)
-        .navigationTitle(pageTitle).navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+    }
+
+    // A multi-tab host retains inactive roots. Only the initiating tab may observe or
+    // dismiss its route. A hidden stack must never consume another tab's navigation.
+    private func route<T>(_ source: Binding<T>, at tab: Int, fallback: T) -> Binding<T> {
+        Binding(get: { workspaceSection == tab ? source.wrappedValue : fallback },
+                set: { next in if workspaceSection == tab { source.wrappedValue = next } })
+    }
+
+    private func workspaceStack(_ org: API.Organization, tab: Int) -> some View {
+        NavigationStack {
+            workspaceRootView(org, tab: tab)
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button { sidebarOpen.toggle() } label: { Image(systemName: "line.3.horizontal") }
+                            .accessibilityLabel("Открыть меню")
+                    }
+                    if let onCloseWorkspace {
+                        ToolbarItem(placement: .topBarTrailing) { Button("Закрыть", action: onCloseWorkspace) }
+                    }
+                }
+                .navigationDestination(isPresented: route(planningPresented, at: tab, fallback: false)) {
+                    if let item = planning { planningDestination(item) }
+                }
+                .navigationDestination(isPresented: route(activeSalesPresented, at: tab, fallback: false)) {
+                    if let item = activeSales { activeSalesDestination(item) }
+                }
+                .navigationDestination(item: route(morePagePresented, at: tab, fallback: nil)) { page in
+                    if sessionValid, let currentOrg = selected, currentOrg.id == org.id {
+                        workspaceDestination(page, org: currentOrg)
+                            .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder private func workspaceRootView(_ org: API.Organization, tab: Int) -> some View {
+        if (tab == 2 || tab == 3), let expiry, expiry > Date(),
+           AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) {
+            commercialRoot(org, tab: tab, expiry: expiry)
+        } else {
+            contentScroll(tab: tab)
+                .navigationTitle(rootTitle(tab)).navigationBarTitleDisplayMode(.large)
+                .businessNavigationSurface()
+        }
+    }
+
+    private func tabScope(_ org: API.Organization, expiry end: Date, tab: Int) -> Bool {
+        standalone && readScopeCurrent && expiry == end && end > Date() && workspaceSection == tab &&
+            AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged
+    }
+
+    private func registryAction(_ org: API.Organization, tab: Int, expiry: Date) -> (() -> Void)? {
+        guard standalone, API.agencySalesEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal),
+              !org.isGuide, !(org.isCashier && org.role == .viewer) else { return nil }
+        return {
+            guard valid, tabScope(org, expiry: expiry, tab: tab), workspaceRoot else { return }
+            sales = PlanningAccess(org: org, expiresAt: expiry, salesSection: tab)
+        }
+    }
+
+    @ViewBuilder private func commercialRoot(_ org: API.Organization, tab: Int, expiry: Date) -> some View {
+        // Returning to the same company must not revive tasks from the last visit.
+        let lifetime = workspaceLifetime
+        let scope = { lifetime == workspaceLifetime && tabScope(org, expiry: expiry, tab: tab) }
+        let denied: @MainActor () async -> Void = {
+            guard scope() else { return }
+            await verifyMembership(force: true)
+        }
+        let detail: (Bool) -> Void = { pushed in
+            guard lifetime == workspaceLifetime else { return }
+            if pushed && scope() { detailTab = tab }
+            else if !pushed && detailTab == tab { detailTab = nil }
+        }
+        let visible = workspaceSection == tab && sales == nil && morePage == nil && planning == nil
+        let registry = registryAction(org, tab: tab, expiry: expiry)
+        if tab == 2 {
+            BusinessActiveSalesView(client: client, org: org, valid: scope, onAccessDenied: denied,
+                embedded: true, onOpenRegistry: registry, onDetailChange: detail, tabVisible: visible)
+        } else {
+            ActiveSaleClientsView(client: client, org: org, valid: scope, onAccessDenied: denied,
+                embedded: true, onOpenRegistry: registry, onDetailChange: detail, tabVisible: visible)
+        }
     }
 
     private var sessionLifecycle: some View {
@@ -383,13 +492,6 @@ struct PersonalOrganizationsView: View {
         Binding(get: { standalone ? morePage : nil }, set: { morePage = $0 })
     }
 
-    private var planningLayer: some View {
-        profileSheetLayer
-        .navigationDestination(isPresented: planningPresented) {
-            if let item = planning { planningDestination(item) }
-        }
-    }
-
     private func planningDestination(_ item: PlanningAccess) -> some View {
         AgencyPlanningView(client: client, org: item.org, expiresAt: item.expiresAt, initialSection: item.planSection,
             initialCreate: item.createProduct, initialCategory: item.category, embedded: true,
@@ -404,13 +506,6 @@ struct PersonalOrganizationsView: View {
             .toolbar(.hidden, for: .tabBar)
     }
 
-    private var activeSalesLayer: some View {
-        planningLayer
-        .navigationDestination(isPresented: activeSalesPresented) {
-            if let item = activeSales { activeSalesDestination(item) }
-        }
-    }
-
     private func activeSalesDestination(_ item: PlanningAccess) -> some View {
         BusinessActiveSalesView(client: client, org: item.org,
             valid: { destinationScope(item) },
@@ -422,16 +517,6 @@ struct PersonalOrganizationsView: View {
             .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
     }
 
-    private var morePageLayer: some View {
-        activeSalesLayer
-        .navigationDestination(item: morePagePresented) { page in
-            if let org = selected, sessionValid {
-                workspaceDestination(page, org: org)
-                    .agencyBrand(activeBrand).toolbar(.hidden, for: .tabBar)
-            }
-        }
-    }
-
     private func pageCurrent(_ page: MorePage, _ org: API.Organization) -> Bool {
         standalone && readScopeCurrent && morePage == page && (expiry ?? .distantPast) > Date() &&
         AgencyWorkspaceMembership.decision(current: org, incoming: selected) == .unchanged
@@ -439,17 +524,21 @@ struct PersonalOrganizationsView: View {
 
     @ViewBuilder private func workspaceDestination(_ page: MorePage, org: API.Organization) -> some View {
         switch page {
-        case .people where AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal):
-            ActiveSaleClientsView(client: client, org: org, valid: { pageCurrent(page, org) },
-                onAccessDenied: {
-                    guard pageCurrent(page, org) else { return }
-                    await verifyMembership(force: true)
-                })
-                .id(client.sessionID.uuidString + ":" + org.id)
+        case .security where standalone:
+            if let personalIdentity, personalIdentity.session?.client.sessionID == client.sessionID {
+                BusinessSessionsView(personal: personalIdentity, accountHeader: accountLabel)
+            } else {
+                ContentUnavailableView("Доступ к аккаунту закрыт", systemImage: "lock.shield")
+            }
         case .partners where org.managesDepartureWork:
             AgencyPartnersView(client: client, org: org, valid: { pageCurrent(page, org) })
         case .departures where org.seesDepartureWork:
             AgencyDepartureCalendar(client: client, org: org, valid: { pageCurrent(page, org) })
+        case .payables where org.role == .owner && org.showsFinance:
+            PayablesView(client: client, org: org, valid: { pageCurrent(page, org) })
+        case .financeSettings where org.role == .owner && org.showsFinance:
+            AgencyFinanceView(client: client, org: org, valid: { pageCurrent(page, org) },
+                startsInSettings: true, onMutation: { if pageCurrent(page, org) { reload(force: false) } })
         case .finance where org.showsFinance && !org.isPendingOwner:
             AgencyFinanceView(client: client, org: org, valid: { pageCurrent(page, org) },
                 onMutation: { if pageCurrent(page, org) && org.managesTeam { reload(force: false) } })
@@ -462,7 +551,22 @@ struct PersonalOrganizationsView: View {
         Binding(get: { issued != nil }, set: { if !$0 { finishInvitation() } })
     }
 
-    private func moreDestination(_ page: MorePage, org: API.Organization) -> some View {
+    @ViewBuilder private func moreDestination(_ page: MorePage, org: API.Organization) -> some View {
+        switch page {
+        case .help, .about, .appearance:
+            ScrollView {
+                moreContent(page, org: org)
+                    .padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
+            }
+            .background(BusinessDesign.background)
+            .navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.large)
+            .businessNavigationSurface()
+        default:
+            managedDestination(page, org: org)
+        }
+    }
+
+    private func managedDestination(_ page: MorePage, org: API.Organization) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if let notice { Text(notice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
@@ -471,7 +575,7 @@ struct PersonalOrganizationsView: View {
         }
         .refreshable { reload(); await job?.value }
         .background(BusinessDesign.background)
-        .navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(page.rawValue).navigationBarTitleDisplayMode(.large)
         .toolbar(.hidden, for: .tabBar).businessNavigationSurface()
         .sheet(isPresented: issuedInMorePage) {
             if let code = issued { StaffInvitationSheet(code: code) { finishInvitation() } }
@@ -484,7 +588,7 @@ struct PersonalOrganizationsView: View {
     }
 
     private var presentationLayer: some View {
-        morePageLayer
+        profileSheetLayer
         .sheet(isPresented: issuedAtRoot) {
             if let code = issued { StaffInvitationSheet(code: code) { finishInvitation() } }
         }
@@ -612,7 +716,6 @@ struct PersonalOrganizationsView: View {
     }
 
     @ViewBuilder private var directory: some View {
-        Text("Мои организации").font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
         if loaded {
             if organizations.isEmpty {
                 Text("Создайте агентство или примите приглашение от владельца.")
@@ -795,9 +898,8 @@ struct PersonalOrganizationsView: View {
     @ViewBuilder private func creationSuccess(_ org: API.Organization) -> some View {
         Image(systemName: "checkmark.circle.fill").font(.system(size: 64, weight: .light))
             .foregroundStyle(activeBrand.tint).frame(maxWidth: .infinity).accessibilityHidden(true)
-        Text("Компания создана").font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
         BusinessOperatorRow(title: org.name, subtitle: org.domainAddresses.joined(separator: " · "), symbol: "building.2", chevron: false)
-        Text("Ваше рабочее пространство готово. Проверка организации выполняется отдельно в разделе «Ещё».")
+        Text("Ваше рабочее пространство готово. Проверка организации доступна в разделе «Управление».")
             .foregroundStyle(BusinessDesign.muted)
         action("Открыть рабочее пространство") {
             run(refreshAfter: false) {
@@ -857,21 +959,21 @@ struct PersonalOrganizationsView: View {
     @ViewBuilder private func details(_ org: API.Organization, tab: Int) -> some View {
         if !standalone, tab == 4, let page = morePage {
             Button { morePage = nil; notice = nil } label: {
-                Label("Ещё", systemImage: "chevron.left").font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                Label("Управление", systemImage: "chevron.left").font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }
             moreContent(page, org: org)
         } else {
-            HStack(spacing: 12) {
-                AgencyLogoView(encoded: branding?.payload?.logo ?? "")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(org.name).font(BusinessDesign.TypeStyle.title).accessibilityAddTraits(.isHeader)
-                    Text(org.roleTitle).font(.subheadline).foregroundStyle(BusinessDesign.muted)
-                    if org.verification == .verified {
-                        Label("iumrah Verified", systemImage: "checkmark.seal.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.blue)
-                    }
-                }
-                Spacer(minLength: 0)
-            }.padding(BusinessDesign.Size.controlInset).businessCard()
+            if tab == 4 {
+                organizationCard(org)
+            } else if tab == 0 {
+                Button { openMore(.company, org: org) } label: {
+                    HStack(spacing: 10) {
+                        AgencyLogoView(encoded: branding?.payload?.logo ?? "", size: 36)
+                        Text(org.name).font(.headline).foregroundStyle(BusinessDesign.ink)
+                        Image(systemName: "chevron.forward").font(.caption.weight(.medium)).foregroundStyle(BusinessDesign.muted)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityHint("Профиль организации")
+            }
             if let workspaceNotice { Text(workspaceNotice).font(.footnote).foregroundStyle(BusinessDesign.muted) }
             if !standalone {
                 BusinessHeaderPills(labels: tabs, selected: workspaceSection) { workspaceSection = $0; morePage = nil }
@@ -889,7 +991,6 @@ struct PersonalOrganizationsView: View {
         }
     }
     @ViewBuilder private func workspaceOverview(_ org: API.Organization) -> some View {
-        Text("Обзор").font(BusinessDesign.TypeStyle.hero)
         if standalone, org.managesTeam, ownerDataReady {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 if org.isPendingOwner {
@@ -957,7 +1058,6 @@ struct PersonalOrganizationsView: View {
         }
     }
     @ViewBuilder private func packages(_ org: API.Organization) -> some View {
-        Text("Пакеты и выезды").font(BusinessDesign.TypeStyle.hero)
         if standalone, AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal), let expiry {
             action("Создать пакет") { planning = PlanningAccess(org: org, expiresAt: expiry, planSection: .products, createProduct: true) }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
@@ -974,23 +1074,25 @@ struct PersonalOrganizationsView: View {
         } else { Text("Для этой роли редактирование планов недоступно.").foregroundStyle(BusinessDesign.muted) }
     }
     @ViewBuilder private func commercial(_ org: API.Organization, clients: Bool) -> some View {
-        Text(clients ? "Клиенты" : "Бронирования").font(BusinessDesign.TypeStyle.hero)
-        let canActiveSale = standalone && AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) && expiry != nil
-        if clients && canActiveSale {
-            workspaceLink("Мои клиенты", subtitle: "Анкеты и документы по вашим продажам", symbol: "person.text.rectangle") {
-                openMore(.people, org: org)
-            }
-        } else if canActiveSale, let expiry {
-            workspaceLink("Активные продажи", subtitle: "Ваши черновики, бронирования и статус оплаты", symbol: "ticket") { activeSales = PlanningAccess(org: org, expiresAt: expiry) }
-        }
-        if standalone, API.agencySalesEnabled, AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal), !org.isGuide, !(org.isCashier && org.role == .viewer), let expiry {
-            workspaceLink(clients ? "CRM агентства" : "Реестр броней", subtitle: "Записи вашей организации", symbol: clients ? "person.2" : "ticket") {
-                sales = PlanningAccess(org: org, expiresAt: expiry, salesSection: clients ? 3 : 2)
-            }
-        } else if !canActiveSale {
-            ContentUnavailableView(clients ? "CRM пока недоступна" : "Бронирования пока недоступны",
+        // The sales team sees its list directly. A registry-only membership keeps
+        // the separate agency route without receiving access to any personal sales.
+        if let expiry, let registry = registryAction(org, tab: clients ? 3 : 2, expiry: expiry) {
+            workspaceLink(clients ? "CRM агентства" : "Реестр броней", subtitle: "Записи вашей организации",
+                          symbol: clients ? "person.2" : "ticket", perform: registry)
+        } else {
+            ContentUnavailableView(clients ? "Клиенты по назначению" : "Доступ к продажам ограничен",
                 systemImage: clients ? "person.2" : "ticket",
-                description: Text("Этот раздел появится после подключения коммерческих функций для вашей роли. Данные не имитируются."))
+                description: Text("Ваша роль в компании — " + org.roleTitle + ". Уточните права доступа у владельца."))
+            if standalone && org.seesDepartureWork {
+                workspaceLink("Календарь и задачи", subtitle: "Мои назначения по выездам", symbol: "calendar") {
+                    openMore(.departures, org: org)
+                }
+            }
+            if standalone && org.showsFinance && !org.isPendingOwner {
+                workspaceLink("Касса", subtitle: "Оплаты и журнал операций", symbol: "banknote") {
+                    openMore(.finance, org: org)
+                }
+            }
         }
     }
     private func workspaceLink(_ title: String, subtitle: String, symbol: String, perform: @escaping () -> Void) -> some View {
@@ -999,26 +1101,140 @@ struct PersonalOrganizationsView: View {
                 .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
         }.buttonStyle(.plain)
     }
+    private func organizationCard(_ org: API.Organization) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 14) {
+                AgencyLogoView(encoded: branding?.payload?.logo ?? "", size: 54)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(org.name).font(BusinessDesign.TypeStyle.title).accessibilityAddTraits(.isHeader)
+                    Text(org.roleTitle).font(.subheadline).foregroundStyle(BusinessDesign.muted)
+                    if org.verification == .verified {
+                        Label("iumrah Verified", systemImage: "checkmark.seal.fill")
+                            .font(.caption.weight(.semibold)).foregroundStyle(activeBrand.tint)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            if standalone && organizations.count > 1 {
+                BusinessInlineDivider()
+                Button(action: leaveWorkspace) {
+                    Label("Сменить организацию", systemImage: "arrow.triangle.2.circlepath")
+                        .font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                }.tint(activeBrand.tint)
+            }
+        }.padding(BusinessDesign.Size.controlInset).businessCard()
+    }
+
+    private func managementSection<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
+        VStack(alignment: .leading, spacing: BusinessDesign.Space.sm) {
+            Text(title).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 0, content: rows)
+                .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
+        }
+    }
+
+    private func managementRow(_ title: String, _ symbol: String, subtitle: String? = nil,
+                               first: Bool = false, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 0) {
+            if !first { BusinessInlineDivider().padding(.leading, 44) }
+            Button(action: action) {
+                if let subtitle, !subtitle.isEmpty {
+                    BusinessOperatorRow(title: title, subtitle: subtitle, symbol: symbol, symbolColor: activeBrand.tint)
+                } else {
+                    HStack(spacing: 14) {
+                        Image(systemName: symbol).font(.system(size: 22, weight: .medium))
+                            .foregroundStyle(activeBrand.tint).frame(width: 30).accessibilityHidden(true)
+                        Text(title).font(.headline).foregroundStyle(BusinessDesign.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 6)
+                        Image(systemName: "chevron.forward").font(.subheadline.weight(.medium))
+                            .foregroundStyle(BusinessDesign.muted).accessibilityHidden(true)
+                    }
+                    .padding(.vertical, 10).frame(minHeight: 58).contentShape(Rectangle())
+                }
+            }.buttonStyle(.plain)
+        }
+    }
+
     @ViewBuilder private func moreMenu(_ org: API.Organization) -> some View {
-        Text("Управление").font(BusinessDesign.TypeStyle.hero)
-        workspaceLink("Организация", subtitle: "Профиль и адреса", symbol: "building.2") { openMore(.company, org: org) }
-        workspaceLink("Фирменный стиль", subtitle: "Логотип и основной цвет", symbol: "paintpalette") { openMore(.brand, org: org) }
-        workspaceLink("Верификация", subtitle: org.verification?.title ?? "Статус неизвестен", symbol: "checkmark.shield") { openMore(.verification, org: org) }
-        if org.managesTeam { workspaceLink("Команда", subtitle: "Роли и приглашения по коду", symbol: "person.2") { openMore(.team, org: org) } }
-        workspaceLink("Каталоги", subtitle: "Продукты и ресурсы", symbol: "list.bullet.rectangle") { openMore(.catalog, org: org) }
-        if standalone && org.managesDepartureWork {
-            workspaceLink("Партнёры", subtitle: "Поставщики, договоры и тарифы", symbol: "building.2.crop.circle") { openMore(.partners, org: org) }
+        managementSection("Организация") {
+            managementRow("Профиль компании", "building.2", subtitle: org.domainAddress, first: true) {
+                openMore(.company, org: org)
+            }
+            managementRow("Фирменный стиль", "paintpalette") { openMore(.brand, org: org) }
+            managementRow("Верификация", "checkmark.shield", subtitle: org.verification?.title) {
+                openMore(.verification, org: org)
+            }
+            if org.managesTeam {
+                managementRow("Команда и полномочия", "person.2") { openMore(.team, org: org) }
+            }
         }
-        if standalone && org.seesDepartureWork {
-            workspaceLink("Календарь и задачи", subtitle: "План работ по выездам", symbol: "calendar") { openMore(.departures, org: org) }
+        if standalone {
+            operationalSections(org)
+            personalSections(org)
+        } else {
+            workspaceLink("Аккаунт и безопасность", subtitle: "Сведения о доступе", symbol: "lock.shield") {
+                openMore(.security, org: org)
+            }
         }
-        if standalone && org.showsFinance && !org.isPendingOwner {
-            workspaceLink("Касса", subtitle: "Оплаты и журнал операций", symbol: "banknote") { openMore(.finance, org: org) }
+    }
+
+    @ViewBuilder private func operationalSections(_ org: API.Organization) -> some View {
+        let canPlan = AgencyPlanningContract.canEdit(role: org.role.rawValue, legal: org.legal) && expiry != nil
+        if canPlan || org.managesDepartureWork || org.seesDepartureWork {
+            managementSection("Работа") {
+                if canPlan, let expiry {
+                    managementRow("Каталоги", "list.bullet.rectangle", subtitle: "Пакеты и ресурсы", first: true) {
+                        planning = PlanningAccess(org: org, expiresAt: expiry, planSection: .products)
+                    }
+                }
+                if org.managesDepartureWork {
+                    managementRow("Партнёры и договоры", "building.2.crop.circle", first: !canPlan) {
+                        openMore(.partners, org: org)
+                    }
+                }
+                if org.seesDepartureWork {
+                    managementRow("Календарь и задачи", "calendar",
+                                  subtitle: org.managesDepartureWork ? "Выезды и настройки автоматизации" : "Мои назначения",
+                                  first: !canPlan && !org.managesDepartureWork) {
+                        openMore(.departures, org: org)
+                    }
+                }
+            }
         }
-        if standalone { PresentationLink() }
-        workspaceLink("Уведомления", subtitle: "Состояние подключения", symbol: "bell") { openMore(.notifications, org: org) }
-        workspaceLink("Аккаунт и безопасность", subtitle: "Сеанс и выход", symbol: "lock.shield") { openMore(.security, org: org) }
-        if organizations.count > 1 { Button("Выбрать существующую организацию") { leaveWorkspace() }.buttonStyle(BusinessActionStyle(primary: false)) }
+        if org.showsFinance && !org.isPendingOwner {
+            managementSection("Финансы") {
+                managementRow("Касса", "banknote",
+                              subtitle: org.role == .owner ? "Сводка, платежи и журнал операций" : "Платежи и журнал операций",
+                              first: true) { openMore(.finance, org: org) }
+                if org.role == .owner {
+                    managementRow("Расчёты с поставщиками", "doc.text") { openMore(.payables, org: org) }
+                    managementRow("Настройки кассы", "slider.horizontal.3") { openMore(.financeSettings, org: org) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func personalSections(_ org: API.Organization) -> some View {
+        managementSection("Личный аккаунт") {
+            managementRow("Аккаунт и безопасность", "lock.shield", subtitle: accountLabel, first: true) {
+                openMore(.security, org: org)
+            }
+            managementRow("Оформление", "circle.lefthalf.filled") { openMore(.appearance, org: org) }
+            WorkspaceSystemSettings()
+        }
+        managementSection("Приложение") {
+            managementRow("Помощь", "questionmark.circle", first: true) { openMore(.help, org: org) }
+            managementRow("О приложении", "info.circle") { openMore(.about, org: org) }
+        }
+        if let onSignOut {
+            Button("Выйти из аккаунта", role: .destructive) { confirmLogout = true }
+                .font(.body.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 48)
+                .confirmationDialog("Выйти из аккаунта на этом устройстве?", isPresented: $confirmLogout, titleVisibility: .visible) {
+                    Button("Выйти", role: .destructive) { reset(); onSignOut() }
+                    Button("Отмена", role: .cancel) {}
+                }
+        }
     }
     private func openMore(_ page: MorePage, org: API.Organization) {
         if page == .team { recipient = ""; role = .operatorRole }
@@ -1035,7 +1251,6 @@ struct PersonalOrganizationsView: View {
         if !standalone { workspaceSection = 4 }; morePage = page
     }
     @ViewBuilder private func moreContent(_ page: MorePage, org: API.Organization) -> some View {
-        Text(page.rawValue).font(BusinessDesign.TypeStyle.hero).accessibilityAddTraits(.isHeader)
         switch page {
         case .company: companySettings(org)
         case .brand:
@@ -1077,22 +1292,15 @@ struct PersonalOrganizationsView: View {
         case .team:
             if org.managesTeam && ownerDataReady { team(org) }
             else { Text("Команда не подтверждена. Потяните вниз для обновления.").foregroundStyle(BusinessDesign.muted) }
-        case .catalog:
-            Text("Каталог планов и ресурсов компании доступен в разделе пакетов. Внешние коммерческие каталоги подключаются отдельно.").foregroundStyle(BusinessDesign.muted)
-            action("Открыть пакеты") { workspaceSection = 1; morePage = nil }
-        case .finance, .partners, .departures, .people:
+        case .finance, .payables, .financeSettings, .partners, .departures:
             ContentUnavailableView("Доступ закрыт", systemImage: "lock.shield")
-        case .notifications:
-            ContentUnavailableView("Уведомления пока недоступны", systemImage: "bell", description: Text("Персональные уведомления организации ещё не подключены."))
         case .security:
-            BusinessOperatorRow(title: accountLabel.isEmpty ? "Business-аккаунт" : accountLabel, subtitle: org.roleTitle, symbol: "person.crop.circle", chevron: false)
+            BusinessOperatorRow(title: accountLabel.isEmpty ? "Business-аккаунт" : accountLabel,
+                                subtitle: org.roleTitle, symbol: "person.crop.circle", chevron: false)
             if let expiry { LabeledContent("Доступ до", value: expiry.formatted()) }
-            if let onOpenSessions {
-                workspaceLink("Устройства и сеансы", subtitle: "Управление входами", symbol: "laptopcomputer.and.iphone", perform: onOpenSessions)
-            }
-            if let onSignOut {
-                Button("Выйти из Business") { reset(); onSignOut() }.buttonStyle(BusinessActionStyle(primary: false))
-            }
+        case .appearance: WorkspaceAppearancePicker()
+        case .help: WorkspaceHelp()
+        case .about: WorkspaceAbout()
         }
     }
     @ViewBuilder private func companySettings(_ org: API.Organization) -> some View {
@@ -1226,7 +1434,22 @@ struct PersonalOrganizationsView: View {
     private func sidebar(_ org: API.Organization) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HStack { AgencyLogoView(encoded: branding?.payload?.logo ?? ""); Text(org.name).font(.title2.bold()) }
+                HStack(spacing: 12) {
+                    AgencyLogoView(encoded: branding?.payload?.logo ?? "", size: 48)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(org.name).font(.title2.bold())
+                        Text(org.roleTitle).font(.subheadline).foregroundStyle(BusinessDesign.muted)
+                    }
+                }
+                if organizations.count > 1 {
+                    Button {
+                        sidebarPage = nil
+                        sidebarOpen = false
+                        leaveWorkspace()
+                    } label: {
+                        Label("Сменить организацию", systemImage: "arrow.triangle.2.circlepath").frame(minHeight: 44)
+                    }.tint(activeBrand.tint).disabled(mutationBusy)
+                }
                 ForEach(tabs.indices, id: \.self) { index in
                     Button { workspaceSection = index; sidebarOpen = false } label: {
                         BusinessOperatorRow(title: tabs[index], subtitle: "", symbol: tabIcons[index], chevron: false)
@@ -1480,12 +1703,13 @@ struct PersonalOrganizationsView: View {
 
     private func clearSelection() {
         if selected != nil { onMembershipSelection?(nil) }
+        workspaceLifetime = UUID()
         selected = nil
         issued = nil
         notice = nil
         membershipCadence.reset()
         planningDirty = false
-        sidebarOpen = false; sidebarPage = nil; invitationPreview = nil; categoryCounts = [:]
+        sidebarOpen = false; sidebarPage = nil; detailTab = nil; confirmLogout = false; invitationPreview = nil; categoryCounts = [:]
         workspaceSection = 0; morePage = nil; branding = nil; brandEditVersion = nil; brandEdit = API.Workspace(); planCounts = nil; ownerDataReady = false; workspaceNotice = nil
         members = []
         remote = nil

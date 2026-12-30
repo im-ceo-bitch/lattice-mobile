@@ -2,7 +2,7 @@ import SwiftUI
 
 private extension AgencyDepartureWork.Summary {
     var lifecycleTitle: String? {
-        guard mode == .manual || mode == .hybrid, revision > 0, let phase else { return nil }
+        guard revision > 0, let phase else { return nil }
         return DepartureClose.Phase(rawValue: phase)?.title
     }
 }
@@ -80,7 +80,7 @@ struct AgencyDepartureCalendar: View {
         .searchable(text: $query, prompt: "Выезд или пакет")
         .scrollDismissesKeyboard(.interactively)
         .background(BusinessDesign.background).privacySensitive()
-        .navigationTitle("Календарь и задачи").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Календарь и задачи").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .task { if session.value == nil && session.message == nil { await reload() } }
         .refreshable { await reload() }
         .navigationDestination(item: $selected) { id in
@@ -153,7 +153,7 @@ struct AgencyDepartureWorkView: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background).privacySensitive()
-        .navigationTitle("План работ").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("План работ").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar { if session.busy { ToolbarItem(placement: .primaryAction) { ProgressView() } } }
         // A whole nested visit, even with several successful changes, costs
         // at most one targeted plan read. Tab switches do not invalidate it.
@@ -214,7 +214,7 @@ struct AgencyDepartureWorkView: View {
 
     @ViewBuilder private func overview(_ data: Work.Detail) -> some View {
         let info = data.departure
-        Text(info.title).font(BusinessDesign.TypeStyle.hero)
+        Text(info.title).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader)
         Text(info.dates).foregroundStyle(BusinessDesign.muted)
         if let title = info.lifecycleTitle {
             Text(title).font(.headline).foregroundStyle(brand.tint)

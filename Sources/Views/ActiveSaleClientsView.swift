@@ -8,6 +8,10 @@ struct ActiveSaleClientsView: View {
     let org: KeplerOrganizations.Organization
     let valid: () -> Bool
     let onAccessDenied: @MainActor () async -> Void
+    var embedded = false
+    var onOpenRegistry: (() -> Void)? = nil
+    var onDetailChange: (Bool) -> Void = { _ in }
+    var tabVisible = true
     @Environment(\.scenePhase) private var phase
     @StateObject private var cadence = AgencyPollingCadence(interval: 6)
     @State private var reads = AgencyWorkspaceReads()
@@ -23,16 +27,23 @@ struct ActiveSaleClientsView: View {
         let id = UUID()
         let row: ActiveSaleClientPage.Row
     }
-    private var visible: Bool { phase == .active && selected == nil }
+    private var visible: Bool { tabVisible && phase == .active && selected == nil }
     private var matching: [ActiveSaleClientPage.Row] {
-        if query.isEmpty { return rows }
-        return rows.filter {
-            $0.name.localizedCaseInsensitiveContains(query) || $0.title.localizedCaseInsensitiveContains(query)
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty else { return rows }
+        return rows.filter { row in
+            row.name.localizedStandardContains(term) || row.title.localizedStandardContains(term) ||
+                row.sandboxMode?.exampleLabel.localizedStandardContains(term) == true
         }
     }
 
     var body: some View {
         List {
+            if let onOpenRegistry {
+                Button(action: onOpenRegistry) {
+                    Label("CRM агентства", systemImage: "rectangle.stack")
+                }
+            }
             if let message {
                 Section {
                     Text(message).font(.footnote).foregroundStyle(.secondary)
@@ -54,8 +65,13 @@ struct ActiveSaleClientsView: View {
                                 Text(row.name).font(.headline).foregroundStyle(.primary)
                                 Text(row.title + " · " + Self.day(row.startDay))
                                     .font(.subheadline).foregroundStyle(.secondary)
-                                Text(row.state == "reserved" ? "Забронировано" : "Черновик")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                if let mode = row.sandboxMode, let phase = row.sandboxPhase {
+                                    Text(mode.exampleLabel + " · " + phase.title)
+                                        .font(.caption).foregroundStyle(.secondary)
+                                } else {
+                                    Text(row.state == "reserved" ? "Забронировано" : "Черновик")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
@@ -68,14 +84,16 @@ struct ActiveSaleClientsView: View {
                 }
             }
         }
-        .navigationTitle("Мои клиенты").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle(embedded ? "Клиенты" : "Мои клиенты").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
+        .scrollDismissesKeyboard(.interactively)
         .searchable(text: $query, prompt: "Имя или пакет")
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(embedded && selected == nil ? .visible : .hidden, for: .tabBar)
+        .onChange(of: selected != nil) { _, open in onDetailChange(open) }
         .refreshable { await load(force: true) }
         .navigationDestination(item: $selected) { route in
             ActiveSaleClientDestination(client: client, org: org, id: route.row.saleID,
                 valid: { valid() && selected == route }, onAccessDenied: onAccessDenied, focus: route.row)
-                .id(route.id)
+                .id(route.id).toolbar(.hidden, for: .tabBar)
         }
         .task(id: visible) {
             guard visible else { return }
@@ -85,7 +103,11 @@ struct ActiveSaleClientsView: View {
             }
         }
         .onChange(of: visible) { _, active in
-            if !active { reads.invalidate(); loadingMore = false; cadence.reset() }
+            if !active {
+                reads.invalidate()
+                loadingMore = false
+                if revision == nil && message == nil { cadence.reset() }
+            }
         }
         .onChange(of: phase) { _, p in
             if p == .background {

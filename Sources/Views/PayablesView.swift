@@ -54,7 +54,7 @@ struct PayablesView: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background)
-        .navigationTitle("Расчёты с поставщиками").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Расчёты").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

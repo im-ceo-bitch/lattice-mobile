@@ -120,7 +120,7 @@ struct FlightHubMonitorView: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Авиакаталог iumrah").font(.title3.weight(.bold))
-                    Text("iUmrah API · рейсы на 30 дней · цены Ignav")
+                    Text("iumrah API · рейсы на 30 дней · цены Ignav")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 4)
@@ -273,7 +273,7 @@ struct FlightHubMonitorView: View {
                 }
                 .padding(.vertical, 5)
             }
-            Text("Статусы получены из единого iUmrah API. Показана диагностика Ignav.")
+            Text("Статусы получены из единого iumrah API. Показана диагностика Ignav.")
                 .font(.caption2).foregroundStyle(.secondary)
             Text("Цены Ignav — наблюдаемые, не гарантированные для оплаты. При оформлении требуется повторная проверка.")
                 .font(.caption2).foregroundStyle(.secondary)

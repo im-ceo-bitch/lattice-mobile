@@ -104,7 +104,7 @@ class AgencyPlanning03(unittest.TestCase):
         form = read("Sources/Views/AgencyPlanningForms.swift")
         editor = read("Sources/Views/AgencyPlanEditor.swift")
         for token in ["case .groups", "case .products", "case .archive", "localizedCaseInsensitiveContains",
-                      "BusinessHeaderPills", "BusinessOperatorRow", "businessCard()", "businessInputSurface()",
+                      "BusinessHeaderPills", "BusinessOperatorRow", "businessCard()", ".searchable(text: $search",
                       "AgencyPlanningContract.duplicateDeparture", "500 черновиков"]:
             self.assertIn(token, view)
         for token in ["BusinessPackageCategory.values", "BusinessPackageCategory.title", "plan.moveStart", "BusinessPlanningRules.calendar.timeZone",

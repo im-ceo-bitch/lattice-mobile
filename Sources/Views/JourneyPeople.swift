@@ -283,7 +283,7 @@ private struct JourneyStayEditor: View {
                     enabled: original != person && person.validStay) { try .stay(person, in: roster) }
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth().disabled(session.writing)
         }
-        .navigationTitle("Группа и размещение").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Группа и размещение").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .scrollDismissesKeyboard(.interactively).background(BusinessDesign.background).privacySensitive()
     }
 }

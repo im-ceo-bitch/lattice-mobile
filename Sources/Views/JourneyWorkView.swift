@@ -86,7 +86,7 @@ struct JourneyWorkView: View {
             }.padding(BusinessDesign.Space.page).businessAdaptiveReadableWidth()
         }
         .background(BusinessDesign.background).privacySensitive()
-        .navigationTitle("Сопровождение").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Сопровождение").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .searchable(text: $query, prompt: "Имя участника")
         .scrollDismissesKeyboard(.interactively)
         .refreshable { if selection == nil { changed = false; await session.load() } }
@@ -166,7 +166,7 @@ struct JourneyWorkView: View {
         let groups = roster.groups.filter { group in saleID == nil || all.contains(where: { $0.groupID == group.id }) }
         let people = roster.filtered(saleID: saleID, groupID: groupID, query: query, filter: filter)
         if query.isEmpty {
-            if let title = plan?.departure.title { Text(title).font(BusinessDesign.TypeStyle.hero) }
+            if let title = plan?.departure.title { Text(title).font(BusinessDesign.TypeStyle.section).accessibilityAddTraits(.isHeader) }
             if !roster.canEdit {
                 Text("Группа вернулась. Программа и список участников доступны для просмотра.")
                     .font(.subheadline).foregroundStyle(BusinessDesign.muted)

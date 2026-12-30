@@ -9,7 +9,7 @@ struct PayCollection: Decodable, Equatable, Sendable {
         var title: String {
             switch self {
             case .create: return "Создать ссылку и QR"
-            case .refresh: return "Проверить в iUmrah Pay"
+            case .refresh: return "Проверить в iumrah Pay"
             case .renew: return "Обновить ссылку"
             case .reconcile: return "Сверить с выпиской"
             case .capture: return "Подтвердить списание"
@@ -176,7 +176,7 @@ struct PayCollection: Decodable, Equatable, Sendable {
     var explanation: String? {
         if allowed.contains(.capture) && issue == "CHECK_REQUIRED" { return nil }
         switch issue {
-        case "DISABLED": return "Для этой компании приём через iUmrah Pay пока отключён."
+        case "DISABLED": return "Для этой компании приём через iumrah Pay пока отключён."
         case "LEGACY": return "По этой брони уже создан тестовый график. Сначала сверьте его в Payments."
         case "CASH_MISMATCH": return "Сумма в кассе изменилась. Сверьте журнал с платежом до следующего действия."
         case "PREPARE_UNKNOWN": return "Нет ответа о создании платежа. Проверьте статус перед повторной попыткой."

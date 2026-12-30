@@ -52,6 +52,12 @@ for name in ("Sources/Core/BusinessRootMasthead.swift", "Sources/Core/Design.swi
     if before != released[name]["before"]:
         raise SystemExit(f"Branding release preimage mismatch: {name}")
     changes[name] = {"after_sha256": released[name]["sha256"]}
+# Reviewed account change: remove only the legacy standalone tour row,
+# its presentation flag, reset and full-screen cover. Keep both exact pins.
+name = "Sources/Views/BusinessAccountHome.swift"
+if changes.get(name, {}).get("after_sha256", data["files"][name]) != "b4386dab8d1f6e2ad39fecdbce13ccfde89ed20612e037d91c34bac90819bb83":
+    raise SystemExit("Unexpected operator account preimage")
+changes[name] = {"after_sha256": "0af089b54957054fb30af2c7303f1e7f8ea86068b6a126c78e62f03ed861f698"}
 bad = []
 for name, expected in data["files"].items():
     p = root / name

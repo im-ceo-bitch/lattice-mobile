@@ -168,7 +168,7 @@ struct SupplyPurchase: View {
                 ForEach(choices, id: \.self) { item in Text(item.title).tag(item) }
             }.pickerStyle(.segmented)
             if plan.departure.mode == .iumrah {
-                hint("Для оформления через iUmrah выберите предложение в USD от подключённого поставщика. Владелец отправит заказ из раздела «Оформление группы».")
+                hint("Для оформления через iumrah выберите предложение в USD от подключённого поставщика. Владелец отправит заказ из раздела «Оформление группы».")
             }
             if draft.source == .manual {
                 VendorInput("Компания", $draft.supplier, hint: "Название поставщика")
@@ -184,7 +184,7 @@ struct SupplyPurchase: View {
                 }
                 VendorInput("Цена за единицу", $draft.price, keyboard: .decimalPad, hint: "0,00")
                 if !draft.price.isEmpty, SupplyVendor.price(draft.price) == nil { hint("Цена от 0,01 до 10 000 000. До двух знаков после запятой.") }
-                hint("Для услуги, которую уже подтвердили вне iUmrah. Потребуется номер подтверждения.")
+                hint("Для услуги, которую уже подтвердили вне iumrah. Потребуется номер подтверждения.")
             }
             if draft.source == .contract {
                 Button { showContracts = true } label: {

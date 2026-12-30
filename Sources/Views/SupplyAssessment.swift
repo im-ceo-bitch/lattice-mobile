@@ -44,7 +44,7 @@ struct SupplyAssessment: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(BusinessDesign.background)
-        .navigationTitle("Проверка заказа").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .navigationTitle("Проверка заказа").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
         .confirmationDialog("Подтвердите действие", isPresented: confirm, titleVisibility: .visible, presenting: pending) { item in
             Button(label(item.action)) { Task { await send(item) } }
             Button("Назад", role: .cancel) {}

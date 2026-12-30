@@ -901,6 +901,7 @@ extension KeplerOrganizations {
     }
 
     private struct FinanceRevision: Decodable {
+        let sandboxRevision: Int?
         let ok: Bool
         let org: String
         let revision: Int
@@ -926,15 +927,42 @@ extension KeplerOrganizations {
         return reply
     }
 
-    func financeRevision(_ org: Organization) async throws -> Int {
+    func financeRevision(_ org: Organization) async throws -> (revision: Int, sandboxRevision: Int?) {
         let r: FinanceRevision = try await send("GET", ["organizations", org.id, "finance", "revision"])
-        guard r.ok, r.org == org.id, r.revision >= 0 else { throw Fault.unavailable }
-        return r.revision
+        guard r.ok, r.org == org.id, r.revision >= 0, (r.sandboxRevision ?? 0) >= 0 else { throw Fault.unavailable }
+        return (r.revision, r.sandboxRevision)
     }
 
     func postFinance(_ org: Organization, _ command: FinanceCommand) async throws {
         let reply: FinanceReceipt = try await send("POST", ["organizations", org.id, "finance", "entries"],
                                                    JSONEncoder().encode(command))
         guard reply.ok, reply.org == org.id, reply.id == command.id, reply.seq > 0 else { throw Fault.unavailable }
+    }
+}
+
+extension KeplerOrganizations {
+    private struct SampleBooking: Encodable {
+        let id: String
+        let mode: SaleFulfillmentMode
+        let party: Int
+    }
+
+    func startSampleSale(_ org: Organization, id: String, mode: SaleFulfillmentMode, party: Int) async throws -> ActiveSaleDetail {
+        guard SaleSandbox.isScoped(id), (1...20).contains(party) else { throw Fault.invalid }
+        let body = SampleBooking(id: id, mode: mode, party: party)
+        let result: ActiveSaleDetail = try await send("POST", salePath(org, ["sandbox"]),
+            JSONEncoder().encode(body), operations: true)
+        guard result.sale.party == party, result.sale.sandboxMode == mode else { throw Fault.unavailable }
+        return try checkedSale(result, id: id)
+    }
+
+    func advanceSampleSale(_ org: Organization, sale: ActiveSale, command: SaleSandbox.Command) async throws -> ActiveSaleDetail {
+        guard SaleSandbox.isScoped(sale.id), sale.sandboxMode != nil,
+              command.expectedRevision == sale.revision else { throw Fault.invalid }
+        let result: ActiveSaleDetail = try await send("PUT", salePath(org, [sale.id, "sandbox"]),
+            JSONEncoder().encode(command), operations: true)
+        guard result.sale.sandboxMode == sale.sandboxMode,
+              result.sandbox?.history.contains(where: command.matches) == true else { throw Fault.unavailable }
+        return try checkedSale(result, id: sale.id)
     }
 }

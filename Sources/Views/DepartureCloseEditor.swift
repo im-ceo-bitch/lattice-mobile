@@ -163,6 +163,7 @@ private struct DepartureCloseSalePicker: View {
             }
         }
         .listStyle(.plain).searchable(text: $query, prompt: "Номер брони из кассы")
-        .navigationTitle("Выберите бронь").navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle("Выберите бронь").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
     }
 }

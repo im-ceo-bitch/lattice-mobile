@@ -58,7 +58,7 @@ struct BookingSecurityAdminCard: View {
                 .businessGlass(in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("iUmrah Security")
+                Text("iumrah Security")
                     .font(.title3.bold())
                 Text("Security Confirmation · KYC")
                     .font(.caption.weight(.semibold))

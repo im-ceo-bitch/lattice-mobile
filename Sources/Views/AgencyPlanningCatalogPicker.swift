@@ -31,6 +31,7 @@ struct AgencyHotelCatalogPicker: View {
                 }
             }
             .searchable(text: $search, prompt: "Название отеля")
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle(city == "makkah" ? "Отели Мекки" : "Отели Медины")
             .navigationBarTitleDisplayMode(.inline).businessNavigationSurface()
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Отмена") { dismiss() } } }

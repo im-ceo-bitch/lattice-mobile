@@ -78,7 +78,7 @@ struct SupplyVendorEditor: View {
                     Text("Новые заявки станут недоступны. Уже оформленные заказы останутся в истории.")
                 } else {
                     let price = SupplyVendor.amount(payload.tariffMinor, payload.currency)
-                    let access = payload.published ? "В каталоге iUmrah" : "Только для партнёров по договору"
+                    let access = payload.published ? "В каталоге iumrah" : "Только для партнёров по договору"
                     Text(verbatim: """
                     \(payload.title) · \(payload.code)
                     \(price) · \(SupplyDesk.unitTitle(payload.unit))
@@ -137,7 +137,7 @@ struct SupplyVendorEditor: View {
                 ? "Для каждого типа номера и рейса укажите отдельный постоянный код."
                 : "Код, тип услуги, валюту и единицу цены изменить нельзя.").font(.footnote).foregroundStyle(BusinessDesign.muted)
             Picker("Доступ", selection: $draft.published) {
-                Text("Каталог iUmrah").tag(true)
+                Text("Каталог iumrah").tag(true)
                 Text("Только по договору").tag(false)
             }.pickerStyle(.menu)
                 .onChange(of: draft.published) { _, published in
