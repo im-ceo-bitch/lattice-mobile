@@ -256,9 +256,9 @@ struct AgencyPlanningView: View {
     private func departureLabel(_ item: BusinessDeparturePlan) -> String {
         if item.archived { return "В архиве" }
         if let validation = store.validation(for: item) {
-            return validation.readyForReview ? "План проверен · продажи закрыты" : "Требуется проверка условий"
+            return validation.readyForReview ? "План проверен" : "Требуется проверка условий"
         }
-        return "Готовность не подтверждена · продажи закрыты"
+        return "Готовность плана не подтверждена"
     }
     private var picker: some View {
         NavigationStack {

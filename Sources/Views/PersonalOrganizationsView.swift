@@ -1015,6 +1015,7 @@ struct PersonalOrganizationsView: View {
         if standalone && org.showsFinance && !org.isPendingOwner {
             workspaceLink("Касса", subtitle: "Оплаты и журнал операций", symbol: "banknote") { openMore(.finance, org: org) }
         }
+        if standalone { PresentationLink() }
         workspaceLink("Уведомления", subtitle: "Состояние подключения", symbol: "bell") { openMore(.notifications, org: org) }
         workspaceLink("Аккаунт и безопасность", subtitle: "Сеанс и выход", symbol: "lock.shield") { openMore(.security, org: org) }
         if organizations.count > 1 { Button("Выбрать существующую организацию") { leaveWorkspace() }.buttonStyle(BusinessActionStyle(primary: false)) }

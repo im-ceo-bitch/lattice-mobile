@@ -291,7 +291,7 @@ struct AgencyFinanceView: View {
         }.pickerStyle(.segmented)
         Text(ActiveSale.money([totals.dayMinor, totals.weekMinor, totals.monthMinor][period]))
             .font(.title2.bold()).monospacedDigit()
-        Text("До вычета возвратов. Тестовые операции iumrah Pay не учитываются.")
+        Text("До вычета возвратов. Платежи iUmrah Pay учитываются после сверки.")
             .font(.footnote).foregroundStyle(.secondary)
         if let days = state.recentDays, !days.isEmpty { dayBreakdown(days) }
         BusinessInlineDivider()

@@ -248,6 +248,9 @@ struct AgencyEntryView: View {
                             "Войдите с электронной почтой и паролем."))
                         .foregroundStyle(BusinessDesign.muted)
                     credentialsCard
+                    if rootPresentation && !registration && !recovery && focused == nil {
+                        PresentationLink(compact: true).disabled(identity.busy)
+                    }
                 } else {
                     VStack(alignment: .leading, spacing: 12) {
                         Label("Нет подключения", systemImage: "wifi.slash")

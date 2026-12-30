@@ -347,7 +347,7 @@ private struct AgencyDepartureValidationCard: View {
             } else if let validation {
                 Label(validation.readyForReview ? "План прошёл проверку Kepler" : "Требуется доработка плана",
                       systemImage: validation.readyForReview ? "checkmark.circle" : "exclamationmark.circle").font(.headline)
-                Text("Последняя проверка версии " + String(plan.revision) + ". Продажи закрыты.")
+                Text("Последняя проверка версии " + String(plan.revision) + ". Статус продаж доступен при выборе выезда для брони.")
                     .font(.footnote).foregroundStyle(BusinessDesign.muted)
                 ForEach(Array(validation.issues.enumerated()), id: \.offset) { _, code in
                     Text(issueText(code)).font(.subheadline)
