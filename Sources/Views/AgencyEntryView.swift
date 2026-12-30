@@ -187,7 +187,7 @@ struct AgencyEntryView: View {
                                       guard identity.session?.client.sessionID == session.client.sessionID else { return }
                                       companyChoice = nil; attemptedCompany = true; explicitAccountPage = true; identity.closeCompany()
                                   },
-                                  personalIdentity: identity, onCloseWorkspace: rootPresentation ? nil : finish,
+                                  personalIdentity: identity, onCloseWorkspace: rootPresentation ? nil : { finish() },
                                   onMembershipSelection: { organization in
                                       let id = session.client.sessionID
                                       guard identity.session?.client.sessionID == id else { return }
