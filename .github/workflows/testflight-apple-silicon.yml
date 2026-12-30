@@ -29,6 +29,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Acquire shared TestFlight publication lock
+        id: lease
+        run: |
+          owner=$(scripts/ios/lease.sh acquire)
+          echo "owner=$owner" >> "$GITHUB_OUTPUT"
+
       - name: Verify publication source and allocate build number
         run: |
           set -euo pipefail
@@ -433,3 +439,10 @@ jobs:
             build/*.xcarchive/Info.plist
           if-no-files-found: ignore
           retention-days: 7
+
+
+      - name: Release shared TestFlight publication lock
+        if: ${{ always() && steps.lease.outputs.owner != '' }}
+        env:
+          LEASE_OWNER: ${{ steps.lease.outputs.owner }}
+        run: scripts/ios/lease.sh release "$LEASE_OWNER"

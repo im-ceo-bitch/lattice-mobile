@@ -49,6 +49,9 @@ class BusinessDesignContracts(unittest.TestCase):
     def test_compiled_layout_policy(self):
         layout = source('Core/BusinessAdaptiveLayout.swift').split('private struct BusinessAdaptiveLayoutKey')[0]
         layout = layout.replace('import SwiftUI', '''import Foundation
+        #if canImport(CoreGraphics)
+        import CoreGraphics
+        #endif
         enum UserInterfaceSizeClass: Sendable { case compact, regular }
         struct GridItem { enum Size { case adaptive(minimum: CGFloat, maximum: CGFloat) }; enum Alignment { case top }; init(_ size: Size, spacing: CGFloat, alignment: Alignment) {} }
         ''').replace('#if targetEnvironment(macCatalyst)', '#if V35_CATALYST')

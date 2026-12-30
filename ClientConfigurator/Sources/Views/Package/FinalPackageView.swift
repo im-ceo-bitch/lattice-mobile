@@ -66,12 +66,22 @@ struct LegacyFinalPackageView: View {
     }
     private var quoteInputKey: String {
         if journey.usesLocalJourney { return journey.localBookingInputKey + "|review:\(journey.tripSummaryRevision)" }
-        return [String(journey.tripSummaryRevision), journey.selectedOutbound?.id ?? "", journey.selectedInbound?.id ?? "", journey.selectedHotel?.id ?? "", journey.selectedMadinahHotel?.id ?? "",
-         journey.selectedRoom?.id ?? "", journey.selectedMadinahRoom?.id ?? "",
-         journey.selectedRoomCategory?.displayName ?? "", journey.selectedMadinahRoomCategory?.displayName ?? "",
-         String(journey.trip.hashValue), journey.selectedTransferVehicle?.rawValue ?? "",
-         String(journey.haramainTrainSelected), String(journey.haramainTicketCount),
-         journey.haramainFareClass.rawValue].joined(separator: "|")
+        var parts: [String] = []
+        parts.append(String(journey.tripSummaryRevision))
+        parts.append(journey.selectedOutbound?.id ?? "")
+        parts.append(journey.selectedInbound?.id ?? "")
+        parts.append(journey.selectedHotel?.id ?? "")
+        parts.append(journey.selectedMadinahHotel?.id ?? "")
+        parts.append(journey.selectedRoom?.id ?? "")
+        parts.append(journey.selectedMadinahRoom?.id ?? "")
+        parts.append(journey.selectedRoomCategory?.displayName ?? "")
+        parts.append(journey.selectedMadinahRoomCategory?.displayName ?? "")
+        parts.append(String(journey.trip.hashValue))
+        parts.append(journey.selectedTransferVehicle?.rawValue ?? "")
+        parts.append(String(journey.haramainTrainSelected))
+        parts.append(String(journey.haramainTicketCount))
+        parts.append(journey.haramainFareClass.rawValue)
+        return parts.joined(separator: "|")
     }
     private var totalText: String {
         guard journey.hasFinalGeneratorQuote, !isCalculatingPrice, let quote = journey.quote else {
@@ -730,26 +740,31 @@ private extension LegacyFinalPackageView {
                     }
             }.frame(height: 168).accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 12) {
-                Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра").uppercased() + " · " + journey.trip.packageTier.title(settings.language).uppercased())
-                    .font(.system(.caption2, design: .rounded, weight: .semibold)).foregroundStyle(Color.white.opacity(0.72))
-                Text(copy("Ваше путешествие", "Your journey", "Safaringiz", "Сафарингиз")).font(.system(.title2, design: .rounded, weight: .bold))
-                Text(dateRange(journey.trip.departureDate, journey.trip.returnDate) + " · " + String(Calendar.current.component(.year, from: journey.trip.returnDate))).font(.subheadline).foregroundStyle(Color.white.opacity(0.8))
-                if let out = journey.selectedOutbound {
-                    Text(out.origin + " → " + out.destination + (journey.selectedInbound.map { " · " + $0.origin + " → " + $0.destination } ?? ""))
-                        .font(.caption).foregroundStyle(Color.white.opacity(0.72))
-                }
-                HStack(alignment: .top, spacing: 8) {
-                    heroMetric(summaryStay.totalDays, copy("дней", "days", "kun", "кун"))
-                    heroMetric(summaryStay.makkahNights, copy("ночей в Мекке", "nights in Makkah", "Makkada tun", "Маккада тун"))
-                    if needsMadinah { heroMetric(summaryStay.madinahNights, copy("ночей в Медине", "nights in Madinah", "Madinada tun", "Мадинада тун")) }
-                }
-                Divider().overlay(Color.white.opacity(0.18))
-                summaryPricePair(dark: true)
-            }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            summaryHeroContent
         }.foregroundStyle(Color.white).background {
             LinearGradient(colors: [.black, Color(white: 0.12), Color(white: 0.04)], startPoint: .top, endPoint: .bottom)
         }.clipShape(RoundedRectangle(cornerRadius: 28)).environment(\.colorScheme, .dark)
+    }
+    private var summaryHeroContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(copy("Индивидуальная умра", "Individual Umrah", "Individual umra", "Индивидуал умра").uppercased() + " · " + journey.trip.packageTier.title(settings.language).uppercased())
+                .font(.system(.caption2, design: .rounded, weight: .semibold)).foregroundStyle(Color.white.opacity(0.72))
+            Text(copy("Ваше путешествие", "Your journey", "Safaringiz", "Сафарингиз")).font(.system(.title2, design: .rounded, weight: .bold))
+            Text(dateRange(journey.trip.departureDate, journey.trip.returnDate) + " · " + String(Calendar.current.component(.year, from: journey.trip.returnDate))).font(.subheadline).foregroundStyle(Color.white.opacity(0.8))
+            if let out = journey.selectedOutbound {
+                let outbound = out.origin + " → " + out.destination
+                let inbound = journey.selectedInbound.map { " · " + $0.origin + " → " + $0.destination } ?? ""
+                Text(outbound + inbound)
+                    .font(.caption).foregroundStyle(Color.white.opacity(0.72))
+            }
+            HStack(alignment: .top, spacing: 8) {
+                heroMetric(summaryStay.totalDays, copy("дней", "days", "kun", "кун"))
+                heroMetric(summaryStay.makkahNights, copy("ночей в Мекке", "nights in Makkah", "Makkada tun", "Маккада тун"))
+                if needsMadinah { heroMetric(summaryStay.madinahNights, copy("ночей в Медине", "nights in Madinah", "Madinada tun", "Мадинада тун")) }
+            }
+            Divider().overlay(Color.white.opacity(0.18))
+            summaryPricePair(dark: true)
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
     }
     func heroMetric(_ n: Int, _ title: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {

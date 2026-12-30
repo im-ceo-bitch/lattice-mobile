@@ -1112,7 +1112,7 @@ private struct ReceptionClock: View {
             context.stroke(circle, with: .color(Color.primary.opacity(0.10)), lineWidth: 0.7)
 
             for tick in 0..<12 {
-                let angle = Double(tick) * .pi / 6 - .pi / 2
+                let angle = CGFloat(tick) * .pi / 6 - .pi / 2
                 let outer = CGPoint(
                     x: center.x + cos(angle) * (radius - 5),
                     y: center.y + sin(angle) * (radius - 5)
@@ -1143,7 +1143,7 @@ private struct ReceptionClock: View {
         }
     }
 
-    private func drawHand(context: inout GraphicsContext, center: CGPoint, radius: CGFloat, angle: Double, width: CGFloat) {
+    private func drawHand(context: inout GraphicsContext, center: CGPoint, radius: CGFloat, angle: CGFloat, width: CGFloat) {
         let point = CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius)
         var path = Path()
         path.move(to: center)

@@ -13,4 +13,4 @@ python3 -B scripts/verify_root_identity.py
 python3 -B -m unittest discover -s Tests/Architecture
 ```
 
-Для релиза используется ios-root-testflight.yml. Материалы подписи хранятся отдельно.
+Релиз в TestFlight запускается на Mac командой `./scripts/ios/testflight.sh`. Ручной выпуск через Organizer, повторная отправка IPA и восстановление после ошибок описаны в [инструкции локального выпуска](Docs/LOCAL_TESTFLIGHT.md).

@@ -28,9 +28,9 @@ for name in ('iumrahBusiness.entitlements', 'iumrahBusinessMac.entitlements'):
 config_path = root/'Resources/EndpointConfig.json'
 check(config_path.is_file() and isinstance(json.loads(config_path.read_text()),dict), 'Invalid endpoint config resource')
 # Legacy signing files can remain tracked in an EXISTING repo until separate deletion;
-# ios-root-testflight.yml must never read them.
-ci = root/'.github/workflows/ios-root-testflight.yml'
-if ci.is_file():
+# Both active release workflows must use the new team secrets.
+for workflow in ('testflight-intel-fixed.yml', 'testflight-apple-silicon.yml'):
+    ci = root / '.github/workflows' / workflow
     body=ci.read_text()
     check('ROOT_IOS_PROFILE_B64' in body and 'ROOT_DISTRIBUTION_KEY_B64' in body, 'Root workflow missing new Team secret names')
     check('Signing/distribution-private-key.enc' not in body, 'Root workflow refers to legacy key')
