@@ -17,4 +17,4 @@ if [[ ! -x "$config/venv/bin/python" ]]; then
   python3.11 -m venv "$config/venv"
   "$config/venv/bin/python" -m pip install 'requests==2.32.5' 'PyJWT==2.15.1' 'cryptography==48.0.1'
 fi
-exec "$config/venv/bin/python" scripts/ios/release.py "$@"
+exec /usr/bin/caffeinate -i "$config/venv/bin/python" scripts/ios/release.py "$@"

@@ -5,6 +5,8 @@ import hashlib
 import plistlib
 import re
 import subprocess
+import shutil
+import tempfile
 import sys
 import time
 from pathlib import Path
@@ -81,6 +83,11 @@ def profile():
     directory = Path.home() / "Library/Developer/Xcode/UserData/Provisioning Profiles"
     directory.mkdir(parents=True, exist_ok=True)
     (directory / (doc["UUID"] + ".mobileprovision")).write_bytes(raw)
+    with tempfile.TemporaryDirectory() as directory:
+        probe = Path(directory) / "lattice-signing-probe"
+        shutil.copy2("/usr/bin/true", probe)
+        subprocess.run(["codesign", "--force", "--timestamp=none", "--sign", digest, str(probe)], check=True)
+        subprocess.run(["codesign", "--verify", "--strict", str(probe)], check=True)
     print(doc["UUID"])
 
 
