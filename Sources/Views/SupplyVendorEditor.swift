@@ -77,10 +77,14 @@ struct SupplyVendorEditor: View {
                 if payload.archived {
                     Text("Новые заявки станут недоступны. Уже оформленные заказы останутся в истории.")
                 } else {
-                    Text(payload.title + " · " + payload.code + "\n" +
-                         SupplyVendor.amount(payload.tariffMinor, payload.currency) + " · " + SupplyDesk.unitTitle(payload.unit) +
-                         "\n" + (payload.published ? "В каталоге iUmrah" : "Только для партнёров по договору") +
-                         "\n" + payload.contractSummary)
+                    let price = SupplyVendor.amount(payload.tariffMinor, payload.currency)
+                    let access = payload.published ? "В каталоге iUmrah" : "Только для партнёров по договору"
+                    Text(verbatim: """
+                    \(payload.title) · \(payload.code)
+                    \(price) · \(SupplyDesk.unitTitle(payload.unit))
+                    \(access)
+                    \(payload.contractSummary)
+                    """)
                 }
             }
         }

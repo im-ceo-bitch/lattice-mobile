@@ -45,7 +45,7 @@ struct AgencyPlanEditor: View {
     }
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
+            let editorContent = VStack(spacing: 0) {
                 BusinessHeaderPills(labels: labels, selected: step) { step = $0 }.disabled(working)
                 ScrollView {
                     VStack(alignment: .leading, spacing: BusinessDesign.Space.md) {
@@ -81,6 +81,8 @@ struct AgencyPlanEditor: View {
                 }
             }
             .interactiveDismissDisabled(dirty || working || pendingAttempt != nil)
+
+            editorContent
             .confirmationDialog("Закрыть редактор?", isPresented: $confirmClose, titleVisibility: .visible) {
                 Button("Закрыть без сохранения", role: .destructive, action: finish)
             } message: {

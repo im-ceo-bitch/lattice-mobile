@@ -49,7 +49,7 @@ struct SupplyAssessment: View {
             Button(label(item.action)) { Task { await send(item) } }
             Button("Назад", role: .cancel) {}
         } message: { item in
-            Text(supplierName + " · " + groupName + "\n" + interval + " · " + amount + "\n" + explanation(item.action))
+            Text(verbatim: "\(supplierName) · \(groupName)\n\(interval) · \(amount)\n\(explanation(item.action))")
         }
     }
 
