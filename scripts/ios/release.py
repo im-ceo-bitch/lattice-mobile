@@ -1,5 +1,6 @@
 """Run from the repository root through testflight.sh."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import contextlib
 import datetime
 import fcntl
@@ -69,12 +70,16 @@ def main_head():
 
 
 def check_ci():
-    for workflow in WORKFLOWS:
-        for state in ("in_progress", "queued", "waiting", "pending", "requested"):
-            runs = check("gh", "api", f"repos/im-ceo-bitch/lattice-mobile/actions/workflows/{workflow}/runs?status={state}&per_page=1",
-                         "--jq", ".total_count")
-            if int(runs):
-                raise SystemExit(f"GitHub release active: {workflow} ({state}).")
+    states = ("in_progress", "queued", "waiting", "pending", "requested")
+
+    def active(pair):
+        workflow, state = pair
+        route = f"repos/im-ceo-bitch/lattice-mobile/actions/workflows/{workflow}/runs?status={state}&per_page=1"
+        if int(check("gh", "api", route, "--jq", ".total_count")):
+            raise SystemExit(f"GitHub release active: {workflow} ({state}).")
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(active, ((workflow, state) for workflow in WORKFLOWS for state in states)))
 
 
 @contextlib.contextmanager
@@ -111,8 +116,19 @@ def reserve(number, sha):
 def altool(action, ipa, run):
     key, = (CONFIG / "private_keys").glob("AuthKey_*.p8")
     os.environ["API_PRIVATE_KEYS_DIR"] = str(key.parent)
-    run_log(action, ["xcrun", "altool", "--" + action + "-app", "-f", ipa, "--type", "ios",
-                     "--apiKey", key.stem.split("_")[1], "--apiIssuer", (CONFIG / "issuer-id").read_text().strip()], run)
+    response = run / f"{action}-response.json"
+    log = run / f"{action}.log"
+    cmd = ["xcrun", "altool", "--" + action + "-app", "-f", ipa, "--type", "ios",
+           "--apiKey", key.stem.split("_")[1], "--apiIssuer", (CONFIG / "issuer-id").read_text().strip(),
+           "--output-format", "json"]
+    with timing(action, run), response.open("w") as out, log.open("a") as err:
+        result = subprocess.run(cmd, stdout=out, stderr=err)
+    try:
+        reply = json.loads(response.read_text())
+    except ValueError:
+        raise SystemExit(f"Unrecognized Apple response. See {response} and {log}")
+    if result.returncode or reply.get("product-errors") or not reply.get("success-message"):
+        raise SystemExit(f"Apple did not confirm {action}. See {response} and {log}")
 
 
 def inputs():
@@ -155,7 +171,7 @@ def pipeline(args):
     with timing("toolchain", preflight):
         build, generator = doctor()
     with timing("distribution-profile", preflight):
-        profile = check(CONFIG / "venv/bin/python", TOOLS / "apple.py", "profile")
+        profile = check("/usr/bin/python3", TOOLS / "signing.py", CONFIG / "venv/bin/python", TOOLS / "apple.py", "profile")
     if args.doctor:
         print(f"App {app}, distribution profile {profile}")
         return

@@ -41,7 +41,12 @@ final class IumrahManualJourneyStore: ObservableObject {
         let components = [flights, values, transfer?.rawValue ?? "", scope.rawValue, String(adults), cabin.rawValue]
         let route = [plannedOrigin, plannedArrival.rawValue, String(plannedDeparture.timeIntervalSince1970), String(plannedReturn.timeIntervalSince1970), String(routeConfigured)]
         let train = [String(haramainSelected), haramainFareClass.rawValue, String(haramainAdultTickets)]
-        let key = (components + route + train + [guidePreference?.memberID ?? "", guidePreference?.displayName ?? ""]).joined(separator: "|")
+        var fields = components
+        fields.append(contentsOf: route)
+        fields.append(contentsOf: train)
+        fields.append(guidePreference?.memberID ?? "")
+        fields.append(guidePreference?.displayName ?? "")
+        let key = fields.joined(separator: "|")
         cachedRevisionKey = key
         return key
     }

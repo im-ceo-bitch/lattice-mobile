@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from apple import BUNDLE, TEAM
+from signing import release_keychain
 
 
 def check_app(app, number):
@@ -17,6 +18,8 @@ def check_app(app, number):
     for key, value in expected.items():
         if info.get(key) != value:
             raise ValueError(f"{app.name}: unexpected {key}: {info.get(key)}")
+    if not info.get("NSLocationWhenInUseUsageDescription", "").strip():
+        raise ValueError("Missing purpose string for departure airport location lookup")
     for signed in [app, *app.rglob("*.appex"), *app.rglob("*.app")]:
         subprocess.run(["codesign", "--verify", "--strict", str(signed)], check=True)
         embedded = plistlib.loads(subprocess.check_output(
@@ -60,8 +63,9 @@ def export(run, profile):
                    manageAppVersionAndBuildNumber=False)
     plist = run / "ExportOptions.plist"
     plist.write_bytes(plistlib.dumps(options))
-    subprocess.run(["xcodebuild", "-exportArchive", "-archivePath", str(archive),
-                    "-exportOptionsPlist", str(plist), "-exportPath", str(run / "export")], check=True)
+    with release_keychain():
+        subprocess.run(["xcodebuild", "-exportArchive", "-archivePath", str(archive),
+                        "-exportOptionsPlist", str(plist), "-exportPath", str(run / "export")], check=True)
 
 
 def check_ipa(run, number):

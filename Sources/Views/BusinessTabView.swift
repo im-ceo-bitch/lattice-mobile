@@ -127,44 +127,7 @@ struct BusinessTabView: View {
     @State private var activeContact: PilgrimSummary?
 
     var body: some View {
-        ZStack {
-            Group {
-            if layout.usesWorkspaceNavigation {
-                BusinessWorkspaceView()
-            } else {
-                BusinessCompactTabView()
-            }
-            }
-            .opacity(configuratorOpen ? 0 : 1)
-            .allowsHitTesting(!configuratorOpen)
-            .accessibilityHidden(configuratorOpen)
-            if configuratorOpen, let owner = auth.user?.login {
-                BusinessNativeConfiguratorView(owner: owner, contact: activeContact, onClose: closeConfigurator)
-                    .id(navigation.consumedConfiguratorRequest)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(BusinessDesign.background.ignoresSafeArea())
-                    .zIndex(1)
-            }
-        }
-        .onChange(of: navigation.configuratorRequest, initial: true) { _, request in
-            guard request > navigation.consumedConfiguratorRequest, !appLock.isLocked, auth.user != nil else { return }
-            navigation.consumedConfiguratorRequest = request
-            activeContact = navigation.configuratorContact
-            navigation.configuratorContact = nil
-            configuratorOpen = true
-        }
-        .onChange(of: appLock.isLocked) { _, locked in if locked { closeConfigurator(); navigation.secondarySection = nil; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
-        .onChange(of: auth.user?.login) { _, _ in navigation.selections = DepartureSelections(); closeConfigurator(); navigation.secondarySection = nil; navigation.consumedConfiguratorRequest = navigation.configuratorRequest }
-        .onChange(of: navigation.secondarySection) { _, section in
-            if section != nil { closeConfigurator() }
-        }
-        .sheet(item: Binding(
-            get: { !appLock.isLocked && auth.state == .signedIn ? navigation.secondarySection : nil },
-            set: { navigation.secondarySection = $0 }
-        )) { section in
-            BusinessSecondaryWorkspace(section: section)
-        }
-        .onChange(of: navigation.selection) { _, section in if configuratorOpen { closeConfigurator() } }
+        routedWorkspace
         .onReceive(NotificationCenter.default.publisher(for: .iumrahBusinessFlightPriceOpen)) { _ in
             navigation.openFlightCatalog = true; navigation.navigate(to: .flights)
         }
@@ -186,6 +149,52 @@ struct BusinessTabView: View {
             }
         }
     }
+
+    private var workspaceContent: some View {
+        ZStack {
+            Group {
+            if layout.usesWorkspaceNavigation {
+                BusinessWorkspaceView()
+            } else {
+                BusinessCompactTabView()
+            }
+            }
+            .opacity(configuratorOpen ? 0 : 1)
+            .allowsHitTesting(!configuratorOpen)
+            .accessibilityHidden(configuratorOpen)
+            if configuratorOpen, let owner = auth.user?.login {
+                BusinessNativeConfiguratorView(owner: owner, contact: activeContact, onClose: closeConfigurator)
+                    .id(navigation.consumedConfiguratorRequest)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(BusinessDesign.background.ignoresSafeArea())
+                    .zIndex(1)
+            }
+        }
+    }
+
+    private var routedWorkspace: some View {
+        workspaceContent
+        .onChange(of: navigation.configuratorRequest, initial: true) { _, request in
+            guard request > navigation.consumedConfiguratorRequest, !appLock.isLocked, auth.user != nil else { return }
+            navigation.consumedConfiguratorRequest = request
+            activeContact = navigation.configuratorContact
+            navigation.configuratorContact = nil
+            configuratorOpen = true
+        }
+        .onChange(of: appLock.isLocked) { _, locked in if locked { closeConfigurator(); navigation.secondarySection = nil; navigation.consumedConfiguratorRequest = navigation.configuratorRequest } }
+        .onChange(of: auth.user?.login) { _, _ in navigation.selections = DepartureSelections(); closeConfigurator(); navigation.secondarySection = nil; navigation.consumedConfiguratorRequest = navigation.configuratorRequest }
+        .onChange(of: navigation.secondarySection) { _, section in
+            if section != nil { closeConfigurator() }
+        }
+        .sheet(item: Binding(
+            get: { !appLock.isLocked && auth.state == .signedIn ? navigation.secondarySection : nil },
+            set: { navigation.secondarySection = $0 }
+        )) { section in
+            BusinessSecondaryWorkspace(section: section)
+        }
+        .onChange(of: navigation.selection) { _, section in if configuratorOpen { closeConfigurator() } }
+    }
+
     private func closeConfigurator() { configuratorOpen = false; activeContact = nil; navigation.configuratorContact = nil }
     private func updateUnreadChats() async {
         let login = auth.user?.login

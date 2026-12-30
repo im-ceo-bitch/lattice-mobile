@@ -85,7 +85,7 @@ def profile():
     (directory / (doc["UUID"] + ".mobileprovision")).write_bytes(raw)
     with tempfile.TemporaryDirectory() as directory:
         probe = Path(directory) / "lattice-signing-probe"
-        shutil.copy2("/usr/bin/true", probe)
+        shutil.copy("/usr/bin/true", probe)
         subprocess.run(["codesign", "--force", "--timestamp=none", "--sign", digest, str(probe)], check=True)
         subprocess.run(["codesign", "--verify", "--strict", str(probe)], check=True)
     print(doc["UUID"])
