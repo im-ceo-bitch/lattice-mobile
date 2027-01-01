@@ -7,7 +7,10 @@ class ActiveSaleArchitecture(unittest.TestCase):
         view=read('Sources/Views/PersonalOrganizationsView.swift')
         flow=read('Sources/Views/BusinessActiveSalesView.swift')
         api=read('Sources/Networking/KeplerOrganizations.swift')
-        self.assertIn('activeSales == nil', view)
+        shortcut = view.split('workspaceLink("Активные продажи"', 1)[1].split('}', 1)[0]
+        self.assertIn('workspaceSection = 2', shortcut)
+        self.assertEqual(view.count('BusinessActiveSalesView(client:'), 1)
+        self.assertNotIn('activeSalesDestination(', view)
         self.assertIn('BusinessActiveSalesView(client:',view)
         self.assertIn('.navigationDestination(item: $selected)', flow)
         self.assertNotIn('navigationBarBackButtonHidden',flow)

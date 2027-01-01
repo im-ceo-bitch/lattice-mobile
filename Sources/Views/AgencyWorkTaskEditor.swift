@@ -105,8 +105,12 @@ struct AgencyWorkTaskEditor: View {
                 Button("Весь выезд") { item.groupID = nil }
                 ForEach(plan.groups) { group in Button(group.name) { item.groupID = group.id } }
             } label: { menuLabel("Группа", groupName) }
+            if item.component == .guide && item.groupID == nil {
+                Text("Чтобы гид видел участников и мог провести перекличку, выберите конкретную группу.")
+                    .font(.footnote).foregroundStyle(BusinessDesign.muted)
+            }
             if item.component == .cash {
-                Text("Назначение задачи не даёт права принимать деньги. Права кассира настраивает владелец.")
+                Text("Для приёма оплаты нужны полномочия кассира. Их можно назначить в разделе «Команда и полномочия».")
                     .font(.footnote).foregroundStyle(BusinessDesign.muted)
             }
         }.padding(BusinessDesign.Size.controlInset).businessCard()

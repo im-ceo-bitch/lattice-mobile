@@ -20,12 +20,12 @@ class Master01Workspace(unittest.TestCase):
         for token in ('readBrand(', 'readTeam(', 'readPlans(', 'workspaceSection', 'refreshing = true'):
             self.assertNotIn(token, probe)
         clear = WORKSPACE.split('private func clearSelection()', 1)[1].split('private func reset()', 1)[0]
-        for name in ('issued', 'planning', 'sales', 'activeSales', 'editProfile', 'confirm', 'remote'):
+        for name in ('issued', 'planning', 'sales', 'detailTab', 'editProfile', 'confirm', 'remote'):
             self.assertIn(f'{name} = nil', clear)
 
     def test_dismissed_routes_and_changed_employee_cannot_commit(self):
         for token in ('current?.uid == client.uid', 'current?.sessionID == client.sessionID',
-                      'planning?.id == item.id', 'sales?.id == item.id', 'activeSales?.id == item.id',
+                      'planning?.id == item.id', 'sales?.id == item.id', 'lifetime == workspaceLifetime && tabScope(',
                       'editProfile?.id == item.id', 'guard destinationScope(item) else { return }'):
             self.assertIn(token, WORKSPACE)
         self.assertIn('creation?.id == route.id', SALES)

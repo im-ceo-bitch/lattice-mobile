@@ -154,10 +154,29 @@ enum AgencyDepartureWork {
         let id, label, role, token: String
         let version: Int
         let cashier, guide: Bool
+        var manager: Bool? = nil
+        var duties: [StaffDuty]? = nil
+        var canManage: Bool {
+            if let duties, role != "owner" {
+                return manager == true && ["admin", "operator"].contains(role) && duties.contains(.booking)
+            }
+            if let manager { return manager && ["owner", "admin", "operator"].contains(role) }
+            return role == "owner" || role == "admin"
+        }
         func canTake(_ part: Component) -> Bool {
-            ["owner", "admin", "operator"].contains(role) || (part == .cash && cashier) || (part == .guide && guide)
+            if let duties, role != "owner" {
+                switch part {
+                case .cash: return duties.contains(.cashier)
+                case .guide: return duties.contains(.guide)
+                default: return duties.contains(.booking) || duties.contains(.sales)
+                }
+            }
+            return ["owner", "admin", "operator"].contains(role) || (part == .cash && cashier) || (part == .guide && guide)
         }
         var roleTitle: String {
+            if let duties, role != "owner" {
+                return duties.isEmpty ? "Наблюдатель" : StaffDuty.label(Set(duties))
+            }
             switch role {
             case "owner": return "Владелец"
             case "admin": return "Администратор"
@@ -287,7 +306,7 @@ enum AgencyDepartureWork {
                       UUID(uuidString: $0.id) != nil && $0.validBinding }) else { return false }
             if canManage {
                 return members.count <= 501 && contracts.count <= 1000 && contracts.allSatisfy { $0.validProvenance } &&
-                    members.contains(where: { $0.id == uid && ["owner","admin"].contains($0.role) }) &&
+                    members.contains(where: { $0.id == uid && $0.canManage }) &&
                     currencies.contains(currency ?? "") && (0...maximumMinor).contains(budgetMinor ?? -1)
             }
             return budgetMinor == nil && currency == nil && members.isEmpty && contracts.isEmpty &&
@@ -311,7 +330,7 @@ enum AgencyDepartureWork {
         init?(_ detail: Detail) {
             let data = detail.departure
             guard detail.canEditPlan, data.valid, !data.archived,
-                  let owner = detail.members.first(where: { $0.id == detail.actor }) else { return nil }
+                  let actor = detail.members.first(where: { $0.id == detail.actor && $0.canManage }) else { return nil }
             expectedRevision = data.revision; planRevision = data.planRevision
             mode = data.mode; budgetMinor = detail.budgetMinor ?? 0
             currency = detail.currency ?? "USD"; groups = detail.groups; tasks = detail.tasks
@@ -319,8 +338,11 @@ enum AgencyDepartureWork {
             groups = [Group(name: "Группа 1", seats: data.capacity)]
             let madinah = min(max(0, data.makkahNights ?? 0), data.endDay - data.startDay)
             func make(_ component: Component, _ title: String, _ lead: Int, _ offset: Int = 0) -> Item {
-                Item(title: title, component: component, route: .manual, dueDay: max(0, data.startDay - lead),
-                     serviceDay: data.startDay + offset, assigneeID: owner.id, memberToken: owner.token)
+                // Never silently assign a restricted task to someone else.
+                let eligible = actor.canTake(component)
+                return Item(title: title, component: component, route: .manual, dueDay: max(0, data.startDay - lead),
+                            serviceDay: data.startDay + offset, assigneeID: eligible ? actor.id : "",
+                            memberToken: eligible ? actor.token : nil, assignmentValid: eligible)
             }
             tasks = [make(.flight, "Согласовать места на рейсах", 21),
                      make(.hotel, "Подтвердить номера в Мекке", 14)]
@@ -407,10 +429,14 @@ enum AgencyDepartureWork {
 
 extension KeplerOrganizations.Organization {
     var managesDepartureWork: Bool {
-        legal != "suspended" && !isPendingOwner && (role == .owner || role == .admin)
+        guard legal != "suspended", !isPendingOwner else { return false }
+        // A legacy operator can edit package drafts but has no mandate to
+        // commit supplier orders or manage the assignments of other staff.
+        return hasExplicitDuties ? canBook : (role == .owner || role == .admin)
     }
     var seesDepartureWork: Bool {
-        managesDepartureWork || (legal != "suspended" && (role == .operatorRole || isCashier || isGuide))
+        legal != "suspended" && !isPendingOwner &&
+            (managesDepartureWork || canSell || canBook || canCollect || canGuide)
     }
 }
 

@@ -10,7 +10,7 @@ struct JourneySaleLink: View {
     @Environment(\.agencyBrand) private var brand
 
     var body: some View {
-        if sale.state == "reserved", !client.uid.isEmpty, valid(), org.managesDepartureWork || org.role == .operatorRole {
+        if sale.state == "reserved", !client.uid.isEmpty, valid(), org.managesDepartureWork || org.canSell {
             Section {
                 Button { isOpen = true } label: {
                     BusinessOperatorRow(title: "Сопровождение поездки", subtitle: "Документы и размещение участников",

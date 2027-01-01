@@ -79,9 +79,7 @@ struct DepartureCloseView: View {
         .navigationDestination(isPresented: $finance) {
             if !fromFinance, let data = session.snapshot, data.isOwner, session.current {
                 AgencyFinanceView(client: client, org: org, valid: { session.current && finance },
-                                  groupID: data.id, fromClose: true) {
-                    cashChanged = true
-                }
+                                  groupID: data.id, fromClose: true, onMutation: { cashChanged = true })
                 .toolbar(.hidden, for: .tabBar)
             }
         }

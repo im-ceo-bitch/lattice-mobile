@@ -58,7 +58,7 @@ final class AgencyPlanningStore: ObservableObject {
 
     var scopeIsCurrent: Bool {
         !closed && expiresAt > Date() && valid() && client.sessionID == sessionID &&
-            AgencyPlanningContract.canEdit(role: organization.role.rawValue, legal: organization.legal)
+            organization.canBook && AgencyPlanningContract.canEdit(role: organization.role.rawValue, legal: organization.legal)
     }
     var canWrite: Bool { scopeIsCurrent && status == .ready && !busy }
     var hasRoom: Bool { products.count + departures.count < AgencyPlanningContract.maximumRecords }

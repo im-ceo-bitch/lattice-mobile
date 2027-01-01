@@ -6,10 +6,10 @@ class BusinessScenariosStage01(unittest.TestCase):
     def test_role_onboarding_invitation_and_navigation(self):
         src = read("Sources/Views/PersonalOrganizationsView.swift")
         api = read("Sources/Networking/KeplerOrganizations.swift")
-        for value in ["API.CreatorRole.allCases", "Пропустить оформление", "creatorRole: creatorRole", "issueInvitation(org, role: .owner)", "issueInvitation(org, role: .operatorRole)", "previewInvitation(value)", "preview.org", "try await open(joined)", "NavigationOverlay(isPresented: $sidebarOpen", ".navigationDestination(item:", ".navigationDestination(isPresented:", ".toolbar(.hidden, for: .tabBar)"]:
+        for value in ["API.CreatorRole.allCases", "Пропустить оформление", "creatorRole: creatorRole", "issueInvitation(org, role: .owner)", "openMore(.team, org: org)", "StaffDutyPicker(selection: $invitationDuties", "StaffDuty.storageRole(invitationDuties)", "previewInvitation(value)", "preview.org", "try await open(joined)", "NavigationOverlay(isPresented: $sidebarOpen", ".navigationDestination(item:", ".navigationDestination(isPresented:", ".toolbar(.hidden, for: .tabBar)"]:
             self.assertIn(value, src)
         self.assertIn("value.creatorRole == .manager ? $0.isPendingOwner", src)
-        self.assertIn("org.isPendingOwner && member.role == .owner && role == nil", api)
+        self.assertIn("if isPendingOwner { return member.role == .owner && member.member == nil }", api)
         self.assertIn('["invitation", "preview"]', api)
         self.assertIn("ownerPending == 1 && role == .admin", api)
         self.assertNotIn(".navigationBarBackButtonHidden(true)", src)

@@ -72,23 +72,42 @@ struct KeplerOrganizations: Sendable {
         var cashierAssigned: Int? = nil
         var guideAssigned: Int? = nil
         var membershipWitness: String? = nil
-        // Specialist invitations use the restricted viewer membership at the
-        // storage boundary. A separate cashier grant may coexist with a job.
-        var isCashier: Bool { cashierAssigned == 1 || role == .cashier }
-        var isGuide: Bool { role == .guide || (role == .viewer && guideAssigned == 1) }
+        var duties: [StaffDuty]? = nil
+        var hasExplicitDuties: Bool { duties != nil }
+        var effectiveDuties: Set<StaffDuty> {
+            if let duties { return Set(duties) }
+            return StaffDuty.legacy(role, cashier: cashierAssigned == 1, guide: guideAssigned == 1)
+        }
+        var isCashier: Bool { effectiveDuties.contains(.cashier) }
+        var isGuide: Bool { effectiveDuties == [.guide] }
         var assignedRole: Role {
             if isGuide { return .guide }
             if isCashier && role == .viewer { return .cashier }
             return role
         }
-        var showsFinance: Bool {
-            legal != "suspended" && (isCashier || [.owner, .admin, .operatorRole].contains(role))
-        }
         var isPendingOwner: Bool { ownerPending == 1 && role == .admin }
-        var managesTeam: Bool { role == .owner || isPendingOwner }
-        var roleTitle: String {
+        private func allows(_ duty: StaffDuty) -> Bool {
+            legal != "suspended" && (role == .owner || effectiveDuties.contains(duty))
+        }
+        var canSell: Bool { allows(.sales) }
+        var canBook: Bool { allows(.booking) }
+        var canGuide: Bool { legal != "suspended" && effectiveDuties.contains(.guide) }
+        var canCollect: Bool { allows(.cashier) && !isPendingOwner }
+        var canAdminister: Bool { role == .owner ? legal != "suspended" : role == .admin && allows(.admin) }
+        var managesTeam: Bool { canAdminister }
+        var showsFinance: Bool { !isPendingOwner && (canSell || canCollect) }
+        var dutyTitle: String {
             if isPendingOwner { return "Менеджер настройки" }
+            if role == .owner { return role.title }
+            if hasExplicitDuties && !effectiveDuties.isEmpty { return StaffDuty.label(effectiveDuties) }
             return assignedRole.title + (isCashier && assignedRole != .cashier ? " · Кассир" : "")
+        }
+        var roleTitle: String { dutyTitle }
+        func mayEdit(_ member: Member, as uid: String) -> Bool {
+            guard managesTeam, member.member != uid else { return false }
+            if isPendingOwner { return member.role == .owner && member.member == nil }
+            guard member.role != .owner else { return false }
+            return role == .owner || (member.role != .admin && !member.effectiveDuties.contains(.admin))
         }
         var domainAddresses: [String] { DomainRoot.allCases.map { $0.address(label: slug) } }
         var domainAddress: String? { workspaceReady == 1 ? domainAddresses.first : domainRoot?.address(label: slug) }
@@ -101,11 +120,17 @@ struct KeplerOrganizations: Sendable {
         let expiry, version: Int
         var assignedRole: Role? = nil
         var cashierAssigned: Int? = nil
+        var duties: [StaffDuty]? = nil
+        var effectiveDuties: Set<StaffDuty> {
+            if let duties { return Set(duties) }
+            return StaffDuty.legacy(role, cashier: cashierAssigned == 1 || currentRole == .cashier, guide: currentRole == .guide)
+        }
         var memberEmail: String? = nil
         var boundEmail: String? = nil
         var currentRole: Role { assignedRole ?? role }
         var roleTitle: String {
-            currentRole.title + (cashierAssigned == 1 && currentRole != .cashier ? " · Кассир" : "")
+            if duties != nil && !effectiveDuties.isEmpty && role != .owner { return StaffDuty.label(effectiveDuties) }
+            return currentRole.title + (cashierAssigned == 1 && currentRole != .cashier ? " · Кассир" : "")
         }
         var label: String {
             if let email = memberEmail, AgencyIdentityPolicy.validEmail(email) { return email }
@@ -201,7 +226,7 @@ struct KeplerOrganizations: Sendable {
     }
     private struct Save: Encodable { let version: Int; let draft: Transfer }
     private struct Edit: Encodable { let version: Int; let name, slug: String }
-    private struct Update: Encodable { let version: Int; let role: Role? }
+    private struct Update: Encodable { let version: Int; let role: Role?; let duties: [StaffDuty]? }
     private struct Access: Decodable {
         struct Account: Decodable { let uid: String; let until_s: Int }
         let ok: Bool
@@ -383,7 +408,7 @@ struct KeplerOrganizations: Sendable {
         let validation: BusinessServerDepartureValidation?
     }
     private func planningAllowed(_ organization: Organization) -> Bool {
-        AgencyPlanningContract.canEdit(role: organization.role.rawValue, legal: organization.legal)
+        (organization.canBook || organization.canSell) && AgencyPlanningContract.canEdit(role: organization.role.rawValue, legal: organization.legal)
     }
     func remotePlans(in organization: Organization, policy: AgencyReadPolicy = .cached) async throws -> RemotePlans {
         guard planningAllowed(organization) else { throw Fault.denied }
@@ -393,7 +418,7 @@ struct KeplerOrganizations: Sendable {
         })
     }
     func saveProductPlan(_ plan: BusinessTourPlan, in organization: Organization) async throws -> BusinessTourPlan {
-        guard planningAllowed(organization) else { throw Fault.denied }
+        guard organization.canBook, planningAllowed(organization) else { throw Fault.denied }
         let body: Data
         do { body = try AgencyPlanningContract.encodeProduct(plan) } catch { throw Fault.invalid }
         let result: RemotePlanReceipt<BusinessTourPlan> = try await send("PUT",
@@ -404,7 +429,7 @@ struct KeplerOrganizations: Sendable {
         return result.plan
     }
     func saveDeparturePlan(_ plan: BusinessDeparturePlan, in organization: Organization) async throws -> RemotePlanReceipt<BusinessDeparturePlan> {
-        guard planningAllowed(organization) else { throw Fault.denied }
+        guard organization.canBook, planningAllowed(organization) else { throw Fault.denied }
         let body: Data
         do { body = try AgencyPlanningContract.encodeDeparture(plan) } catch { throw Fault.invalid }
         let result: RemotePlanReceipt<BusinessDeparturePlan> = try await send("PUT",
@@ -471,7 +496,7 @@ struct KeplerOrganizations: Sendable {
         _ = try await write("PUT", ["organizations", org.id, "branding"], BrandSave(version: version, workspace: workspace), after: version)
     }
     func edit(_ org: Organization, name: String, slug: String) async throws {
-        guard org.role == .owner || org.role == .admin else { throw Fault.denied }
+        guard org.canAdminister else { throw Fault.denied }
         guard AgencyIdentityPolicy.validCompany(name: name, slug: slug) else { throw Fault.invalid }
         _ = try await write("PATCH", ["organizations", org.id], Edit(version: org.version, name: name, slug: slug), id: org.id, after: org.version)
     }
@@ -497,22 +522,45 @@ struct KeplerOrganizations: Sendable {
         guard profile.issues.isEmpty, version >= 0 else { throw Fault.invalid }
         _ = try await write("PUT", owned(org, "draft"), Save(version: version, draft: Transfer(profile)), after: version)
     }
-    func invite(_ org: Organization, role: Role, email: String? = nil) async throws -> String {
-        guard (org.isPendingOwner && role == .owner) || (org.role == .owner && role != .owner) else { throw Fault.denied }
-        var payload = ["role": role.rawValue]
-        if let email {
-            let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard AgencyIdentityPolicy.validEmail(address) else { throw Fault.invalid }
-            payload["email"] = address
+    private struct InvitationRequest: Encodable {
+        let role: Role
+        let email: String?
+        let duties: [StaffDuty]?
+    }
+    struct InvitationReceipt: Decodable {
+        let id: String
+        let version, expiry: Int
+        let role: Role
+        let duties: [StaffDuty]?
+    }
+    func invite(_ org: Organization, role: Role, email: String? = nil,
+                duties: Set<StaffDuty>? = nil) async throws -> (code: String, expiry: Date) {
+        guard org.managesTeam else { throw Fault.denied }
+        if let email, !AgencyIdentityPolicy.validEmail(email) { throw Fault.invalid }
+        if org.isPendingOwner {
+            guard role == .owner, email != nil, duties == nil else { throw Fault.denied }
+        } else {
+            guard let duties, !duties.isEmpty, StaffDuty.storageRole(duties) == role,
+                  org.role == .owner || !duties.contains(.admin) else { throw Fault.denied }
         }
-        guard let token = try await write("POST", ["organizations", org.id, "invites"],
-              payload, role: role), AgencyIdentityPolicy.validSecret(token) else { throw Fault.unavailable }
-        return token
+        let payload = InvitationRequest(role: role, email: email, duties: duties.map(StaffDuty.ordered))
+        let reply: ListReply<InvitationReceipt> = try await send("POST", ["organizations", org.id, "invites"],
+                                                                 JSONEncoder().encode(payload))
+        guard reply.ok, reply.items.count == 1, let item = reply.items.first, item.version > 0,
+              item.role == role, !item.id.isEmpty, item.expiry > Int(Date().timeIntervalSince1970),
+              duties == nil || item.duties.map({ Set($0) }) == duties,
+              let code = reply.invitationToken, AgencyIdentityPolicy.validSecret(code) else { throw Fault.unavailable }
+        return (code, Date(timeIntervalSince1970: Double(item.expiry)))
     }
     struct InvitationPreview: Decodable {
         let org, name: String
         let role: Role
         let expiry: Int
+        var duties: [StaffDuty]? = nil
+        var roleTitle: String {
+            guard role != .owner, let duties, !duties.isEmpty else { return currentRole.title }
+            return StaffDuty.label(Set(duties))
+        }
         var assignedRole: Role? = nil
         var currentRole: Role { assignedRole ?? role }
     }
@@ -531,11 +579,28 @@ struct KeplerOrganizations: Sendable {
               item.role != nil else { throw Fault.unavailable }
         return org
     }
-    func update(_ member: Member, in org: Organization, role: Role?) async throws {
-        guard (org.isPendingOwner && member.role == .owner && role == nil) || (org.role == .owner && member.role != .owner && role != .owner) else { throw Fault.denied }
-        let path = ["organizations", org.id, "team", member.id] + (role == nil ? ["revoke"] : [])
-        _ = try await write(role == nil ? "POST" : "PATCH", path, Update(version: member.version, role: role),
-                            id: member.id, after: member.version, role: role)
+    func update(_ member: Member, in org: Organization, duties: Set<StaffDuty>?) async throws {
+        guard org.mayEdit(member, as: uid) else { throw Fault.denied }
+        let path = ["organizations", org.id, "team", member.id]
+        if let duties {
+            guard !duties.isEmpty, member.member != nil, !org.isPendingOwner,
+                  org.role == .owner || !duties.contains(.admin) else { throw Fault.denied }
+            let role = StaffDuty.storageRole(duties)
+            let body = Update(version: member.version, role: role, duties: StaffDuty.ordered(duties))
+            let reply: ListReply<MemberChange> = try await send("PATCH", path, JSONEncoder().encode(body))
+            guard reply.ok, reply.items.count == 1, let item = reply.items.first,
+                  item.id == member.id, item.version > member.version, item.role == role,
+                  Set(item.duties) == duties else { throw Fault.unavailable }
+        } else {
+            _ = try await write("POST", path + ["revoke"], Update(version: member.version, role: nil, duties: nil),
+                                id: member.id, after: member.version)
+        }
+    }
+    private struct MemberChange: Decodable {
+        let id: String
+        let version: Int
+        let role: Role
+        let duties: [StaffDuty]
     }
 }
 
@@ -552,7 +617,7 @@ extension KeplerOrganizations {
     private enum SalesRead: String { case overview, groups, clients, offers, bookings }
     private func salesRead<T: Decodable>(_ kind: SalesRead, in org: Organization) async throws -> Sales.Envelope<T> {
         guard Self.agencySalesEnabled, Sales.canRead(role: org.role.rawValue, legal: org.legal),
-              !org.isGuide, !(org.role == .viewer && org.isCashier),
+              org.canSell || (!org.hasExplicitDuties && org.role == .viewer && !org.isGuide && !org.isCashier),
               org.role != .viewer || kind == .overview else { throw Fault.denied }
         do { return try await send("GET", ["organizations", org.id, "ops", kind.rawValue], operations: true) }
         catch let error as Sales.Rejected where error.status == 403 { throw Fault.denied }
@@ -584,7 +649,7 @@ extension KeplerOrganizations {
     /// result must use the same command, revision, requestID and exact bytes.
     func submitSales(_ command: Sales.Command, revision: Int, requestID: String, body: Data,
                      in org: Organization) async throws -> Sales.Receipt {
-        guard Self.agencySalesEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+        guard Self.agencySalesEnabled, org.canSell, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
               (command.action != .groups || Sales.manager(org.role.rawValue)),
               (command.action != .transition || command.targetID != nil),
               (try command.encode(revision: revision, requestID: requestID)) == body else { throw Fault.denied }
@@ -608,7 +673,7 @@ extension KeplerOrganizations {
         return GroupOps.enabled(config: config, salesEnabled: agencySalesEnabled)
     }
     private func groupRead<T: Decodable>(_ path: [String], in org: Organization) async throws -> T {
-        guard Self.agencyGroupEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+        guard Self.agencyGroupEnabled, org.canSell, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
               Sales.id(org.id), path.allSatisfy(Sales.id) else { throw Fault.denied }
         do { return try await send("GET", ["organizations", org.id, "ops"] + path, operations: true) }
         catch let error as Sales.Rejected where error.status == 403 { throw Fault.denied }
@@ -618,7 +683,7 @@ extension KeplerOrganizations {
         return try await groupRead(["notifications"], in: org)
     }
     func groupSnapshot(id: String, person: String?, in org: Organization) async throws -> GroupOps.Snapshot {
-        guard Self.agencyGroupEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+        guard Self.agencyGroupEnabled, org.canSell, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
               Sales.id(id) else { throw Fault.denied }
         let sales = try await salesSnapshot(in: org)
         guard sales.group(id) != nil else { throw Fault.conflict }
@@ -646,7 +711,7 @@ extension KeplerOrganizations {
     }
     func submitGroup(_ command: GroupOps.Command, revision: Int, requestID: String, body: Data,
                      in org: Organization) async throws -> GroupOps.WriteReply {
-        guard Self.agencyGroupEnabled, !command.isConnect || Self.agencyConnectEnabled, !command.isCompletion || Self.agencyManagementEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+        guard Self.agencyGroupEnabled, !command.isConnect || Self.agencyConnectEnabled, !command.isCompletion || Self.agencyManagementEnabled, org.canSell, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
               (try command.encode(revision: revision, requestID: requestID)) == body else { throw Fault.denied }
         if command.action == "review" || command.action == "transition" {
             guard Sales.manager(org.role.rawValue) else { throw Fault.denied }
@@ -695,7 +760,7 @@ extension KeplerOrganizations {
     }
 
     func managementSchedule(in org: Organization, sales: Sales.Snapshot) async throws -> AgencyManagementContract.Schedule {
-        guard Self.agencyManagementEnabled, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+        guard Self.agencyManagementEnabled, org.canSell, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
               !sales.overviewOnly else { throw Fault.denied }
         async let calendar: Sales.Envelope<[AgencyManagementContract.Event]> = groupRead(["calendar"], in: org)
         async let tasks: Sales.Envelope<[GroupOps.GroupTask]> = groupRead(["tasks"], in: org)
@@ -708,7 +773,7 @@ extension KeplerOrganizations {
 
     func managementMargin(offer: Sales.Offer, in org: Organization, sales: Sales.Snapshot) async throws -> AgencyManagementContract.MarginReply {
         guard Self.agencyManagementEnabled, Sales.manager(org.role.rawValue),
-              Sales.canWrite(role: org.role.rawValue, legal: org.legal),
+              org.canSell, Sales.canWrite(role: org.role.rawValue, legal: org.legal),
               !sales.overviewOnly, sales.offer(offer.id) == offer else { throw Fault.denied }
         let reply: AgencyManagementContract.MarginReply = try await groupRead(["margin", offer.id], in: org)
         try Task.checkCancellation()
@@ -733,7 +798,7 @@ extension KeplerOrganizations {
     private struct PayPrepare: Encodable { let depositMinor: Int }
     private struct PayCheckout: Encodable { let installmentID: String }
     private func salePath(_ org: Organization, _ tail: [String] = []) throws -> [String] {
-        guard planningAllowed(org) else { throw Fault.denied }
+        guard org.canSell, planningAllowed(org) else { throw Fault.denied }
         return ["organizations", org.id, "active-sales"] + tail
     }
     func activeSales(_ org: Organization) async throws -> ([ActiveSale], Bool, Int) {
@@ -873,6 +938,17 @@ extension KeplerOrganizations {
               (method == "GET") == (body == nil), (body?.count ?? 0) <= 2 * 1024 * 1024 else {
             throw Fault.invalid
         }
+        if org.hasExplicitDuties {
+            switch resource {
+            case "partners", "suppliers", "supply":
+                guard org.managesDepartureWork else { throw Fault.denied }
+            case "departure-close":
+                guard org.managesDepartureWork else { throw Fault.denied }
+            case "departures", "journey":
+                guard org.seesDepartureWork else { throw Fault.denied }
+            default: throw Fault.denied
+            }
+        }
         return try await send(method, ["organizations", org.id] + path, body, operations: true)
     }
 
@@ -912,6 +988,7 @@ extension KeplerOrganizations {
         let seq: Int
     }
     func finance(_ org: Organization, saleID: String? = nil, groupID: String? = nil, page: Int = 0) async throws -> AgencyFinance {
+        guard org.showsFinance else { throw Fault.denied }
         guard page >= 0, page <= Int(UInt32.max), saleID == nil || groupID == nil else { throw Fault.invalid }
         let sale = saleID?.lowercased(), group = groupID?.uppercased()
         var path = ["organizations", org.id, "finance"]
@@ -923,17 +1000,21 @@ extension KeplerOrganizations {
             path += ["group", group, String(page)]
         } else { path += ["page", String(page)] }
         let reply: AgencyFinance = try await send("GET", path)
-        guard reply.valid(for: org.id, actor: uid, sale: sale, group: group) else { throw Fault.unavailable }
+        guard reply.owner == (org.role == .owner), !reply.cashier || org.canCollect,
+              !reply.canRequest || org.canSell,
+              reply.valid(for: org.id, actor: uid, sale: sale, group: group) else { throw Fault.unavailable }
         return reply
     }
 
     func financeRevision(_ org: Organization) async throws -> (revision: Int, sandboxRevision: Int?) {
+        guard org.showsFinance else { throw Fault.denied }
         let r: FinanceRevision = try await send("GET", ["organizations", org.id, "finance", "revision"])
         guard r.ok, r.org == org.id, r.revision >= 0, (r.sandboxRevision ?? 0) >= 0 else { throw Fault.unavailable }
         return (r.revision, r.sandboxRevision)
     }
 
     func postFinance(_ org: Organization, _ command: FinanceCommand) async throws {
+        guard org.showsFinance else { throw Fault.denied }
         let reply: FinanceReceipt = try await send("POST", ["organizations", org.id, "finance", "entries"],
                                                    JSONEncoder().encode(command))
         guard reply.ok, reply.org == org.id, reply.id == command.id, reply.seq > 0 else { throw Fault.unavailable }

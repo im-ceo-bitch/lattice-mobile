@@ -25,7 +25,7 @@ final class PartnerDirectoryStore: ObservableObject {
     }
 
     var authorized: Bool {
-        valid() && !org.isPendingOwner && (org.role == .owner || org.role == .admin)
+        valid() && org.managesDepartureWork
     }
     func invalidate() { fetchedAt = nil }
     func clear() {

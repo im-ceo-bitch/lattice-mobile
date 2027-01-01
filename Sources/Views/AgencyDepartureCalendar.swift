@@ -13,6 +13,8 @@ struct AgencyDepartureCalendar: View {
     let client: KeplerOrganizations
     let org: KeplerOrganizations.Organization
     let valid: @MainActor () -> Bool
+    var tabVisible = true
+    var onDetailChange: ((Bool) -> Void)? = nil
     @Environment(\.agencyBrand) private var brand
     @Environment(\.scenePhase) private var phase
     @State private var session = AgencyWorkSession<Work.Index>()
@@ -81,7 +83,15 @@ struct AgencyDepartureCalendar: View {
         .scrollDismissesKeyboard(.interactively)
         .background(BusinessDesign.background).privacySensitive()
         .navigationTitle("Календарь и задачи").navigationBarTitleDisplayMode(.large).businessNavigationSurface()
-        .task { if session.value == nil && session.message == nil { await reload() } }
+        .task(id: tabVisible) {
+            if tabVisible && session.value == nil && session.message == nil { await reload() }
+        }
+        .onChange(of: tabVisible) { _, shown in
+            // A quick return must be able to start a new initial read while
+            // cancellation of the previous transport is still in progress.
+            if !shown && session.busy && session.value == nil { session.clear() }
+        }
+        .onChange(of: selected) { _, id in onDetailChange?(id != nil) }
         .refreshable { await reload() }
         .navigationDestination(item: $selected) { id in
             AgencyDepartureWorkView(client: client, org: org, id: id, valid: { valid() && selected == id },
@@ -89,7 +99,7 @@ struct AgencyDepartureCalendar: View {
         }
         .onChange(of: phase) { _, next in
             if next == .background { session.clear(); selected = nil }
-            if next == .active && session.value == nil && valid() { Task { await reload() } }
+            if next == .active && tabVisible && session.value == nil && valid() { Task { await reload() } }
         }
         .overlay { if phase != .active { BusinessDesign.background.ignoresSafeArea() } }
     }
@@ -102,6 +112,7 @@ struct AgencyDepartureCalendar: View {
     }
 
     private func reload() async {
+        guard tabVisible, org.seesDepartureWork else { return }
         await session.run(valid: valid) {
             let index: Work.Index = try await client.masterRequest("GET", org: org, path: ["departures"])
             guard index.valid, !index.canManage || org.managesDepartureWork else { throw KeplerOrganizations.Fault.denied }
@@ -254,7 +265,7 @@ struct AgencyDepartureWorkView: View {
                     .padding(.horizontal, BusinessDesign.Size.controlInset).businessCard()
             }.buttonStyle(.plain).disabled(session.busy || session.needsReload)
         }
-        let assignedGuide = data.tasks.contains {
+        let assignedGuide = (org.canGuide || !org.hasExplicitDuties) && data.tasks.contains {
             $0.component == .guide && $0.groupID != nil && $0.assignmentValid && $0.assigneeID == client.uid
         }
         if !info.stale && !info.archived && info.revision > 0 && (data.canManage || (assignedGuide && info.allowsGuide)) {
@@ -268,7 +279,8 @@ struct AgencyDepartureWorkView: View {
             Text("Чтобы открыть список участников, попросите руководителя указать группу в задаче гида.")
                 .font(.footnote).foregroundStyle(BusinessDesign.muted)
         }
-        if data.canManage && org.managesDepartureWork && info.revision > 0 && (info.mode == .manual || info.mode == .hybrid || info.mode == .iumrah) {
+        if data.canManage && org.managesDepartureWork && info.revision > 0 &&
+            (info.mode == .manual || info.mode == .hybrid || info.mode == .iumrah) {
             Button { closing = true } label: {
                 BusinessOperatorRow(title: "Проведение выезда",
                     subtitle: org.role == .owner ? "Сбор, отправление, возвращение и расчёты" : "Сбор, отправление и возвращение",

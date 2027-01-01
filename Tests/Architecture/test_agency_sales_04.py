@@ -25,7 +25,10 @@ class AgencySales04(unittest.TestCase):
         self.assertIn("Sales.enabled(config: config, identityEnabled: AgencyIdentityPolicy.isEnabled)", self.api)
         self.assertGreaterEqual(self.api.count("guard Self.agencySalesEnabled"), 3)
         self.assertIn("API.agencySalesEnabled && expiresAt > Date()", self.store)
-        self.assertIn("standalone, API.agencySalesEnabled, AgencySalesContract.canRead", read("Sources/Views/PersonalOrganizationsView.swift"))
+        page = read("Sources/Views/PersonalOrganizationsView.swift")
+        self.assertIn("static let registryEnabled = API.agencySalesEnabled", page)
+        self.assertIn("standalone, Self.registryEnabled, org.canSell || org.registryOnly", page)
+        self.assertIn("AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal)", page)
 
     def test_exact_existing_rust_api_not_invented_routes(self):
         evidence = json.loads(read("Docs/Sales/backend-contract.json"))
@@ -49,7 +52,10 @@ class AgencySales04(unittest.TestCase):
         self.assertIn("!data.overviewOnly", self.view)
 
     def test_scope_and_session_clear(self):
-        self.assertIn("standalone, API.agencySalesEnabled, AgencySalesContract.canRead", read("Sources/Views/PersonalOrganizationsView.swift"))
+        page = read("Sources/Views/PersonalOrganizationsView.swift")
+        self.assertIn("static let registryEnabled = API.agencySalesEnabled", page)
+        self.assertIn("standalone, Self.registryEnabled, org.canSell || org.registryOnly", page)
+        self.assertIn("AgencySalesContract.canRead(role: org.role.rawValue, legal: org.legal)", page)
         self.assertIn('client.sessionID.uuidString + ":sales:" + item.org.id', read("Sources/Views/PersonalOrganizationsView.swift"))
         self.assertIn("sales = nil", read("Sources/Views/PersonalOrganizationsView.swift"))
         for token in ["client.sessionID == sessionID", "expiresAt > Date()", "key == generation",

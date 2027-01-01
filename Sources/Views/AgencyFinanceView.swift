@@ -11,9 +11,12 @@ struct AgencyFinanceView: View {
     let groupID: String?
     let fromClose: Bool
     let onMutation: () -> Void
+    private let tabVisible: Bool
+    private let onDetailChange: ((Bool) -> Void)?
 
     init(client: KeplerOrganizations, org: KeplerOrganizations.Organization, valid: @escaping () -> Bool,
          saleID: String? = nil, groupID: String? = nil, startsInSettings: Bool = false, fromClose: Bool = false,
+         tabVisible: Bool = true, onDetailChange: ((Bool) -> Void)? = nil,
          onMutation: @escaping () -> Void = {}) {
         self.client = client
         self.org = org
@@ -21,6 +24,8 @@ struct AgencyFinanceView: View {
         self.saleID = saleID
         self.groupID = groupID
         self.fromClose = fromClose
+        self.tabVisible = tabVisible
+        self.onDetailChange = onDetailChange
         self.onMutation = onMutation
         _section = State(initialValue: startsInSettings ? Section.settings : Section.overview)
     }
@@ -38,6 +43,7 @@ struct AgencyFinanceView: View {
     @State private var draft: FinanceDraft?
     // Keep just the operation ID in this signed-in view if the sheet is interrupted.
     @State private var pendingID: String?
+    @State private var selectedSale: String?
     @State private var collectionOpen = false
     @State private var payablesOpen = false
     @State private var refreshing = false
@@ -69,7 +75,8 @@ struct AgencyFinanceView: View {
         return [.cash, .pending, .sales, .history]
     }
     private var current: Section { sections.contains(section) ? section : sections[0] }
-    private var active: Bool { valid() && phase == .active && visible }
+    private var hasAccess: Bool { valid() && org.showsFinance && !org.isPendingOwner }
+    private var active: Bool { hasAccess && phase == .active && visible && tabVisible }
     private var watchesQueue: Bool { !historyOnly && (saleID != nil || current == .pending || current == .cash) }
 
     private var ledger: some View {
@@ -114,13 +121,17 @@ struct AgencyFinanceView: View {
         }
         .background(BusinessDesign.background)
         .navigationTitle(title).navigationBarTitleDisplayMode(.large).businessNavigationSurface()
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(onDetailChange != nil && selectedSale == nil ? .visible : .hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { Task { await load(0) } } label: { Image(systemName: "arrow.clockwise") }
                     .accessibilityLabel("Обновить реестр").disabled(refreshing)
             }
         }
+        .navigationDestination(item: $selectedSale) { id in
+            nextScreen(sale: id)
+        }
+        .onChange(of: selectedSale) { _, id in onDetailChange?(id != nil) }
         .navigationDestination(isPresented: $payablesOpen) {
             PayablesView(client: client, org: org, departureID: groupID, valid: { valid() && payablesOpen }) {
                 needsRefresh = true
@@ -158,7 +169,10 @@ struct AgencyFinanceView: View {
         .onChange(of: phase) { _, next in
             if next == .background { purge() }
         }
-        .onChange(of: valid()) { _, current in
+        .onChange(of: tabVisible) { _, shown in
+            if !shown { invalidateRead() }
+        }
+        .onChange(of: hasAccess) { _, current in
             if !current && phase == .active { purge() }
         }
         .privacySensitive()
@@ -166,7 +180,7 @@ struct AgencyFinanceView: View {
         .accessibilityHidden(!active)
         .overlay {
             if phase != .active { BusinessDesign.background.ignoresSafeArea() }
-            else if !valid() {
+            else if !hasAccess {
                 ContentUnavailableView("Нет доступа", systemImage: "lock",
                     description: Text("Вернитесь в рабочее пространство и проверьте свой сеанс."))
                     .background(BusinessDesign.background)
@@ -525,7 +539,7 @@ struct AgencyFinanceView: View {
                                     symbol: member.cashier ? "checkmark.circle.fill" : "person.crop.circle.badge.plus")
             }.buttonStyle(.plain).disabled(refreshing || needsRefresh)
         }
-        Text("При изменении роли в компании проверьте назначение кассира повторно.")
+        Text("Полный список обязанностей каждого сотрудника доступен в разделе «Команда и полномочия».")
             .font(.footnote).foregroundStyle(.secondary)
     }
 
@@ -534,10 +548,8 @@ struct AgencyFinanceView: View {
     }
 
     private func nextScreen(sale: String? = nil, group: String? = nil) -> AgencyFinanceView {
-        AgencyFinanceView(client: client, org: org, valid: valid, saleID: sale, groupID: group, fromClose: fromClose) {
-            needsRefresh = true
-            onMutation()
-        }
+        AgencyFinanceView(client: client, org: org, valid: valid, saleID: sale, groupID: group, fromClose: fromClose,
+                          onMutation: { needsRefresh = true; onMutation() })
     }
 
     @ViewBuilder private func groups(_ state: AgencyFinance) -> some View {
@@ -607,10 +619,8 @@ struct AgencyFinanceView: View {
                 // Shift, bank and handover events have no departure ID. Use their full journal
                 // for confirmation after an interrupted write and avoid reopening the close screen.
                 NavigationLink {
-                    AgencyFinanceView(client: client, org: org, valid: valid, fromClose: true) {
-                        needsRefresh = true
-                        onMutation()
-                    }
+                    AgencyFinanceView(client: client, org: org, valid: valid, fromClose: true,
+                                      onMutation: { needsRefresh = true; onMutation() })
                 } label: {
                     BusinessOperatorRow(title: "Сверить кассу и счёт",
                                         subtitle: "Остатки по всей компании", symbol: "building.columns")
@@ -626,7 +636,7 @@ struct AgencyFinanceView: View {
         let rows = state.sales.filter { matches($0.title, $0.id) && (!onlyDue || $0.dueMinor > 0) }
         if rows.isEmpty { Text("На этой странице нет подходящих броней.").foregroundStyle(.secondary) }
         ForEach(rows) { sale in
-            NavigationLink { nextScreen(sale: sale.id) } label: {
+            Button { selectedSale = sale.id } label: {
                 BusinessOperatorRow(title: sale.title + " · " + code(sale.id),
                     subtitle: AgencyFinance.day(sale.startDay) + " · \(sale.party) чел.\n" + saleStatus(sale),
                     symbol: sale.phase == "closed" ? "lock" : (sale.dueMinor == 0 ? "checkmark.circle" : "ticket"))
@@ -662,19 +672,19 @@ struct AgencyFinanceView: View {
                 closedNotice
                 jump(.history, "Журнал операций", "clock")
             } else if sale.requestID != nil {
-                if state.servesQueue {
+                if org.canCollect && state.servesQueue {
                     operation(FinanceDraft(.collect, sale: sale), "banknote", subtitle: "По заявке")
                 }
-                if state.owner || state.pending.contains(where: { $0.id == sale.requestID && $0.actor == state.uid }) {
+                if state.canRequest && (state.owner || state.pending.contains(where: { $0.id == sale.requestID && $0.actor == state.uid })) {
                     operation(FinanceDraft(.cancel, sale: sale), "xmark.circle")
                 }
             } else {
                 if sale.dueMinor > 0 {
-                    if state.owner || (state.canCollect && sale.actor == state.uid && ["managers", "hybrid"].contains(state.mode)) {
+                    if state.owner || (org.canSell && state.canCollect && sale.actor == state.uid && ["managers", "hybrid"].contains(state.mode)) {
                         operation(FinanceDraft(.collect, sale: sale), "banknote",
                                   subtitle: state.owner && state.pockets != nil ? "Можно добавить перевод на счёт" : nil)
                     }
-                    if state.canRequest && (state.owner || sale.actor == state.uid) {
+                    if state.canRequest && (state.owner || (org.canSell && sale.actor == state.uid)) {
                         operation(FinanceDraft(.request, sale: sale), "tray.and.arrow.down")
                     }
                     if state.owner { operation(FinanceDraft(.bankReceipt, sale: sale), "building.columns") }
@@ -696,7 +706,7 @@ struct AgencyFinanceView: View {
         ForEach(state.pending) { entry in
             VStack(alignment: .leading, spacing: 8) {
                 if entry.kind == "request", let sale = entry.saleID {
-                    NavigationLink { nextScreen(sale: sale) } label: {
+                    Button { selectedSale = sale } label: {
                         BusinessOperatorRow(title: "Бронь " + code(sale) + " · " + ActiveSale.money(entry.amountMinor),
                                             subtitle: state.label(entry.actor) + " · " + timestamp(entry.created),
                                             symbol: "banknote")
@@ -738,7 +748,7 @@ struct AgencyFinanceView: View {
         if state.closed(group: item.groupID, sale: item.saleID) { return false }
         if item.kind == "invoice" { return state.owner && item.expectedMinor == item.amountMinor }
         if item.kind == "handover" { return state.owner || item.actor == state.uid || item.target == state.uid }
-        return item.kind == "request" && (state.owner || item.actor == state.uid)
+        return item.kind == "request" && state.canRequest && (state.owner || item.actor == state.uid)
     }
 
     private func entryTitle(_ kind: String) -> String {
@@ -826,7 +836,7 @@ struct AgencyFinanceView: View {
         if needsRefresh { await load(0) }
         while active && !Task.isCancelled {
             do { try await Task.sleep(for: .seconds(watchesQueue ? 15 : 60)) } catch { return }
-            guard valid() else { purge(); return }
+            guard hasAccess else { purge(); return }
             guard active, draft == nil, !refreshing, let data, cadence.begin(force: false) else { continue }
             let token = generation
             do {

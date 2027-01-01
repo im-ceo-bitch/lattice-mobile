@@ -28,7 +28,7 @@ class CompanyOnboardingWorkspace(unittest.TestCase):
         self.assertIn('.agencyBrand(activeBrand)',self.page)
         self.assertIn('branding?.payload?.accent',self.page)
         self.assertIn('try await client.saveWorkspace',self.page)
-        self.assertIn('["role": role.rawValue]',self.api)
+        self.assertIn('InvitationRequest(role: role, email: email, duties: duties.map(StaffDuty.ordered))',self.api)
         self.assertNotIn('email: recipient',self.page)
         self.assertIn('values.count == 1 && pending == nil',self.page)
         self.assertIn('TabView(selection: $workspaceSection)',self.page)

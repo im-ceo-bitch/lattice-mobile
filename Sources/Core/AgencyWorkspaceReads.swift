@@ -34,7 +34,8 @@ enum AgencyWorkspaceMembership {
         guard let incoming, incoming.id == current.id else { return .removed }
         return current.role == incoming.role && current.legal == incoming.legal &&
             current.isPendingOwner == incoming.isPendingOwner &&
-            current.isGuide == incoming.isGuide && current.isCashier == incoming.isCashier &&
+            current.hasExplicitDuties == incoming.hasExplicitDuties &&
+            current.effectiveDuties == incoming.effectiveDuties &&
             current.membershipWitness == incoming.membershipWitness ? .unchanged : .changed
     }
 }

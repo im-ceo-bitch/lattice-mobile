@@ -29,13 +29,13 @@ class BusinessCompileHotfix(unittest.TestCase):
                        "presentationLayer",
                        "leaseLayer", "confirmationLayer"):
             self.assertIn("private var " + method + ": some View", source)
-        for method in ("planningPresented", "activeSalesPresented", "confirmationPresented", "issuedAtRoot"):
+        for method in ("planningPresented", "confirmationPresented", "issuedAtRoot"):
             self.assertIn("private var " + method + ": Binding<Bool>", source)
         self.assertIn("private var morePagePresented: Binding<MorePage?>", source)
         for fragment in ("private func workspaceStack(", "private func workspaceRootView(",
                          "private func commercialRoot(", "NavigationStack {",
                          ".navigationDestination(isPresented: route(planningPresented, at: tab, fallback: false))",
-                         ".navigationDestination(isPresented: route(activeSalesPresented, at: tab, fallback: false))",
+                         "commercialRoot(org, tab: tab, expiry: expiry)", "specialistRoot(org, tab: tab, expiry: expiry)",
                          ".navigationDestination(item: route(morePagePresented, at: tab, fallback: nil))",
                          "workspaceSection == tab ? source.wrappedValue : fallback",
                          "if workspaceSection == tab { source.wrappedValue = next }",

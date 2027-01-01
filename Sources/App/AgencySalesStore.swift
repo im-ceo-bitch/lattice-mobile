@@ -107,6 +107,7 @@ final class AgencySalesStore: ObservableObject {
     }
     var scopeIsCurrent: Bool {
         !closed && API.agencySalesEnabled && expiresAt > Date() && valid() && client.sessionID == sessionID &&
+            (organization.canSell || organization.registryOnly) &&
             Sales.canRead(role: organization.role.rawValue, legal: organization.legal)
     }
     var isViewer: Bool { organization.role == .viewer }
